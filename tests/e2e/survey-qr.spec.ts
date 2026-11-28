@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Request } from "@playwright/test";
 import { createRequire } from "node:module";
 import { definition, surveyFixture } from "../fixtures/survey.ts";
 
@@ -45,6 +45,8 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   await details
     .getByRole("combobox", { name: "Audience" })
     .selectOption("open");
+  const traffic: Request[] = [];
+  page.on("request", (request) => traffic.push(request));
   const publishing = page.waitForResponse((response) =>
     response.url().endsWith(endpoint + "/publish"),
   );
@@ -55,17 +57,6 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   const link = details.getByRole("link", { name: "Open new respondent link" });
   await expect(link).toHaveAttribute("href", "/respond/" + version.publicToken);
   const expectedUrl = new URL("/respond/" + version.publicToken, baseURL).href;
-  const outbound: string[] = [];
-  page.on("request", (request) => {
-    if (!/^https?:/.test(request.url())) return;
-    const requestUrl = new URL(request.url());
-    if (
-      requestUrl.origin !== new URL(expectedUrl).origin ||
-      request.url().includes(version.publicToken) ||
-      request.postData()?.includes(version.publicToken)
-    )
-      outbound.push(requestUrl.origin);
-  });
 
   await showQr.focus();
   await showQr.press("Enter", { timeout: 5000 });
@@ -96,30 +87,42 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   const downloaded = await downloading;
   expect(downloaded.suggestedFilename()).toBe("survey-qr.png");
   const png = await readFile((await downloaded.path())!);
-  const exported = await page.evaluate(async (encoded) => {
-    const image = new Image();
-    image.src = "data:image/png;base64," + encoded;
-    await image.decode();
+  const exported = await page.evaluate(async (bytes) => {
+    const image = await createImageBitmap(
+      new Blob([Uint8Array.from(bytes)], { type: "image/png" }),
+    );
     const canvas = document.createElement("canvas");
     canvas.width = image.width;
     canvas.height = image.height;
     const context = canvas.getContext("2d")!;
     context.drawImage(image, 0, 0);
+    image.close();
     return {
-      width: image.width,
-      height: image.height,
+      width: canvas.width,
+      height: canvas.height,
       rgba: Array.from(
-        context.getImageData(0, 0, image.width, image.height).data,
+        context.getImageData(0, 0, canvas.width, canvas.height).data,
       ),
     };
-  }, png.toString("base64"));
+  }, Array.from(png));
   const decoded = jsQR(
     Uint8ClampedArray.from(exported.rgba),
     exported.width,
     exported.height,
   );
   expect(decoded?.data).toBe(expectedUrl);
-  expect(outbound).toEqual([]);
+  expect(
+    traffic
+      .filter((request) => {
+        if (!/^https?:/.test(request.url())) return false;
+        return (
+          new URL(request.url()).origin !== new URL(expectedUrl).origin ||
+          request.url().includes(version.publicToken) ||
+          request.postData()?.includes(version.publicToken)
+        );
+      })
+      .map((request) => new URL(request.url()).origin),
+  ).toEqual([]);
 
   const mobile = await browser.newContext({
     baseURL,

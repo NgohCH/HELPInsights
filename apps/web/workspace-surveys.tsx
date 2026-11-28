@@ -47,7 +47,7 @@ export function WorkspaceSurveys({
   onHelp,
   onPresent,
   onPresentFormal,
-  onCollectionEnded,
+  onCollectionChanged,
 }: {
   workspaceId: string;
   token: string;
@@ -60,7 +60,7 @@ export function WorkspaceSurveys({
   onHelp: (button: HTMLButtonElement) => void;
   onPresent?: ShowPresenter;
   onPresentFormal?: ShowFormalPresenter;
-  onCollectionEnded: (surveyId: string) => void;
+  onCollectionChanged: (surveyId: string) => void;
 }) {
   const [catalogue, setCatalogue] = useState<SurveyList | null>(null);
   const [selectedId, setSelectedId] = useState("");
@@ -186,7 +186,7 @@ export function WorkspaceSurveys({
           onHelp={onHelp}
           onPresent={onPresent}
           onPresentFormal={onPresentFormal}
-          onCollectionEnded={onCollectionEnded}
+          onCollectionChanged={onCollectionChanged}
           onSave={(saved) =>
             setCatalogue(
               (current) =>
@@ -225,7 +225,7 @@ function SavedSurvey({
   onHelp,
   onPresent,
   onPresentFormal,
-  onCollectionEnded,
+  onCollectionChanged,
   onSave,
   onClose,
 }: {
@@ -242,7 +242,7 @@ function SavedSurvey({
   onHelp: (button: HTMLButtonElement) => void;
   onPresent?: ShowPresenter;
   onPresentFormal?: ShowFormalPresenter;
-  onCollectionEnded: (surveyId: string) => void;
+  onCollectionChanged: (surveyId: string) => void;
   onSave: (survey: SurveySummary) => void;
   onClose: () => void;
 }) {
@@ -465,6 +465,7 @@ function SavedSurvey({
               publicShare,
               path: publicToken ? "/respond/" + publicToken : undefined,
             });
+            onCollectionChanged(surveyId);
             onSave(survey);
             heading.current?.focus();
           }}
@@ -476,7 +477,7 @@ function SavedSurvey({
             };
             setRecord({ ...record, survey });
             setPublicationNotice({ message: "Response collection ended" });
-            onCollectionEnded(surveyId);
+            onCollectionChanged(surveyId);
             onSave(survey);
             heading.current?.focus();
           }}

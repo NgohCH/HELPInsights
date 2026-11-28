@@ -1040,7 +1040,7 @@ export function Creator({
             saving={savedSurveyWriting}
             setSaving={setSavedSurveyWriting}
             onHelp={(button) => openGuide(button, "preview")}
-            onCollectionEnded={(surveyId) =>
+            onCollectionChanged={(surveyId) =>
               setPublicQrSurvey((current) =>
                 current === surveyId ? "" : current,
               )
