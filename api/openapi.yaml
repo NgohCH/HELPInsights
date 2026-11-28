@@ -1055,7 +1055,9 @@ paths:
       tags:
       - Notices
       operationId: listMyNotices
-      description: Returns the signed-in operations operator's view of export worker recovery notices when the inbox is enabled.
+      description: >
+        Returns up to 100 export worker recovery notices when the inbox is enabled.
+        For the current operations operator, unread notices come first and each group is newest first.
       security:
       - universitySession: []
       - bearerAuth: []
@@ -1566,7 +1568,7 @@ paths:
       tags:
       - Administration
       operationId: listAdminNotices
-      description: Alias for the same private recovery inbox for operations operators.
+      description: Alias for the same private recovery inbox, with unread notices first within the 100-item cap.
       security:
       - universitySession: []
       - bearerAuth: []

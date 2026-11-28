@@ -36,7 +36,9 @@ test("operators acknowledge a recovery notice in Operations and see the same rec
   ).toBeVisible();
   await entry.getByRole("button", { name: "Acknowledge" }).focus();
   await page.keyboard.press("Enter");
-  await expect(entry.getByText("Acknowledged", { exact: true })).toBeVisible();
+  const receipt = entry.getByRole("status");
+  await expect(receipt).toHaveText("Acknowledged");
+  await expect(receipt).toBeFocused();
   await expect(page.getByLabel("Development session token")).toHaveValue("");
   await page.reload();
   await open(first.operatorToken);

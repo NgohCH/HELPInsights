@@ -139,6 +139,59 @@ test("only appointed operators see recovery notices and receipts are private and
   );
 });
 
+test("a full inbox preserves older unread notices ahead of acknowledged history", async () => {
+  const { stack, sql, first, second, recoveryId } = recoveryNoticeFixture();
+  const history = sql(`
+    WITH history AS (
+      INSERT INTO public.operation_incidents
+        (component, state, severity, source, episode_id, observed_at)
+      SELECT 'database', 'recovered', 'information', 'export_worker',
+        gen_random_uuid(), now() + recent.position * interval '1 millisecond'
+      FROM generate_series(1, 100) AS recent(position)
+      RETURNING id
+    )
+    INSERT INTO public.worker_recovery_receipts (incident_id, operator_id)
+    SELECT history.id, '${first.operator}' FROM history
+    RETURNING incident_id
+  `).split("\n");
+  const endpoint = stack.baseUrl() + "/api/v1/me/notices";
+  const headers = (token: string) => ({ Authorization: "Bearer " + token });
+  const list = async (token: string) => {
+    const response = await fetch(endpoint, { headers: headers(token) });
+    assert.equal(response.status, 200);
+    return (await response.json()) as Array<{
+      id: string;
+      state: "open" | "acknowledged";
+    }>;
+  };
+
+  try {
+    const primary = await list(first.operatorToken);
+    assert.equal(primary.length, 100);
+    assert.equal(primary[0].id, recoveryId);
+    assert.equal(primary[0].state, "open");
+    assert.ok(primary.some(({ state }) => state === "acknowledged"));
+
+    const peer = await list(second.operatorToken);
+    assert.equal(peer.length, 100);
+    assert.ok(peer.every(({ state }) => state === "open"));
+    assert.ok(peer.every(({ id }) => id !== recoveryId));
+    const response = await fetch(endpoint + "/" + peer[0].id + "/acknowledge", {
+      method: "POST",
+      headers: headers(second.operatorToken),
+    });
+    assert.equal(response.status, 200);
+    const remaining = await list(second.operatorToken);
+    assert.equal(remaining.length, 100);
+    assert.equal(remaining.find(({ id }) => id === recoveryId)?.state, "open");
+    assert.ok(remaining.every(({ id }) => id !== peer[0].id));
+  } finally {
+    const ids = history.map((id) => "'" + id + "'").join(",");
+    sql(`DELETE FROM public.worker_recovery_receipts WHERE incident_id IN (${ids});
+         DELETE FROM public.operation_incidents WHERE id IN (${ids})`);
+  }
+});
+
 test("default-style runtime does not publish the recovery inbox or receipt route", () => {
   const { stack } = surveyFixture();
   const result = stack.compose(

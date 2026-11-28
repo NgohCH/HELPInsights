@@ -96,7 +96,7 @@ export function recoveryNoticeRoutes(pool: Pool) {
            FROM public.operation_incidents i LEFT JOIN public.worker_recovery_receipts r ON r.incident_id = i.id
            WHERE i.source = 'export_worker' AND i.state = 'recovered'
              AND EXISTS (SELECT 1 FROM public.platform_operations_memberships WHERE role = 'operator')
-           ORDER BY i.observed_at DESC, i.id DESC LIMIT 100`,
+           ORDER BY (r.acknowledged_at IS NOT NULL), i.observed_at DESC, i.id DESC LIMIT 100`,
         );
         return rows.map(toNotice);
       });
