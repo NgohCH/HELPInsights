@@ -21,6 +21,11 @@ export function DraftPreview({
     heading.current?.focus();
   }, []);
 
+  function resetCheck() {
+    setChecked(false);
+    setError("");
+  }
+
   function checkAnswer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setChecked(false);
@@ -51,14 +56,12 @@ export function DraftPreview({
         {definition.title}
       </h2>
       {definition.description && <p>{definition.description}</p>}
-      <form
-        onSubmit={checkAnswer}
-        onChange={() => {
-          setChecked(false);
-          setError("");
-        }}
-      >
-        <QuestionFields definition={definition} pageHeading="h3" />
+      <form onSubmit={checkAnswer} onChange={resetCheck}>
+        <QuestionFields
+          definition={definition}
+          pageHeading="h3"
+          onMatrixClear={resetCheck}
+        />
         <div className="actions">
           <button>Check preview answer</button>
           <button

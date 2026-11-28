@@ -62,9 +62,11 @@ export function readAnswers(
 export function QuestionFields({
   definition,
   pageHeading: PageHeading = "h2",
+  onMatrixClear,
 }: {
   definition: SurveyDefinition;
   pageHeading?: "h2" | "h3";
+  onMatrixClear?: () => void;
 }) {
   const [choices, setChoices] = useState<ReadonlyMap<string, string>>(
     new Map(),
@@ -158,6 +160,25 @@ export function QuestionFields({
                     ))}
                   </fieldset>
                 ))}
+                {!question.required && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={(event) => {
+                      const matrix = event.currentTarget.closest("fieldset");
+                      matrix
+                        ?.querySelectorAll<HTMLInputElement>(
+                          'input[type="radio"]:checked',
+                        )
+                        .forEach((radio) => {
+                          radio.checked = false;
+                        });
+                      onMatrixClear?.();
+                    }}
+                  >
+                    Clear Matrix answers
+                  </button>
+                )}
               </fieldset>
             );
           }
