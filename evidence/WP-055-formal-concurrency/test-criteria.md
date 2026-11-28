@@ -1,0 +1,7 @@
+# Formal Assessment concurrency acceptance
+
+- Admit 50 synthetic University users with current signed sessions and grants for the pinned policy. Connect one WebSocket per learner and one presenter WebSocket. Reuse the normal PIN path and isolate its disposable test window without changing the rate limit.
+- Use a saved two-question publication. Send a simultaneous HTTP answer wave per question and observe both question openings and private vote acknowledgements on the existing connections. Compare all receipt IDs to PostgreSQL.
+- Confirm exactly 50 distinct attempts and 50 answers per question in opening order. Reconcile correct and incorrect totals with PostgreSQL's `formal_accuracy_v1` records.
+- Check every assessment frame and observed response. Before release, expose no score or answer key. After the host closes both questions, ends the room and releases the results, only the matching signed learner sees their own total. Resume one attempt through a second signed session for the same user.
+- Restart only the isolated app service after release. Reconnect the host and two learners with different scores, verify their existing attempts and results, and confirm no duplicate answers. Capture HTTP wave and WebSocket convergence timings as observations, with no capacity claim beyond the single local app, database and synthetic load. Existing Chromium journeys continue to cover browser interactions.
