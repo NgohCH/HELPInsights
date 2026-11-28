@@ -163,6 +163,9 @@ test("a signed presenter times two questions while a mobile guest keeps the firs
 
     stack.compose("restart", "app");
     stack.compose("up", "-d", "--wait", "--wait-timeout", "35", "app");
+    expect(stack.baseUrl(), "same loopback origin after app restart").toBe(
+      baseURL,
+    );
     await requireFrame(
       hostFrames,
       ({ socket, snapshot }) =>
