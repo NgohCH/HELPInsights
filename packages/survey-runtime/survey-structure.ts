@@ -20,6 +20,12 @@ export type SurveyStructureChange =
       required: boolean;
     }
   | {
+      kind: "update-matrix-rows";
+      pageId: string;
+      questionId: string;
+      rows: Option[];
+    }
+  | {
       kind: "move-question";
       pageId: string;
       questionId: string;
@@ -76,7 +82,11 @@ export function editSurveyStructure(
     }
     case "update-choice-options": {
       const edited = page.questions.find(({ id }) => id === change.questionId);
-      if (edited?.type !== "multiple_choice" && edited?.type !== "ranking")
+      if (
+        edited?.type !== "multiple_choice" &&
+        edited?.type !== "ranking" &&
+        edited?.type !== "matrix"
+      )
         throw new InvalidInput(
           "This question no longer has editable options on the selected page.",
         );
@@ -85,6 +95,22 @@ export function editSurveyStructure(
         questions: page.questions.map((question) =>
           question.id === edited.id
             ? { ...edited, options: change.options, required: change.required }
+            : question,
+        ),
+      };
+      break;
+    }
+    case "update-matrix-rows": {
+      const edited = page.questions.find(({ id }) => id === change.questionId);
+      if (edited?.type !== "matrix")
+        throw new InvalidInput(
+          "This Matrix is no longer on the selected page.",
+        );
+      pages[pageIndex] = {
+        ...page,
+        questions: page.questions.map((question) =>
+          question.id === edited.id
+            ? { ...edited, rows: change.rows }
             : question,
         ),
       };

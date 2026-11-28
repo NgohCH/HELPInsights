@@ -10,6 +10,9 @@ import {
   type SurveyDefinition,
 } from "../../packages/survey-runtime/definition.ts";
 
+const matrixRowName = (questionId: string, rowCode: string) =>
+  questionId + "/" + rowCode;
+
 export function readAnswers(
   form: FormData,
   definition: SurveyDefinition,
@@ -17,6 +20,17 @@ export function readAnswers(
   return definition.pages
     .flatMap(({ questions }) => questions)
     .flatMap<Answer>((question) => {
+      if (question.type === "matrix") {
+        const entries = question.rows.flatMap(({ code }) => {
+          const selected = form.get(matrixRowName(question.id, code));
+          return typeof selected === "string"
+            ? [[code, selected] as const]
+            : [];
+        });
+        return entries.length
+          ? [{ questionId: question.id, value: Object.fromEntries(entries) }]
+          : [];
+      }
       if (question.type === "multiple_choice" || question.type === "ranking") {
         const selected = form
           .getAll(question.id)
@@ -110,6 +124,39 @@ export function QuestionFields({
                       ))}
                     </select>
                   </label>
+                ))}
+              </fieldset>
+            );
+          }
+          if (question.type === "matrix") {
+            return (
+              <fieldset key={question.id}>
+                <legend>
+                  {title}
+                  {question.required && (
+                    <span className="required"> Required</span>
+                  )}
+                </legend>
+                <p>
+                  {question.required
+                    ? "Choose one answer per row."
+                    : "Choose one answer per row or leave all rows blank."}
+                </p>
+                {question.rows.map((row) => (
+                  <fieldset key={row.code}>
+                    <legend>{row.label}</legend>
+                    {question.options.map((option) => (
+                      <label className="choice" key={option.code}>
+                        <input
+                          type="radio"
+                          name={matrixRowName(question.id, row.code)}
+                          value={option.code}
+                          required={question.required}
+                        />
+                        {option.label}
+                      </label>
+                    ))}
+                  </fieldset>
                 ))}
               </fieldset>
             );
