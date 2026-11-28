@@ -297,3 +297,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `37f01141d20bf8676050ea23448aae3917454584` passed five local Chromium journeys backed by PostgreSQL. GitHub passed 72 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests.
 - Independent review found a blocked PNG test image load and a stale editor QR. The corrected journey decodes the downloaded bytes within Chromium, observes network traffic across publication and generation, verifies the exact stored response, and checks republication and collection closure. [Exact evidence](../evidence/ENG-013-qr/37f01141d20bf8676050ea23448aae3917454584.md)
+
+## ENG-013 saved page question randomization
+
+- Exact source `b6572a304cca0495bac7f1a7610772075ecc39e4` passed 74 local units and five PostgreSQL and Chromium journeys. GitHub passed 74 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests.
+- Release evidence covered stable display and entered answers after an input change, separate dependency assertions, canonical SQL and JASP rows, and the previous publication after republishing. [Exact evidence](../evidence/ENG-013-randomization/b6572a304cca0495bac7f1a7610772075ecc39e4.md)

@@ -3061,6 +3061,9 @@ components:
                 type: string
               title:
                 type: string
+              randomizeQuestions:
+                type: boolean
+                description: Shuffle independent questions on this page for each new respondent form. Omit or set to false to preserve authored order.
               questions:
                 type: array
                 items:

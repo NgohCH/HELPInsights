@@ -491,6 +491,24 @@ export function SavedDraftEditor({
                   maxLength={160}
                 />
               </label>
+              <label className="choice">
+                <input
+                  type="checkbox"
+                  checked={page.randomizeQuestions ?? false}
+                  onChange={(event) => {
+                    const randomizeQuestions = event.currentTarget.checked;
+                    setDraft((current) => ({
+                      ...current,
+                      pages: current.pages.map((item) =>
+                        item.id === page.id
+                          ? { ...item, randomizeQuestions }
+                          : item,
+                      ),
+                    }));
+                  }}
+                />
+                Randomize independent questions
+              </label>
               <div className="actions">
                 {dragHandle({ kind: "page", pageId: page.id })}
                 <OrderControls
