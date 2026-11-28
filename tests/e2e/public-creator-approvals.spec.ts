@@ -95,6 +95,45 @@ test("Admin Settings approves an existing public creator and revokes their signe
       (await publicCreator.request.get("/api/v1/browser-session")).status(),
     ).toBe(200);
 
+    const title = "Synthetic public creator amenities";
+    await publicCreator.getByLabel("Survey title").fill(title);
+    await publicCreator
+      .getByLabel("Question", { exact: true })
+      .fill("Was the visit helpful?");
+    await publicCreator.getByLabel("Option 1", { exact: true }).fill("Yes");
+    await publicCreator.getByLabel("Option 2", { exact: true }).fill("No");
+    await publicCreator
+      .getByRole("button", { name: "Save draft", exact: true })
+      .click();
+    const workspaceSurveys = publicCreator.getByRole("region", {
+      name: "Workspace surveys",
+    });
+    await workspaceSurveys
+      .getByRole("button", { name: "Open " + title })
+      .click();
+    const saved = workspaceSurveys.getByRole("region", {
+      name: "Saved survey details",
+    });
+    await saved.getByRole("button", { name: "Edit saved draft" }).click();
+    await saved
+      .getByLabel("Question type to add")
+      .selectOption("multiple_choice");
+    await saved
+      .getByRole("button", { name: "Add question", exact: true })
+      .click();
+    await saved
+      .getByRole("group", { name: "Question 2", exact: true })
+      .getByLabel("Question wording")
+      .fill("Which amenities did you use?");
+    await saved.getByRole("button", { name: "Save edits" }).click();
+    await expect(
+      saved.getByRole("button", { name: "Edit saved draft" }),
+    ).toBeVisible();
+    expect(
+      sql(`SELECT draft->'pages'->0->'questions'->1->>'type'
+      FROM public.surveys WHERE workspace_id = '${workspace}' AND title = '${title}'`),
+    ).toBe("multiple_choice");
+
     const revoke = row.getByRole("button", { name: "Revoke approval" });
     sql(
       "DELETE FROM public.system_administrators WHERE user_id = '" +
