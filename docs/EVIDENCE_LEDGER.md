@@ -320,3 +320,5 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `2f3e47ad6c1dd88c4d07d10e489596f82fe5111b` passed 77 unit, 113 real PostgreSQL and HTTP, two security, and 81 Chromium checks locally and on GitHub. Both isolated Compose projects confirmed cleanup.
 - Independent review verified unchanged migrations, API and admission rules, plus both creator QR surfaces and the authored Game Show timing. Verification notes cover physical scanners, other QR modes and expiry display. [Exact evidence](../evidence/ENG-INTEGRATION/2f3e47ad6c1dd88c4d07d10e489596f82fe5111b.md)
+
+WP-053 expired lobby QR. Source 4d7efc2 passed three local browser journeys and the full hosted runtime. The expired join returned 403 with zero participant rows. [Evidence and independent review](../evidence/WP-053-live-lobby-expiry/4d7efc29efc0821347f8c1fc9e0dcefe99b23cb4.md)

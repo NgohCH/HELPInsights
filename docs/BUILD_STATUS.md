@@ -79,3 +79,5 @@
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
 See [the evidence ledger](EVIDENCE_LEDGER.md).
+
+WP-053 lobby PIN expiry display is VERIFIED_INTEGRATION on the feature branch. [Verification](../evidence/WP-053-live-lobby-expiry/4d7efc29efc0821347f8c1fc9e0dcefe99b23cb4.md)
