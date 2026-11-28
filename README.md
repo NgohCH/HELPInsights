@@ -132,6 +132,8 @@ To restructure a saved draft, open it in **Workspace surveys** and choose **Edit
 
 In a saved draft, add a **Multiple Choice** question for two to twenty options. Choose whether at least one selection is required. Preview and the published form use checkboxes. A JASP export provides a binary column per option, with blank cells for responses that skipped the question. Small selected and unselected groups keep the option breakdown hidden.
 
+Add **Long text** to collect a multiline response up to 5,000 characters. Saved preview and the public form use the same field and validation. JASP export preserves the line breaks in one text column.
+
 To reuse an answer label in a later question, open **Edit answer label source** and choose an earlier unconditional single-choice question. **Preview saved draft** and the published response form append the selected option label to the question wording. If the respondent skips the earlier question, the original wording appears on its own. Live Poll and Game Show use the original wording. Analytics and CSV codebooks use the original wording, and responses store option codes.
 
 In the creator, choose a workspace and select **Browse templates** to preview **Event feedback**. A workspace owner or editor can select **Use this template** to start an independent anonymous draft under the workspace’s retention policy. The preview does not open a respondent link.
