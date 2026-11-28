@@ -176,6 +176,7 @@ export async function formalFixture(title = pollDefinition.title) {
   return {
     ...source,
     ownerId,
+    hostSubject,
     secondLearnerId,
     newerGrantId,
     secondLearner,

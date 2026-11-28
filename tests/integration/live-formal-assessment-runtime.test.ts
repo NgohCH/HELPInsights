@@ -352,7 +352,7 @@ test("a signed Formal room freezes keys, records private scores and releases onl
 });
 
 test("a Formal presenter session expiring during the survey setup lock cannot create a lobby", async () => {
-  const { stack, surveyId, version, host } = await formalFixture();
+  const { stack, surveyId, version, hostSubject } = await formalFixture();
   const result = stack.compose(
     "run",
     "--rm",
@@ -364,17 +364,26 @@ test("a Formal presenter session expiring during the survey setup lock cannot cr
     "-e",
     `
     import assert from 'node:assert/strict';
+    import { createHash, randomBytes } from 'node:crypto';
     import { request } from 'node:http';
     import { setTimeout as delay } from 'node:timers/promises';
     import pg from 'pg';
-    const [origin, surveyId, quizVersionId, cookie, hash] = process.argv.slice(1);
+    const [origin, surveyId, quizVersionId, hostSubject] = process.argv.slice(1);
     assert.match(origin, /^http:\\/\\/127\\.0\\.0\\.1:\\d{1,5}$/);
     const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+    const raw = randomBytes(32).toString('base64url');
+    const cookie = '__Host-helpinsights-session=' + raw;
+    const hash = createHash('sha256').update(raw).digest('hex');
     const blocker = await pool.connect();
     let opening;
     try {
+      const { rows: [{ issued }] } = await blocker.query(
+        "SELECT public.issue_university_session('http://oidc-simulator:3002', $1, decode($2, 'hex')) AS issued",
+        [hostSubject, hash]
+      );
+      assert.equal(issued, true);
       await blocker.query(
-        "UPDATE public.sessions SET expires_at = clock_timestamp() + interval '4 seconds' WHERE token_hash = decode($1, 'hex')",
+        "UPDATE public.sessions SET expires_at = clock_timestamp() + interval '1200 milliseconds' WHERE token_hash = decode($1, 'hex')",
         [hash]
       );
       await blocker.query('BEGIN');
@@ -437,8 +446,7 @@ test("a Formal presenter session expiring during the survey setup lock cannot cr
     stack.baseUrl(),
     surveyId,
     version.id,
-    host.cookie,
-    host.hash,
+    hostSubject,
   );
   assert.match(result, /Expired Formal presenter refused after setup row lock/);
 });
