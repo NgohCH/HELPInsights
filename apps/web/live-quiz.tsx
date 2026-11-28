@@ -157,12 +157,28 @@ export function LiveQuiz({
   const [refresh, setRefresh] = useState(0);
   const { snapshot, connection } = useLiveConnection(access, refresh);
   const [hostLobby, setHostLobby] = useState<HostLobby>();
+  const [expiredLobbyId, setExpiredLobbyId] = useState<string>();
   const [guestPin, setGuestPin] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const activeMode = snapshot?.mode ?? mode;
   const labels = modeLabels[activeMode];
   const onRoomUnavailable = prepared?.onRoomUnavailable;
+  const displayedLobby = hostLobby?.id === snapshot?.id ? hostLobby : undefined;
+  const lobbyExpiry = Date.parse(displayedLobby?.pinExpiresAt ?? "");
+  const hasExpiredPin =
+    displayedLobby &&
+    (expiredLobbyId === displayedLobby.id || !(lobbyExpiry > Date.now()));
+  const shareableLobby = hasExpiredPin ? undefined : displayedLobby;
+
+  useEffect(() => {
+    if (!displayedLobby) return;
+    const timer = window.setTimeout(
+      () => setExpiredLobbyId(displayedLobby.id),
+      Math.max(0, lobbyExpiry - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [displayedLobby, lobbyExpiry]);
 
   useEffect(() => {
     if (isHost) return;
@@ -318,13 +334,15 @@ export function LiveQuiz({
             <p role="status">{connectionLabels[connection]}</p>
             {isHost && snapshot?.state === "lobby" && (
               <p>
-                {hostLobby ? (
+                {shareableLobby ? (
                   <>
                     Join PIN{" "}
-                    <output aria-label="Join PIN">{hostLobby.pin}</output>
+                    <output aria-label="Join PIN">{shareableLobby.pin}</output>
                     {" · "}Expires at{" "}
-                    {new Date(hostLobby.pinExpiresAt).toLocaleTimeString()}
+                    {new Date(lobbyExpiry).toLocaleTimeString()}
                   </>
+                ) : hasExpiredPin ? (
+                  "This lobby PIN has expired."
                 ) : (
                   "Guests can use the PIN you shared until it expires"
                 )}
@@ -333,12 +351,12 @@ export function LiveQuiz({
               </p>
             )}
             {isHost &&
-              hostLobby &&
+              shareableLobby &&
               snapshot?.state === "lobby" &&
               connection === "connected" && (
                 <ShareQr
                   kind="lobby"
-                  path={"/live/join#pin=" + hostLobby.pin}
+                  path={"/live/join#pin=" + shareableLobby.pin}
                   disabled={pending}
                 />
               )}
