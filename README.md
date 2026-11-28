@@ -2,16 +2,17 @@
 
 Read `docs/PREFLIGHT_STOP_GATE.md`, `docs/EXECUTION_RUNBOOK.md`, `docs/CONTINUOUS_EXECUTION_CONTRACT.md` and `docs/APPROVAL_MATRIX.md` before beginning any unattended coding. The environment preflight must PASS and be reported first; otherwise STOP. Actual PostgreSQL and browser evidence is mandatory; do not defer checks. Earlier conflicting scheduling or permissions statements are subordinate to these safety and evidence rules.
 
-> **v2.2 engineering-ready specification package:** Not executable application code. Start at [`SPEC.md`](SPEC.md), [`docs/CONTINUOUS_TESTING.md`](docs/CONTINUOUS_TESTING.md), [`docs/TASK_GRAPH.md`](docs/TASK_GRAPH.md). Documentation CI passes once verified; application CI intentionally fails closed until real Docker/PostgreSQL tests are implemented. Existing historical stage wording is superseded by SPEC.md.
+> This repository contains the HELPInsights application and engineering specification. See the [build status](docs/BUILD_STATUS.md) for exercised workflows and exact test evidence.
 
 # Survey Platform
 
-**Status:** implementation specification; no application code has been written by this package.  
+**Status:** Application development and synthetic acceptance are in progress.
+
 **Initial customer:** HELP University (Project Listen).  
 **Product scope:** independent, reusable, multi-organisation survey platform; HELP integrations are optional adapters.  
 **Language:** English (British spelling for UI and documentation).
 
-**Build mode:** all stages developed together in isolated branches; production deployment is gated. See [Autonomous Build Plan](docs/AUTONOMOUS_BUILD_PLAN.md). This is a specification pack, not a compiled release.
+**Build mode:** all stages developed together in isolated branches; production deployment is gated. See [Autonomous Build Plan](docs/AUTONOMOUS_BUILD_PLAN.md).
 
 ## What this is
 
