@@ -4,6 +4,29 @@ import { createHash, randomBytes } from "node:crypto";
 import test from "node:test";
 import { liveQuizFixture } from "../fixtures/live-quiz.ts";
 
+const syntheticGame = {
+  schemaVersion: "1",
+  title: "Fictional campus orientation quiz",
+  pages: [
+    {
+      id: "orientation",
+      questions: [
+        {
+          id: "sign",
+          code: "orientation_sign",
+          type: "single_choice",
+          title: "Which symbol marks the fictional help desk?",
+          required: true,
+          options: [
+            { code: "compass", label: "Compass" },
+            { code: "clock", label: "Clock" },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const lockProbe = `
   import assert from 'node:assert/strict';
   import { randomBytes } from 'node:crypto';
@@ -52,7 +75,7 @@ const lockProbe = `
     assert.equal((await blocker.query('SELECT id FROM public.live_sessions WHERE id=$1 FOR UPDATE', [room])).rowCount, 1);
     if (useHttp) {
       const setup = await pool.query(
-        "UPDATE public.sessions SET expires_at=clock_timestamp()+interval '5 seconds' WHERE token_hash=$1", [proof]
+        "UPDATE public.sessions SET expires_at=clock_timestamp()+interval '1100 milliseconds' WHERE token_hash=$1", [proof]
       );
       assert.equal(setup.rowCount, 1);
       console.log('Game Show release room lock ready');
@@ -121,7 +144,7 @@ const lockProbe = `
 for (const scenario of ["expiry", "revocation"] as const) {
   test(`Game Show release refuses an exact host proof after ${scenario} during a PostgreSQL lock wait`, async () => {
     const { api, stack, owner, ownerToken, quizVersionId, sql } =
-      await liveQuizFixture(undefined, { Connection: "close" });
+      await liveQuizFixture(syntheticGame, { Connection: "close" });
     const proofHash = createHash("sha256").update(ownerToken).digest("hex");
     const ownerId = sql(
       `SELECT user_id FROM public.sessions WHERE token_hash = decode('${proofHash}', 'hex')`,
@@ -132,7 +155,7 @@ for (const scenario of ["expiry", "revocation"] as const) {
       {
         quizVersionId,
         mode: "game_show",
-        scoring: { correctOptionCode: "useful", durationSeconds: 60 },
+        scoring: { correctOptionCode: "compass", durationSeconds: 60 },
       },
       owner,
     );
