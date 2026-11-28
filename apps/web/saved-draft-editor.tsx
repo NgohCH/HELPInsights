@@ -36,7 +36,8 @@ function indexAfterRemoval(insertionIndex: number, sourceIndex: number) {
 const surveyTitle = "survey-title";
 const pageTitle = (id: string) => "page-title-" + id;
 const questionTitle = (id: string) => "question-title-" + id;
-const optionLabel = (id: string, code: string) => "option-" + id + "-" + code;
+const optionLabel = (id: string, code: string) =>
+  "option-" + id.length + "-" + id + "-" + code;
 const requiredChoice = (id: string) => "required-" + id;
 const answerSourceField = (id: string) => "answer-source-" + id;
 const newId = (prefix: string) =>
@@ -573,15 +574,32 @@ export function SavedDraftEditor({
                         className="secondary"
                         disabled={question.options.length >= 20}
                         onClick={() => {
-                          const code =
-                            "option_" + crypto.randomUUID().slice(0, 8);
+                          const optionCodeBudget =
+                            64 - question.code.length - "__".length;
+                          const suffix = crypto
+                            .randomUUID()
+                            .slice(0, Math.min(8, optionCodeBudget - 1));
+                          const used = new Set(
+                            question.options.map(({ code }) => code),
+                          );
+                          const code = [..."abcdefghijklmnopqrstuvwxyz"]
+                            .map((prefix) => prefix + suffix)
+                            .find((candidate) => !used.has(candidate));
+                          if (!code) {
+                            setError(
+                              "No unused option code fits this question.",
+                            );
+                            return;
+                          }
+                          const option = { code, label: "New option" };
+                          setWording((current) => ({
+                            ...current,
+                            [optionLabel(question.id, code)]: option.label,
+                          }));
                           updateMultipleChoice(
                             page.id,
                             question,
-                            [
-                              ...question.options,
-                              { code, label: "New option" },
-                            ],
+                            [...question.options, option],
                             question.required,
                             optionLabel(question.id, code),
                             "Option added.",
