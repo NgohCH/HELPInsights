@@ -12,7 +12,7 @@ import { jsonBody } from "./surveys.ts";
 
 export const assessmentJoinPath = "/api/v1/live-assessments/join";
 export const assessmentRoomPath =
-  /^\/api\/v1\/live-assessments\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(attempt|commands|answers|socket))?$/i;
+  /^\/api\/v1\/live-assessments\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(attempt|host|commands|answers|socket))?$/i;
 export const assessmentLaunchPath =
   /^\/api\/v1\/surveys\/([^/]+)\/formal-assessment-launch$/;
 type AssessmentAudience = "host" | "learner";
@@ -212,8 +212,12 @@ export function createFormalAssessment(
     return data.snapshot;
   }
 
-  function snapshot(request: IncomingMessage, id: string) {
-    return readSnapshot(pool, universityProof(request), id, null);
+  function snapshot(
+    request: IncomingMessage,
+    id: string,
+    audience: AssessmentAudience | null = null,
+  ) {
+    return readSnapshot(pool, universityProof(request), id, audience);
   }
 
   function socketAudience(

@@ -400,7 +400,10 @@ export function createLiveQuiz(
       const expectedMethod =
         savedLaunch ||
         assessmentLaunch ||
-        (assessment && (!assessment[2] || assessment[2] === "attempt")) ||
+        (assessment &&
+          (!assessment[2] ||
+            assessment[2] === "attempt" ||
+            assessment[2] === "host")) ||
         (room && !room[2])
           ? "GET"
           : "POST";
@@ -425,7 +428,11 @@ export function createLiveQuiz(
               ? await formal.command(request, id)
               : route === "answers"
                 ? await formal.answer(request, id)
-                : await formal.snapshot(request, id);
+                : await formal.snapshot(
+                    request,
+                    id,
+                    route === "host" ? "host" : null,
+                  );
         if (id && (route === "commands" || route === "answers"))
           events.update(id);
         sendJson(response, 200, data);

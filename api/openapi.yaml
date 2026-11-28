@@ -1727,6 +1727,21 @@ paths:
           $ref: '#/components/responses/FormalAssessmentSnapshot'
         '401': *id001
         '403': *id001
+  /live-assessments/{roomId}/host:
+    parameters:
+    - $ref: '#/components/parameters/FormalAssessmentRoomId'
+    get:
+      tags: [Live Quiz Arena]
+      operationId: resumeFormalAssessmentHost
+      summary: Recover the original presenter's Formal Assessment room
+      description: Requires the original University presenter to retain an owner or editor role and the room's policy to remain active.
+      security:
+      - universitySession: []
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentSnapshot'
+        '401': *id001
+        '403': *id001
   /live-assessments/{roomId}/commands:
     parameters:
     - $ref: '#/components/parameters/FormalAssessmentRoomId'
