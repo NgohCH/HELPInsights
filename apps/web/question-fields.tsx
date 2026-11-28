@@ -12,7 +12,15 @@ export function readAnswers(
 ): Answer[] {
   return definition.pages
     .flatMap(({ questions }) => questions)
-    .flatMap((question) => {
+    .flatMap<Answer>((question) => {
+      if (question.type === "multiple_choice") {
+        const selected = form
+          .getAll(question.id)
+          .filter((value) => typeof value === "string");
+        return selected.length
+          ? [{ questionId: question.id, value: selected }]
+          : [];
+      }
       const raw = form.get(question.id);
       if (typeof raw !== "string" || !raw.trim()) return [];
       return [
@@ -52,7 +60,8 @@ export function QuestionFields({
         {page.title && <PageHeading>{page.title}</PageHeading>}
         {visibleQuestions.map((question) => {
           const title = renderQuestionTitle(question, questionsById, choices);
-          return question.type === "single_choice" ? (
+          const single = question.type === "single_choice";
+          return single || question.type === "multiple_choice" ? (
             <fieldset key={question.id}>
               <legend>
                 {title}
@@ -63,12 +72,12 @@ export function QuestionFields({
               {question.options.map((option) => (
                 <label className="choice" key={option.code}>
                   <input
-                    type="radio"
+                    type={single ? "radio" : "checkbox"}
                     name={question.id}
                     value={option.code}
-                    required={question.required}
+                    required={single && question.required}
                     onChange={
-                      question.visibleWhen
+                      !single || question.visibleWhen
                         ? undefined
                         : () =>
                             setChoices((previous) =>
