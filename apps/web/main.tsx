@@ -16,12 +16,16 @@ const signInOptions = {
   developmentSignIn: target.dataset.developmentSignIn !== "false",
 };
 const syntheticCaseHandoff = target.dataset.syntheticCaseHandoff === "true";
+const publicCreatorSignIn = target.dataset.publicCreatorSignIn === "true";
 if (token) root.render(<Respondent token={token} />);
 else if (syntheticCaseHandoff && location.pathname === "/case-handoff")
   root.render(<CaseHandoff />);
 else if (location.pathname === "/admin/settings")
   root.render(
-    <ToolSettings universitySignIn={signInOptions.universitySignIn} />,
+    <ToolSettings
+      universitySignIn={signInOptions.universitySignIn}
+      publicCreatorSignIn={publicCreatorSignIn}
+    />,
   );
 else if (location.pathname === "/admin")
   root.render(<Operations {...signInOptions} />);
@@ -40,7 +44,7 @@ else
   root.render(
     <Creator
       {...signInOptions}
-      publicCreatorSignIn={target.dataset.publicCreatorSignIn === "true"}
+      publicCreatorSignIn={publicCreatorSignIn}
       syntheticCaseHandoff={syntheticCaseHandoff}
       liveQuizEnabled={target.dataset.liveQuiz === "true"}
       gameShowEnabled={target.dataset.gameShow === "true"}

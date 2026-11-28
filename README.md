@@ -174,7 +174,7 @@ The delegated endpoints need separate approval and acceptance in the live Entra 
 
 Public creator sign-in is off until configured. Select a separate OIDC issuer and client. Set `HELPINSIGHTS_PUBLIC_OIDC_ISSUER`, `HELPINSIGHTS_PUBLIC_OIDC_CLIENT_ID`, `HELPINSIGHTS_PUBLIC_OIDC_CLIENT_SECRET`, `HELPINSIGHTS_PUBLIC_OIDC_ORIGIN`, `HELPINSIGHTS_PUBLIC_OIDC_DATABASE_URL`, `HELPINSIGHTS_PUBLIC_OIDC_AUTHORIZATION_ENDPOINT`, `HELPINSIGHTS_PUBLIC_OIDC_TOKEN_ENDPOINT` and `HELPINSIGHTS_PUBLIC_OIDC_JWKS_URI`. Register the exact application origin plus `/auth/public/callback` with the approved provider. Use HTTPS and RS256. The configured provider endpoints use the issuer's origin. When both browser providers are enabled, configure the same application origin and identity database connection for both.
 
-A public creator approval binds the provider's verified issuer and subject to an existing user with owner or editor authority in an approved workspace. A controlled database operator records the approval and revocation in `public.public_creator_approvals` after verifying the acting system administrator and the chosen scope. Reapproval creates a new record. Revocation ends access on subsequent checks, including access through an already-issued session. Public creators can work on ordinary surveys and view or export their results according to their workspace role. Template copying follows the configured tool policy.
+A public creator approval binds the provider's verified issuer and subject to an existing user with owner or editor authority in an approved workspace. A system administrator can record and revoke approvals under **Public creator approvals** in Admin Settings after signing in with a University account. Confirm the configured issuer, the subject exactly as issued, the local user ID and the workspace ID before approving. PostgreSQL records the administrator and time. Reapproval creates a new record. Revocation ends access on subsequent checks, including access through an already-issued session. Public creators can work on ordinary surveys and view or export their results according to their workspace role. Template copying follows the configured tool policy.
 
 Successful provider switches revoke and clear the previous browser session. Sign-out revokes the app session. The disposable Compose test stack uses a second signed loopback issuer with separate keys and synthetic accounts. Live provider selection and MFA acceptance require separate release approval. To disable public sign-in, remove the `HELPINSIGHTS_PUBLIC_OIDC_` settings from each app instance and keep migration 025 applied.
 
@@ -188,7 +188,7 @@ The sign-in attempt is held on the instance that starts it for five minutes. Use
 
 ### Admin Settings
 
-Open `/admin/settings` after University sign-in with an explicit system administrator assignment. Configure template copying and manage workspace-scoped approvals for existing users or approved identity groups. See the [access contract](docs/API_GUIDE.md#creator-tool-settings).
+Open `/admin/settings` after University sign-in with an explicit system administrator assignment. **Public creator approvals** manages public sign-in for existing workspace authors. **Creator tool** manages workspace-scoped tool grants for existing users or approved identity groups. See the [access contract](docs/API_GUIDE.md#creator-tool-settings).
 
 ### University-only survey development
 

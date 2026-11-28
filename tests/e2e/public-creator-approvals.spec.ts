@@ -70,7 +70,7 @@ test("Admin Settings approves an existing public creator and revokes their signe
     ).toBeVisible();
     await panel.getByLabel("Provider subject").fill(subject);
     await panel.getByLabel("Local user ID").fill(creator);
-    await panel.getByLabel("Workspace ID").fill(workspace);
+    await panel.getByLabel("Author's workspace UUID").fill(workspace);
     await panel.getByRole("button", { name: "Approve public creator" }).click();
     await expect(panel.getByRole("status")).toHaveText(
       "Public creator approved",

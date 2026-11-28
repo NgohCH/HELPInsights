@@ -1197,6 +1197,112 @@ paths:
                   allowed: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorised'
+  /admin/public-creator-approvals:
+    get:
+      tags:
+        - Administration
+      security:
+        - universitySession: []
+      operationId: listPublicCreatorApprovals
+      description: Lists approval history for the configured public issuer, newest
+        approval first. Requires University sign-in and current system
+        administrator authority.
+      responses:
+        "200":
+          description: Configured issuer and attributed approval history
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - issuer
+                  - approvals
+                properties:
+                  issuer:
+                    type: string
+                    format: uri
+                  approvals:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PublicCreatorApproval"
+        "401":
+          $ref: "#/components/responses/Unauthorised"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags:
+        - Administration
+      security:
+        - universitySession: []
+      operationId: changePublicCreatorApproval
+      description: Approves a provider subject for an existing workspace owner or
+        editor, or revokes an existing approval for the configured issuer. The
+        same-origin University administrator request determines audit attribution.
+        Repeat revocation returns the same record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - action
+                    - subject
+                    - userId
+                    - workspaceId
+                  properties:
+                    action:
+                      const: approve
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                      pattern: ^[!-~]{1,255}$
+                    userId:
+                      type: string
+                      format: uuid
+                    workspaceId:
+                      type: string
+                      format: uuid
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - action
+                    - approvalId
+                  properties:
+                    action:
+                      const: revoke
+                    approvalId:
+                      type: string
+                      format: uuid
+      responses:
+        "200":
+          description: The revoked approval with its original revocation data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicCreatorApprovalResult"
+        "201":
+          description: A new active approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicCreatorApprovalResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorised"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /admin/integrations:
     get:
       operationId: listIntegrationClients
@@ -1853,6 +1959,60 @@ components:
               workspaceId: { type: string, format: uuid }
               subjectType: { enum: [user, group] }
               subjectId: { type: string, format: uuid }
+    PublicCreatorApproval:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - issuer
+        - subject
+        - userId
+        - workspaceId
+        - approvedBy
+        - approvedAt
+        - revokedBy
+        - revokedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        issuer:
+          type: string
+          format: uri
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 255
+        userId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        approvedBy:
+          type: string
+          format: uuid
+        approvedAt:
+          type: string
+          format: date-time
+        revokedBy:
+          type:
+            - string
+            - "null"
+          format: uuid
+        revokedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    PublicCreatorApprovalResult:
+      type: object
+      additionalProperties: false
+      required:
+        - approval
+      properties:
+        approval:
+          $ref: "#/components/schemas/PublicCreatorApproval"
     IntegrationEnvironment:
       enum: [development, test, production]
     IntegrationOperations:

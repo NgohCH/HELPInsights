@@ -13,6 +13,7 @@ test("University system administrators manage scoped public creator approval his
   const origin = stack.baseUrl();
   const admin = randomUUID();
   const peer = randomUUID();
+  const foreignApproval = randomUUID();
   const creator = sql(
     `SELECT user_id FROM public.workspace_memberships WHERE workspace_id = '${workspace}'`,
   );
@@ -27,6 +28,8 @@ test("University system administrators manage scoped public creator approval his
       ('${universityIssuer}', 'approval-member-api', '${creator}');
     INSERT INTO public.public_creator_approvals (issuer, subject, user_id, workspace_id, approved_by)
       VALUES ('${publicCreatorIssuer}', 'approval-existing-api', '${creator}', '${workspace}', '${admin}');
+    INSERT INTO public.public_creator_approvals (id, issuer, subject, user_id, workspace_id, approved_by)
+      VALUES ('${foreignApproval}', 'https://retired.synthetic.test', 'retired-provider-subject', '${creator}', '${workspace}', '${admin}');
   `);
 
   async function signIn(kind: "university" | "public", subject: string) {
@@ -63,6 +66,21 @@ test("University system administrators manage scoped public creator approval his
   assert.equal(starting.headers.get("cache-control"), "no-store");
   const initial = await starting.json();
   assert.equal(initial.issuer, publicCreatorIssuer);
+  assert.ok(
+    initial.approvals.every(
+      ({ issuer }: { issuer: string }) => issuer === publicCreatorIssuer,
+    ),
+  );
+  assert.equal(
+    (await change({ action: "revoke", approvalId: foreignApproval })).status,
+    404,
+  );
+  assert.equal(
+    sql(
+      `SELECT revoked_at IS NULL FROM public.public_creator_approvals WHERE id = '${foreignApproval}'`,
+    ),
+    "t",
+  );
   assert.equal(
     initial.approvals.filter(
       ({ subject }: { subject: string }) => subject === "approval-existing-api",
