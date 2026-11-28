@@ -8,6 +8,11 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
     room public.live_sessions%ROWTYPE;
+    proof_issuer text;
+    proof_subject text;
+    proof_expires_at timestamptz;
+    previous_release timestamptz;
+    release_time timestamptz;
 BEGIN
     IF p_game_enabled IS NOT TRUE THEN RETURN 'forbidden'; END IF;
 
@@ -20,10 +25,40 @@ BEGIN
     WHERE s.id = p_session AND s.mode = 'game_show' AND m.role IN ('owner', 'editor')
     FOR UPDATE OF s FOR SHARE OF m;
 
-    IF NOT FOUND OR NOT public.live_version_is_open(room.quiz_version_id) THEN RETURN 'forbidden'; END IF;
-    IF room.state <> 'ended' OR room.revision IS DISTINCT FROM p_revision THEN RETURN 'conflict'; END IF;
+    IF NOT FOUND THEN RETURN 'forbidden'; END IF;
 
-    UPDATE public.live_game_rules SET scores_released_at = clock_timestamp()
+    SELECT s.institutional_issuer, s.institutional_subject INTO proof_issuer, proof_subject
+    FROM public.sessions s WHERE s.token_hash = p_proof AND s.user_id = room.host_id;
+    IF NOT FOUND THEN RETURN 'forbidden'; END IF;
+
+    -- Binding deletion cascades to sessions, so acquire the binding first.
+    IF proof_issuer IS NOT NULL THEN
+        PERFORM 1 FROM public.institutional_principal_bindings b
+        WHERE b.issuer = proof_issuer AND b.subject = proof_subject AND b.user_id = room.host_id
+        FOR SHARE OF b;
+        IF NOT FOUND THEN RETURN 'forbidden'; END IF;
+    END IF;
+
+    SELECT s.expires_at INTO proof_expires_at FROM public.sessions s
+    WHERE s.token_hash = p_proof AND s.user_id = room.host_id AND s.revoked_at IS NULL
+        AND s.institutional_issuer IS NOT DISTINCT FROM proof_issuer
+        AND s.institutional_subject IS NOT DISTINCT FROM proof_subject
+    FOR SHARE OF s;
+    IF NOT FOUND THEN RETURN 'forbidden'; END IF;
+
+    -- Game Show commands already lock the room before changing its rule row.
+    SELECT g.scores_released_at INTO previous_release FROM public.live_game_rules g
+    WHERE g.session_id = room.id AND g.quiz_version_id = room.quiz_version_id
+    FOR UPDATE OF g;
+    IF NOT FOUND THEN RETURN 'conflict'; END IF;
+    IF NOT public.live_version_is_open(room.quiz_version_id) THEN RETURN 'forbidden'; END IF;
+
+    release_time := clock_timestamp();
+    IF proof_expires_at <= release_time THEN RETURN 'forbidden'; END IF;
+    IF room.state <> 'ended' OR room.revision IS DISTINCT FROM p_revision OR previous_release IS NOT NULL
+    THEN RETURN 'conflict'; END IF;
+
+    UPDATE public.live_game_rules SET scores_released_at = release_time
     WHERE session_id = room.id AND quiz_version_id = room.quiz_version_id AND scores_released_at IS NULL;
     IF NOT FOUND THEN RETURN 'conflict'; END IF;
 
