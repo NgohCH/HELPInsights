@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "./api.ts";
 import { IntegrationSettings } from "./integration-settings.tsx";
+import { PublicCreatorApprovals } from "./public-creator-approvals.tsx";
 
 const tools = {
   "template-copy": "Template copying",
@@ -24,8 +25,10 @@ type Settings = { mode: Mode; grants: Grant[] };
 
 export function ToolSettings({
   universitySignIn,
+  publicCreatorSignIn,
 }: {
   universitySignIn: boolean;
+  publicCreatorSignIn: boolean;
 }) {
   const [tool, setTool] = useState<Tool>("template-copy");
   const [adminAuthorized, setAdminAuthorized] = useState(false);
@@ -42,6 +45,7 @@ export function ToolSettings({
         setTool={setTool}
         setAdminAuthorized={setAdminAuthorized}
       />
+      {adminAuthorized && publicCreatorSignIn && <PublicCreatorApprovals />}
       {adminAuthorized && <IntegrationSettings />}
     </main>
   );

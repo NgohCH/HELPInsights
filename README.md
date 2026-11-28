@@ -2,16 +2,17 @@
 
 Read `docs/PREFLIGHT_STOP_GATE.md`, `docs/EXECUTION_RUNBOOK.md`, `docs/CONTINUOUS_EXECUTION_CONTRACT.md` and `docs/APPROVAL_MATRIX.md` before beginning any unattended coding. The environment preflight must PASS and be reported first; otherwise STOP. Actual PostgreSQL and browser evidence is mandatory; do not defer checks. Earlier conflicting scheduling or permissions statements are subordinate to these safety and evidence rules.
 
-> **v2.2 engineering-ready specification package:** Not executable application code. Start at [`SPEC.md`](SPEC.md), [`docs/CONTINUOUS_TESTING.md`](docs/CONTINUOUS_TESTING.md), [`docs/TASK_GRAPH.md`](docs/TASK_GRAPH.md). Documentation CI passes once verified; application CI intentionally fails closed until real Docker/PostgreSQL tests are implemented. Existing historical stage wording is superseded by SPEC.md.
+> This repository contains the HELPInsights application and engineering specification. See the [build status](docs/BUILD_STATUS.md) for exercised workflows and exact test evidence.
 
 # Survey Platform
 
-**Status:** implementation specification; no application code has been written by this package.  
+**Status:** Application development and synthetic acceptance are in progress.
+
 **Initial customer:** HELP University (Project Listen).  
 **Product scope:** independent, reusable, multi-organisation survey platform; HELP integrations are optional adapters.  
 **Language:** English (British spelling for UI and documentation).
 
-**Build mode:** all stages developed together in isolated branches; production deployment is gated. See [Autonomous Build Plan](docs/AUTONOMOUS_BUILD_PLAN.md). This is a specification pack, not a compiled release.
+**Build mode:** all stages developed together in isolated branches; production deployment is gated. See [Autonomous Build Plan](docs/AUTONOMOUS_BUILD_PLAN.md).
 
 ## What this is
 
@@ -129,6 +130,8 @@ For a guided draft, select a workspace with a retention policy and choose **Afte
 
 To restructure a saved draft, open it in **Workspace surveys** and choose **Edit saved draft**. Add and name pages and add supported questions. On desktop, drag a page or question by its handle and drop it on a highlighted line. To make the same moves with a keyboard or touch, use the move buttons. For a move between pages, choose the destination page and the position on that page. Move feedback announces the new position. The editor blocks changes that would break an existing conditional question or answer-label reference. **Save edits** uses the loaded draft revision and leaves published versions intact.
 
+In a saved draft, add a **Multiple Choice** question for two to twenty options. Choose whether at least one selection is required. Preview and the published form use checkboxes. A JASP export provides a binary column per option, with blank cells for responses that skipped the question. Small selected and unselected groups keep the option breakdown hidden.
+
 To reuse an answer label in a later question, open **Edit answer label source** and choose an earlier unconditional single-choice question. **Preview saved draft** and the published response form append the selected option label to the question wording. If the respondent skips the earlier question, the original wording appears on its own. Live Poll and Game Show use the original wording. Analytics and CSV codebooks use the original wording, and responses store option codes.
 
 In the creator, choose a workspace and select **Browse templates** to preview **Event feedback**. A workspace owner or editor can select **Use this template** to start an independent anonymous draft under the workspace’s retention policy. The preview does not open a respondent link.
@@ -174,7 +177,7 @@ The delegated endpoints need separate approval and acceptance in the live Entra 
 
 Public creator sign-in is off until configured. Select a separate OIDC issuer and client. Set `HELPINSIGHTS_PUBLIC_OIDC_ISSUER`, `HELPINSIGHTS_PUBLIC_OIDC_CLIENT_ID`, `HELPINSIGHTS_PUBLIC_OIDC_CLIENT_SECRET`, `HELPINSIGHTS_PUBLIC_OIDC_ORIGIN`, `HELPINSIGHTS_PUBLIC_OIDC_DATABASE_URL`, `HELPINSIGHTS_PUBLIC_OIDC_AUTHORIZATION_ENDPOINT`, `HELPINSIGHTS_PUBLIC_OIDC_TOKEN_ENDPOINT` and `HELPINSIGHTS_PUBLIC_OIDC_JWKS_URI`. Register the exact application origin plus `/auth/public/callback` with the approved provider. Use HTTPS and RS256. The configured provider endpoints use the issuer's origin. When both browser providers are enabled, configure the same application origin and identity database connection for both.
 
-A public creator approval binds the provider's verified issuer and subject to an existing user with owner or editor authority in an approved workspace. A controlled database operator records the approval and revocation in `public.public_creator_approvals` after verifying the acting system administrator and the chosen scope. Reapproval creates a new record. Revocation ends access on subsequent checks, including access through an already-issued session. Public creators can work on ordinary surveys and view or export their results according to their workspace role. Template copying follows the configured tool policy.
+A public creator approval binds the provider's verified issuer and subject to an existing user with owner or editor authority in an approved workspace. A system administrator can record and revoke approvals under **Public creator approvals** in Admin Settings after signing in with a University account. Confirm the configured issuer, the subject exactly as issued, the local user ID and the workspace ID before approving. PostgreSQL records the administrator and time. Reapproval creates a new record. Revocation ends access on subsequent checks, including access through an already-issued session. Public creators can work on ordinary surveys and view or export their results according to their workspace role. Template copying follows the configured tool policy.
 
 Successful provider switches revoke and clear the previous browser session. Sign-out revokes the app session. The disposable Compose test stack uses a second signed loopback issuer with separate keys and synthetic accounts. Live provider selection and MFA acceptance require separate release approval. To disable public sign-in, remove the `HELPINSIGHTS_PUBLIC_OIDC_` settings from each app instance and keep migration 025 applied.
 
@@ -188,7 +191,7 @@ The sign-in attempt is held on the instance that starts it for five minutes. Use
 
 ### Admin Settings
 
-Open `/admin/settings` after University sign-in with an explicit system administrator assignment. Configure template copying and manage workspace-scoped approvals for existing users or approved identity groups. See the [access contract](docs/API_GUIDE.md#creator-tool-settings).
+Open `/admin/settings` after University sign-in with an explicit system administrator assignment. **Public creator approvals** manages public sign-in for existing workspace authors. **Creator tool** manages workspace-scoped tool grants for existing users or approved identity groups. See the [access contract](docs/API_GUIDE.md#creator-tool-settings).
 
 ### University-only survey development
 
@@ -207,6 +210,10 @@ The presenter can start, pause, resume, end and archive the poll. The presenter 
 The disposable test stack opts in to Game Show through LIVE_GAME_SHOW_ENABLED. Open /live/game-host and supply a published version with one unconditional single-choice question. The presenter enters its exact correct option code and sets an answer time of 5 to 120 seconds. Guests join at /live/join.
 
 Opening the question starts the PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private accuracy_v1 rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. Scores and the answer key stay private in this slice.
+
+### Local Classroom Learning
+
+The disposable test stack enables `LIVE_CLASSROOM_ENABLED`. A University owner or editor can choose **Present Classroom Learning** from a public publication with at least two unconditional choice questions. Hints and explanations can contain up to 500 characters each, within the shared 65,536 UTF-8 byte limit for the room creation request. The presenter controls when the hint and explanation appear. Private scoring is optional, with each guest's score visible only to that guest after the explanation is revealed.
 
 An anonymous room requires an open distribution. The Registry and research consent integration must establish that a source version permits anonymous reuse before activation. See the [Game Show verification criteria](docs/GAME_SHOW_SCORING_TEST_CRITERIA.md).
 

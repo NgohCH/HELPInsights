@@ -201,6 +201,10 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Source `06d4b3ef680357f3c5c94b35d43c9ac4ae140c3b` passed the full hosted runtime. The recorded local browser tests used the original room, PostgreSQL and the existing guest WebSocket, with independent review of authority and focus. [Verification report](../evidence/ENG-015b/06d4b3ef680357f3c5c94b35d43c9ac4ae140c3b.md).
 
+## ENG-015d Classroom Learning
+
+- Exact source `4216abcf278cf826326cf9264fd01b6cd615f89f` passed four focused real PostgreSQL and two Chromium tests locally with both synthetic identity providers. The full hosted runtime passed 33 unit, 72 PostgreSQL integration, two security and 58 Chromium tests. The report records the missing launch red, public approval fixture correction, UTF-8 request boundary, private feedback and migration and retention checks. Full local cumulative verification remains open. [Verification report](../evidence/ENG-015d/4216abcf278cf826326cf9264fd01b6cd615f89f.md).
+
 ## ENG-012a case handoff in the cumulative workspace
 
 - Final verification revision `bf7e55c03766c98f7e8fa31b7f8ab4423d85e368` passed the full hosted runtime. Focused local evidence records the seeded upgrade, reviewer and basis checks, duplicate approval, redacted receipt and held-response UI repair. [Verification report](../evidence/ENG-012a/9534446e740e6858958cdff0b59a5559ff03397d.md).
@@ -222,3 +226,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact a919eed081c5fa5aa9771bc65d1ce4b0f1347c42 passed 33 unit, 68 real PostgreSQL integration, two security and 56 Chromium tests locally and on GitHub. The public JASP download has a matching version and attributed audit, and both disposable stacks confirmed volume cleanup. [Independent review, red results and passing verification](../evidence/ENG-INTEGRATION/a919eed081c5fa5aa9771bc65d1ce4b0f1347c42.md).
 - Focused and hosted component evidence covers [saved live recovery](../evidence/ENG-015c/13f170e88672475fd6a8c07736ebb899c8821b76.md) and [approved public creator sign-in](../evidence/ENG-003d/4d9e6cb86d6f11eccfc17bc50bfb914b4b32afec.md).
+
+## Combined Classroom and public administration
+
+- Exact source 572f0a6f2f05240f4741f7d9daa300909ae98f03 passed 40 unit, 76 real PostgreSQL integration, two security and 62 Chromium tests locally and on GitHub, with confirmed volume cleanup. [Verification, component records and review findings](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md).

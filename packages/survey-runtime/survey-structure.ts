@@ -1,6 +1,7 @@
 import {
   InvalidInput,
   parseDefinition,
+  type Option,
   type Question,
   type SurveyDefinition,
 } from "./definition.ts";
@@ -11,6 +12,13 @@ export type SurveyStructureChange =
   | { kind: "move-page"; pageId: string; toIndex: number }
   | { kind: "add-question"; pageId: string; question: Question }
   | { kind: "remove-question"; pageId: string; questionId: string }
+  | {
+      kind: "update-multiple-choice";
+      pageId: string;
+      questionId: string;
+      options: Option[];
+      required: boolean;
+    }
   | {
       kind: "move-question";
       pageId: string;
@@ -63,6 +71,22 @@ export function editSurveyStructure(
       pages[pageIndex] = {
         ...page,
         questions: [...page.questions, change.question],
+      };
+      break;
+    }
+    case "update-multiple-choice": {
+      const edited = page.questions.find(({ id }) => id === change.questionId);
+      if (edited?.type !== "multiple_choice")
+        throw new InvalidInput(
+          "This multiple-choice question is no longer on the selected page.",
+        );
+      pages[pageIndex] = {
+        ...page,
+        questions: page.questions.map((question) =>
+          question.id === edited.id
+            ? { ...edited, options: change.options, required: change.required }
+            : question,
+        ),
       };
       break;
     }

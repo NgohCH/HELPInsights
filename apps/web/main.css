@@ -56,7 +56,8 @@ label {
   font-weight: 620;
 }
 input:not([type="radio"]):not([type="checkbox"]),
-select {
+select,
+.classroom-question-setup textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.55rem 0.75rem;
@@ -85,7 +86,8 @@ button {
   color: white;
   cursor: pointer;
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.52;
   cursor: default;
 }
@@ -110,6 +112,17 @@ fieldset {
   border-radius: 0.65rem;
   display: grid;
   gap: 1rem;
+}
+.classroom-scoring {
+  display: flex;
+  align-items: center;
+}
+.classroom-question-setup {
+  min-inline-size: 0;
+}
+.classroom-cues p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 .creator-inputs {
   border: 0;

@@ -582,6 +582,8 @@ paths:
         Only the latest immutable publication is considered. Live Poll requires an open,
         consent-free publication with unconditional single-choice questions. Game Show
         additionally requires its feature mode to be enabled and exactly one question.
+        Classroom Learning requires its mode to be enabled, a University browser
+        session, and at least two questions.
       security:
       - bearerAuth: []
       - universitySession: []
@@ -608,6 +610,23 @@ paths:
                           properties:
                             code: { type: string }
                             label: { type: string }
+                      classroomQuestions:
+                        type: array
+                        minItems: 2
+                        items:
+                          type: object
+                          required: [code, title, options]
+                          properties:
+                            code: { type: string }
+                            title: { type: string }
+                            options:
+                              type: array
+                              items:
+                                type: object
+                                required: [code, label]
+                                properties:
+                                  code: { type: string }
+                                  label: { type: string }
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1197,6 +1216,112 @@ paths:
                   allowed: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorised'
+  /admin/public-creator-approvals:
+    get:
+      tags:
+        - Administration
+      security:
+        - universitySession: []
+      operationId: listPublicCreatorApprovals
+      description: Lists approval history for the configured public issuer, newest
+        approval first. Requires University sign-in and current system
+        administrator authority.
+      responses:
+        "200":
+          description: Configured issuer and attributed approval history
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - issuer
+                  - approvals
+                properties:
+                  issuer:
+                    type: string
+                    format: uri
+                  approvals:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PublicCreatorApproval"
+        "401":
+          $ref: "#/components/responses/Unauthorised"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags:
+        - Administration
+      security:
+        - universitySession: []
+      operationId: changePublicCreatorApproval
+      description: Approves a provider subject for an existing workspace owner or
+        editor, or revokes an existing approval for the configured issuer. The
+        same-origin University administrator request determines audit attribution.
+        Repeat revocation returns the same record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - action
+                    - subject
+                    - userId
+                    - workspaceId
+                  properties:
+                    action:
+                      const: approve
+                    subject:
+                      type: string
+                      minLength: 1
+                      maxLength: 255
+                      pattern: ^[!-~]{1,255}$
+                    userId:
+                      type: string
+                      format: uuid
+                    workspaceId:
+                      type: string
+                      format: uuid
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - action
+                    - approvalId
+                  properties:
+                    action:
+                      const: revoke
+                    approvalId:
+                      type: string
+                      format: uuid
+      responses:
+        "200":
+          description: The revoked approval with its original revocation data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicCreatorApprovalResult"
+        "201":
+          description: A new active approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicCreatorApprovalResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorised"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
   /admin/integrations:
     get:
       operationId: listIntegrationClients
@@ -1469,11 +1594,13 @@ paths:
       security:
       - bearerAuth: []
       - universitySession: []
-      summary: Create a Live Poll or Game Show lobby from a published unconditional single-choice version
+      summary: Create a live lobby from a published unconditional single-choice version
       description: >
         Development-only and disabled by default. The workspace owner or editor
         who creates the lobby is its presenter. The join PIN is returned once.
         Game Show accepts one question and keeps the private rule on the server.
+        Classroom Learning requires a University browser session, a separately enabled mode,
+        and at least two questions. It is untimed and private scoring is off by default.
       requestBody:
         required: true
         content:
@@ -1487,7 +1614,7 @@ paths:
                   type: string
                   format: uuid
                   description: When provided by a saved survey launch, quizVersionId must be the survey's current publication.
-                mode: { enum: [live_poll, game_show] }
+                mode: { enum: [live_poll, game_show, classroom_learning] }
                 scoring:
                   type: object
                   description: Required for opted-in Game Show and private to the scoring implementation.
@@ -1496,6 +1623,15 @@ paths:
                     correctOptionCode: { type: string, maxLength: 64 }
                     durationSeconds: { type: integer, minimum: 5, maximum: 120 }
                   additionalProperties: false
+                classroom:
+                  $ref: '#/components/schemas/LiveClassroomRules'
+              allOf:
+              - if:
+                  properties:
+                    mode: { not: { const: classroom_learning } }
+                then:
+                  not:
+                    required: [classroom]
               if:
                 properties:
                   mode: { const: game_show }
@@ -1525,6 +1661,12 @@ paths:
         '403': *id001
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          description: Room creation JSON exceeds 65,536 UTF-8 bytes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /live-sessions/join:
     post:
       tags: [Live Quiz Arena]
@@ -1614,7 +1756,10 @@ paths:
         Commands require the host and the current revision. Start moves a lobby
         to running. Pause and resume switch between running and paused. End
         closes a lobby, running or paused session. Archive archives an ended
-        session. Next question opens the next published choice question in order. Close question closes voting. Accepted transitions advance the persisted revision once.
+        session. Next question opens the next published choice question in order. Close question closes voting.
+        Classroom Learning can show a configured hint while a question is open and reveal the explanation
+        or private score after voting closes. A hint does not change the opening revision for pending answers.
+        Accepted transitions advance the persisted room revision once.
       parameters:
       - *id002
       requestBody:
@@ -1627,7 +1772,7 @@ paths:
               properties:
                 command:
                   type: string
-                  enum: [start, pause, resume, end, archive, next_question, close_question]
+                  enum: [start, pause, resume, end, archive, next_question, close_question, show_hint, reveal_explanation]
                 expectedRevision:
                   type: string
                   pattern: '^[1-9][0-9]{0,9}$'
@@ -1853,6 +1998,60 @@ components:
               workspaceId: { type: string, format: uuid }
               subjectType: { enum: [user, group] }
               subjectId: { type: string, format: uuid }
+    PublicCreatorApproval:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - issuer
+        - subject
+        - userId
+        - workspaceId
+        - approvedBy
+        - approvedAt
+        - revokedBy
+        - revokedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        issuer:
+          type: string
+          format: uri
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 255
+        userId:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        approvedBy:
+          type: string
+          format: uuid
+        approvedAt:
+          type: string
+          format: date-time
+        revokedBy:
+          type:
+            - string
+            - "null"
+          format: uuid
+        revokedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    PublicCreatorApprovalResult:
+      type: object
+      additionalProperties: false
+      required:
+        - approval
+      properties:
+        approval:
+          $ref: "#/components/schemas/PublicCreatorApproval"
     IntegrationEnvironment:
       enum: [development, test, production]
     IntegrationOperations:
@@ -1883,12 +2082,36 @@ components:
       properties:
         client: { $ref: '#/components/schemas/IntegrationClient' }
         credential: { type: string, pattern: '^hi_client_[A-Za-z0-9_-]{43}$' }
+    LiveClassroomRules:
+      type: object
+      required: [questions]
+      additionalProperties: false
+      properties:
+        privateScoring:
+          type: boolean
+          default: false
+          description: Require a correct option for every question in the publication when enabled.
+        questions:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            required: [questionCode]
+            additionalProperties: false
+            properties:
+              questionCode: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+              hint: { type: string, minLength: 1, maxLength: 500 }
+              explanation: { type: string, minLength: 1, maxLength: 500 }
+              correctOptionCode: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$' }
+      description: >
+        Optional room setup. Question codes are unique and must belong to the published version.
+        The complete room creation JSON request has a shared limit of 65,536 UTF-8 bytes.
     LiveLobbySnapshot:
       type: object
       required: [id, mode, state, revision]
       properties:
         id: { type: string, format: uuid }
-        mode: { enum: [live_poll, game_show] }
+        mode: { enum: [live_poll, game_show, classroom_learning] }
         state: { enum: [lobby, running, paused, ended, archived] }
         revision: { type: integer, minimum: 1 }
         quizVersionId: { type: string, format: uuid }
@@ -1901,6 +2124,12 @@ components:
             openedRevision: { type: integer, minimum: 1 }
             open: { type: boolean }
             closesAt: { type: string, format: date-time }
+            hint:
+              type: string
+              description: Classroom Learning only. Present after the presenter shows the hint.
+            explanation:
+              type: string
+              description: Classroom Learning only. Present after the presenter reveals the explanation.
             options:
               type: array
               items:
@@ -1915,6 +2144,16 @@ components:
         hasNextQuestion:
           type: boolean
           description: Presenter only. Whether another published question follows the active one.
+        canShowHint:
+          type: boolean
+          description: Classroom Learning presenter only. The current hint can be shown.
+        canRevealExplanation:
+          type: boolean
+          description: Classroom Learning presenter only. The current explanation or private score can be revealed.
+        yourScore:
+          type: integer
+          enum: [0, 1]
+          description: Classroom Learning participant only. The participant’s score for the revealed question, when private scoring is enabled and an answer was accepted.
         turnout:
           description: Presenter only. Rounded down to a multiple of five. Null below five.
           type: [integer, 'null']
@@ -2315,6 +2554,17 @@ components:
                   $ref: '#/components/schemas/Question'
     Question:
       type: object
+      allOf:
+      - if: { properties: { type: { const: multiple_choice } } }
+        then:
+          required: [options]
+          properties:
+            options:
+              minItems: 2
+              maxItems: 20
+              items:
+                properties:
+                  code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
       required:
       - id
       - code
@@ -2463,7 +2713,14 @@ components:
               questionId:
                 type: string
               value:
-                description: Type validated against published question definition
+                description: A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty selections in published option order.
+                oneOf:
+                - type: string
+                - type: number
+                - type: array
+                  maxItems: 20
+                  uniqueItems: true
+                  items: { type: string }
     ResponseReceipt:
       type: object
       required:
