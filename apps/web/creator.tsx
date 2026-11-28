@@ -21,6 +21,7 @@ import {
   type ShowPresenter,
 } from "./live-quiz.tsx";
 import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
+import type { LiveLaunchPublication } from "../api/live-quiz.ts";
 import { FeatureCatalogue } from "./features.tsx";
 import { DraftPreview } from "./draft-preview.tsx";
 import { PublishAudience, usePublishAudience } from "./publish-audience.tsx";
@@ -447,14 +448,14 @@ export function Creator({
         (page) => page.questions,
       );
       const onlyQuestion = questions?.length === 1 ? questions[0] : undefined;
-      setLiveVersion(
+      const live: LiveVersion | undefined =
         audience.mode === "open" &&
-          !offerResearchConsent &&
-          savedDefinition &&
-          questions?.length &&
-          questions.every(
-            (item) => item.type === "single_choice" && !item.visibleWhen,
-          )
+        !offerResearchConsent &&
+        savedDefinition &&
+        questions?.length &&
+        questions.every(
+          (item) => item.type === "single_choice" && !item.visibleWhen,
+        )
           ? {
               id: data.id,
               title: savedDefinition.title,
@@ -463,8 +464,25 @@ export function Creator({
                   options: onlyQuestion.options,
                 }),
             }
-          : undefined,
-      );
+          : undefined;
+      if (
+        live &&
+        institutionalSession &&
+        liveQuizEnabled &&
+        questions &&
+        questions.length >= 2
+      ) {
+        const launch = await api<{ publication: LiveLaunchPublication | null }>(
+          "/surveys/" + draft.id + "/live-launch",
+          { token },
+        ).catch(() => undefined);
+        const publication = launch?.data.publication;
+        if (publication?.id === data.id && publication.classroomQuestions) {
+          live.classroomQuestions = publication.classroomQuestions;
+          live.surveyId = draft.id;
+        }
+      }
+      setLiveVersion(live);
       setPreviewDefinition(null);
       setReady(false);
       setStatus("Survey published");
@@ -942,33 +960,36 @@ export function Creator({
           }}
         />
       )}
-      {(["poll", "game"] as const).map((mode) => {
-        const version = presentations[mode];
-        return (
-          version && (
-            <LiveQuiz
-              key={mode + ":" + version.instance}
-              isHost
-              gameShow={mode === "game"}
-              hidden={mode !== liveMode}
-              prepared={{
-                token,
-                versionId: version.id,
-                surveyId: version.surveyId,
-                title: version.title,
-                options: version.options,
-                returnToSurvey: () => setLiveMode(undefined),
-                ...(institutionalSession &&
-                  !token && {
-                    onRoomOpened: (id: string) =>
-                      onRoomOpened(id, mode, version.instance),
-                    onRoomUnavailable: forgetRoom,
-                  }),
-              }}
-            />
-          )
-        );
-      })}
+      {(["live_poll", "game_show", "classroom_learning"] as const).map(
+        (mode) => {
+          const version = presentations[mode];
+          return (
+            version && (
+              <LiveQuiz
+                key={mode + ":" + version.instance}
+                isHost
+                mode={mode}
+                hidden={mode !== liveMode}
+                prepared={{
+                  token,
+                  versionId: version.id,
+                  surveyId: version.surveyId,
+                  title: version.title,
+                  options: version.options,
+                  classroomQuestions: version.classroomQuestions,
+                  returnToSurvey: () => setLiveMode(undefined),
+                  ...(institutionalSession &&
+                    !token && {
+                      onRoomOpened: (id: string) =>
+                        onRoomOpened(id, mode, version.instance),
+                      onRoomUnavailable: forgetRoom,
+                    }),
+                }}
+              />
+            )
+          );
+        },
+      )}
     </>
   );
 }

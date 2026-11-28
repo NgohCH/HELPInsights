@@ -241,3 +241,43 @@ test("Classroom Learning defaults to no score and atomically rejects bad publica
   assert.equal(revealed.question.explanation, "Discuss your reasoning.");
   assert.equal(Object.hasOwn(revealed, "yourScore"), false);
 });
+
+test("an existing Classroom room keeps an expired survey out of disposal", async () => {
+  const { api, owner, room, workspace, quizVersionId, sql } = await setup();
+  const { id } = await room();
+  const surveyId = sql(
+    "SELECT survey_id FROM public.survey_versions WHERE id = '" +
+      quizVersionId +
+      "'",
+  );
+  const surveyPath = "/surveys/" + surveyId;
+  const closed = await api(surveyPath + "/close", "POST", undefined, owner, {
+    Connection: "close",
+  });
+  assert.equal(closed.status, 200);
+  assert.equal((await closed.json()).status, "closed");
+  sql(`
+    UPDATE public.surveys SET expiry_at = now() - interval '1 day' WHERE id = '${surveyId}';
+    INSERT INTO public.retention_hold_approvers (workspace_id, user_id)
+    SELECT workspace_id, user_id FROM public.workspace_memberships
+    WHERE workspace_id = '${workspace}' AND role = 'owner';
+  `);
+  const status = await api(surveyPath + "/retention", "GET", undefined, owner, {
+    Connection: "close",
+  });
+  assert.equal(status.status, 200);
+  assert.equal((await status.json()).disposition, "eligible");
+  const preview = await api(
+    surveyPath + "/retention/disposal-preview",
+    "GET",
+    undefined,
+    owner,
+    { Connection: "close" },
+  );
+  assert.equal(preview.status, 200);
+  assert.equal((await preview.json()).disposition, "live_session_present");
+  assert.equal(
+    sql("SELECT mode FROM public.live_sessions WHERE id = '" + id + "'"),
+    "classroom_learning",
+  );
+});

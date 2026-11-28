@@ -3,6 +3,37 @@ import { firstLabel, secondLabel } from "../fixtures/answer-piping.ts";
 import { definition } from "../fixtures/survey.ts";
 import { liveQuizFixture } from "../fixtures/live-quiz.ts";
 
+let removeHostBinding: (() => void) | undefined;
+test.afterEach(() => {
+  removeHostBinding?.();
+  removeHostBinding = undefined;
+});
+
+async function signInClassroomHost(
+  page: Page,
+  sql: (statement: string) => string,
+  workspace: string,
+) {
+  sql(`
+    INSERT INTO public.institutional_principal_bindings (issuer, subject, user_id)
+    SELECT 'http://oidc-simulator:3002', 'classroom-browser-host', user_id
+    FROM public.workspace_memberships WHERE workspace_id = '${workspace}' AND role = 'owner';
+  `);
+  removeHostBinding = () => {
+    sql(`DELETE FROM public.institutional_principal_bindings
+      WHERE issuer = 'http://oidc-simulator:3002' AND subject = 'classroom-browser-host'
+        AND user_id IN (SELECT user_id FROM public.workspace_memberships
+                        WHERE workspace_id = '${workspace}' AND role = 'owner')`);
+  };
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: "Sign in with University account" })
+    .click();
+  await page
+    .getByRole("button", { name: "classroom-browser-host", exact: true })
+    .click();
+}
+
 const liveSocket = (page: Page, room: string) =>
   page.waitForEvent("websocket", {
     predicate: (socket) =>
@@ -58,18 +89,50 @@ test("a University presenter teaches an untimed classroom with private response 
       },
     ],
   });
-  sql(`
-    INSERT INTO public.institutional_principal_bindings (issuer, subject, user_id)
-    SELECT 'http://oidc-simulator:3002', 'classroom-browser-host', user_id
-    FROM public.workspace_memberships WHERE workspace_id = '${workspace}' AND role = 'owner';
-  `);
-  await page.goto("/");
-  await page
-    .getByRole("link", { name: "Sign in with University account" })
-    .click();
-  await page
-    .getByRole("button", { name: "classroom-browser-host", exact: true })
-    .click();
+  const surveyId = sql(
+    `SELECT survey_id FROM public.survey_versions WHERE id = '${quizVersionId}'`,
+  );
+  sql(`INSERT INTO public.public_creator_approvals (issuer, subject, user_id, workspace_id, approved_by)
+    SELECT 'http://public-oidc-simulator:3002', 'public-approved', user_id, workspace_id, user_id
+    FROM public.workspace_memberships WHERE workspace_id = '${workspace}' AND role = 'owner'`);
+  const publicCreator = await browser.newPage({ baseURL });
+  try {
+    await publicCreator.goto("/");
+    await publicCreator
+      .getByRole("link", { name: "Sign in as an approved public creator" })
+      .click();
+    await publicCreator
+      .getByRole("button", { name: "public-approved", exact: true })
+      .click();
+    await publicCreator.getByRole("button", { name: "Open " + title }).click();
+    const saved = publicCreator.getByRole("region", {
+      name: "Saved survey details",
+    });
+    await expect(saved.getByText("Version 1", { exact: true })).toBeVisible();
+    await expect(
+      saved.getByRole("button", { name: "Present Classroom Learning" }),
+    ).toHaveCount(0);
+    expect(
+      (
+        await publicCreator.request.get(
+          "/api/v1/surveys/" + surveyId + "/live-launch",
+        )
+      ).status(),
+    ).toBe(401);
+    expect(
+      (
+        await publicCreator.request.post("/api/v1/live-sessions", {
+          data: { quizVersionId, surveyId, mode: "classroom_learning" },
+        })
+      ).status(),
+    ).toBe(401);
+  } finally {
+    await publicCreator.close();
+    sql(
+      `DELETE FROM public.public_creator_approvals WHERE workspace_id = '${workspace}'`,
+    );
+  }
+  await signInClassroomHost(page, sql, workspace);
   const list = page.getByRole("region", { name: "Workspace surveys" });
   await list.getByRole("button", { name: "Open " + title }).click();
   const launch = list.getByRole("button", {
@@ -198,4 +261,64 @@ test("a University presenter teaches an untimed classroom with private response 
   } finally {
     await Promise.all([mobile.close(), desktop.close()]);
   }
+});
+
+test("classroom setup blocks oversized UTF-8 cues before creating a room", async ({
+  page,
+}) => {
+  test.setTimeout(45_000);
+  const title = "Synthetic classroom cue size";
+  const { sql, workspace, quizVersionId } = await liveQuizFixture({
+    ...definition,
+    title,
+    pages: [
+      {
+        id: "classroom",
+        questions: Array.from({ length: 22 }, (_, index) => ({
+          ...definition.pages[0].questions[0],
+          id: "question_" + index,
+          code: "question_" + index,
+          title: "Workshop question " + (index + 1),
+        })),
+      },
+    ],
+  });
+  await signInClassroomHost(page, sql, workspace);
+  await page.getByRole("button", { name: "Open " + title }).click();
+  await page
+    .getByRole("button", { name: "Present Classroom Learning" })
+    .click();
+  const cue = "課".repeat(500);
+  for (const name of ["Hint", "Explanation"]) {
+    for (const field of await page.getByLabel(name, { exact: true }).all())
+      await field.fill(cue);
+  }
+  const attempts: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().endsWith("/api/v1/live-sessions") &&
+      request.method() === "POST"
+    )
+      attempts.push(request.postData() ?? "");
+  });
+  const open = page.getByRole("button", { name: "Open live lobby" });
+  await open.click();
+  await expect(page.getByRole("alert")).toContainText("65,536 UTF-8 bytes");
+  expect(attempts).toEqual([]);
+  const lastQuestion = page.getByRole("group", {
+    name: "Workshop question 22",
+  });
+  await lastQuestion.getByLabel("Hint").fill("");
+  await lastQuestion.getByLabel("Explanation").fill("");
+  await open.click();
+  await expect(
+    page.getByRole("heading", { name: "Classroom Learning lobby" }),
+  ).toBeVisible();
+  expect(attempts).toHaveLength(1);
+  expect(Buffer.byteLength(attempts[0])).toBeLessThanOrEqual(65_536);
+  expect(
+    sql(
+      `SELECT count(*) FROM public.live_sessions WHERE quiz_version_id = '${quizVersionId}'`,
+    ),
+  ).toBe("1");
 });
