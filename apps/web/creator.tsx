@@ -65,6 +65,7 @@ export function Creator({
   publicCreatorSignIn,
   developmentSignIn,
   syntheticCaseHandoff,
+  syntheticInvitationLinks,
   liveQuizEnabled,
   gameShowEnabled,
 }: {
@@ -72,6 +73,7 @@ export function Creator({
   publicCreatorSignIn: boolean;
   developmentSignIn: boolean;
   syntheticCaseHandoff: boolean;
+  syntheticInvitationLinks: boolean;
   liveQuizEnabled: boolean;
   gameShowEnabled: boolean;
 }) {
@@ -1021,6 +1023,7 @@ export function Creator({
             token={token}
             refreshKey={(draft?.etag ?? "") + publicLink}
             publicCreator={publicCreator}
+            syntheticInvitationLinks={syntheticInvitationLinks}
             canAuthorNps={canAuthorNps}
             saving={savedSurveyWriting}
             setSaving={setSavedSurveyWriting}
