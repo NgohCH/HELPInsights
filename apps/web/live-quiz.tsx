@@ -180,6 +180,7 @@ export function LiveQuiz({
   const [hostLobby, setHostLobby] = useState<HostLobby>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [privatePoints, setPrivatePoints] = useState<number>();
   const activeMode = snapshot?.mode ?? mode;
   const labels = modeLabels[activeMode];
   const onRoomUnavailable = prepared?.onRoomUnavailable;
@@ -268,7 +269,8 @@ export function LiveQuiz({
       | "next_question"
       | "close_question"
       | "show_hint"
-      | "reveal_explanation",
+      | "reveal_explanation"
+      | "release_scores",
   ) {
     if (!access || !snapshot || connection !== "connected") return;
     void run(async () => {
@@ -279,6 +281,19 @@ export function LiveQuiz({
         method: "POST",
         body: { command, expectedRevision: String(snapshot.revision) },
       });
+    });
+  }
+
+  function viewScore() {
+    const authorization = access?.authorization;
+    if (isHost || !access || !authorization || connection !== "connected")
+      return;
+    void run(async () => {
+      const { data } = await api<{ points: number }>(
+        "/live-sessions/" + access.id + "/results",
+        { headers: { Authorization: authorization } },
+      );
+      setPrivatePoints(data.points);
     });
   }
 
@@ -376,6 +391,37 @@ export function LiveQuiz({
                 Reveal explanation
               </button>
             )}
+            {isHost &&
+              activeMode === "game_show" &&
+              snapshot?.state === "ended" &&
+              !snapshot.scoresReleased && (
+                <button
+                  type="button"
+                  disabled={pending || connection !== "connected"}
+                  onClick={() => sendCommand("release_scores")}
+                >
+                  Release scores
+                </button>
+              )}
+            {isHost && snapshot?.scoresReleased && (
+              <p aria-live="polite">Scores released</p>
+            )}
+            {!isHost &&
+              activeMode === "game_show" &&
+              (snapshot?.state === "ended" || snapshot?.state === "archived") &&
+              (privatePoints === undefined ? (
+                <button
+                  type="button"
+                  disabled={pending || connection !== "connected"}
+                  onClick={viewScore}
+                >
+                  View my score
+                </button>
+              ) : (
+                connection === "connected" && (
+                  <p aria-live="polite">Your score is {privatePoints} points</p>
+                )
+              ))}
             {snapshot?.question && (
               <LivePollQuestion
                 key={

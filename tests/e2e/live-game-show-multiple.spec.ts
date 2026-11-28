@@ -7,6 +7,7 @@ type Frame = {
     id: string;
     state: string;
     hasVoted?: boolean;
+    scoresReleased?: boolean;
     question?: { id: string; open: boolean; closesAt?: string };
   };
 };
@@ -31,12 +32,12 @@ async function requireFrame(
   return frames.find(wanted)!;
 }
 
-test("a signed presenter times two questions while a mobile guest keeps the first receipt across restart", async ({
+test("a signed presenter times two questions and a mobile guest reads their private score after restart", async ({
   page,
   browser,
   baseURL,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(150_000);
   const { stack, sql, workspace, quizVersionId } =
     await liveQuizFixture(twoQuestionGame);
   const ownerId = sql(
@@ -214,15 +215,87 @@ test("a signed presenter times two questions while a mobile guest keeps the firs
       hostFrames,
       ({ snapshot }) => snapshot.id === room && snapshot.state === "ended",
     );
-    await requireFrame(
+    const endedGuest = await requireFrame(
       guestFrames,
       ({ snapshot }) => snapshot.id === room && snapshot.state === "ended",
     );
+    const release = page.getByRole("button", {
+      name: "Release scores",
+      exact: true,
+    });
+    await expect(release).toBeVisible();
+    const readScore = guest.getByRole("button", {
+      name: "View my score",
+      exact: true,
+    });
+    await readScore.tap();
+    await expect(guest.getByRole("alert")).toHaveText(
+      "Scores have not been released",
+    );
+    await expect(guest.getByText(/Your score is/)).toHaveCount(0);
+
+    await release.press("Enter");
+    await expect(
+      page.getByText("Scores released", { exact: true }),
+    ).toBeVisible();
+    const releasedHost = await requireFrame(
+      hostFrames,
+      ({ snapshot }) =>
+        snapshot.id === room &&
+        snapshot.state === "ended" &&
+        snapshot.scoresReleased === true,
+    );
+    const lastDeadline = secondGuest.snapshot.question?.closesAt;
+    expect(releasedHost.snapshot.question?.closesAt).toBe(lastDeadline);
+    await expect(guest.getByText(/Your score is/)).toHaveCount(0);
+
+    stack.compose("restart", "app");
+    stack.compose("up", "-d", "--wait", "--wait-timeout", "35", "app");
+    expect(
+      stack.baseUrl(),
+      "same loopback origin after score release restart",
+    ).toBe(baseURL);
+    await requireFrame(
+      hostFrames,
+      ({ socket, snapshot }) =>
+        socket !== releasedHost.socket &&
+        snapshot.id === room &&
+        snapshot.scoresReleased === true,
+    );
+    await requireFrame(
+      guestFrames,
+      ({ socket, snapshot }) =>
+        socket !== endedGuest.socket &&
+        snapshot.id === room &&
+        snapshot.state === "ended" &&
+        snapshot.question?.closesAt === lastDeadline,
+    );
+    await expect(guest.getByText(/Your score is/)).toHaveCount(0);
+    const reading = guest.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+        "/api/v1/live-sessions/" + room + "/results",
+    );
+    await readScore.tap();
+    const result = await reading;
+    expect(result.status()).toBe(200);
+    expect(result.headers()["cache-control"]).toBe("no-store");
+    expect(await result.json()).toEqual({ points: 2000 });
+    await expect(
+      guest.getByText("Your score is 2000 points", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(/Your score is|Leaderboard/)).toHaveCount(0);
+    await expect(release).toHaveCount(0);
+    expect(
+      guestFrames.every(
+        ({ snapshot }) => snapshot.scoresReleased === undefined,
+      ),
+    ).toBe(true);
     for (const frames of [hostFrames, guestFrames]) {
       expect(
         JSON.stringify(frames.map(({ snapshot }) => snapshot)),
       ).not.toMatch(
-        /"(?:correctOptionCode|correct_option_code|scoring|points|score|yourScore|leaderboard|results|turnout|ruleVersion)":/,
+        /"(?:correctOptionCode|correct_option_code|scoring|points|score|yourScore|leaderboard|results|turnout|ruleVersion|acceptedAt|idempotencyKey|participantToken|participants)":/,
       );
     }
     expect(
@@ -230,6 +303,11 @@ test("a signed presenter times two questions while a mobile guest keeps the firs
         `SELECT question_id, option_code, points, rule_version FROM public.live_game_attempts WHERE session_id = '${room}' ORDER BY question_id`,
       ),
     ).toBe("rating|useful|1000|accuracy_v1\nvenue|not_useful|1000|accuracy_v1");
+    expect(
+      sql(
+        `SELECT (scores_released_at IS NOT NULL)::text FROM public.live_game_rules WHERE session_id = '${room}'`,
+      ),
+    ).toBe("true");
   } finally {
     await mobile.close();
     sql(
