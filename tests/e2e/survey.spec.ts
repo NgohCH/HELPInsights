@@ -27,6 +27,15 @@ test("a survey survives PostgreSQL restart and its browser results match the dow
     name: "Open respondent link",
   });
   await expect(respondentLink).toBeVisible();
+  await page.getByRole("button", { name: "Show survey QR code" }).click();
+  await expect(
+    page.getByRole("img", { name: "QR code for the survey link" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Hide survey QR code" }).click();
+  await expect(
+    page.getByRole("img", { name: "QR code for the survey link" }),
+  ).toHaveCount(0);
+  await expect(respondentLink).toBeVisible();
   const href = await respondentLink.getAttribute("href");
   expect(href).toMatch(/^\/respond\/[A-Za-z0-9_-]{43}$/);
 

@@ -55,6 +55,17 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   const link = details.getByRole("link", { name: "Open new respondent link" });
   await expect(link).toHaveAttribute("href", "/respond/" + version.publicToken);
   const expectedUrl = new URL("/respond/" + version.publicToken, baseURL).href;
+  const outbound: string[] = [];
+  page.on("request", (request) => {
+    if (!/^https?:/.test(request.url())) return;
+    const requestUrl = new URL(request.url());
+    if (
+      requestUrl.origin !== new URL(expectedUrl).origin ||
+      request.url().includes(version.publicToken) ||
+      request.postData()?.includes(version.publicToken)
+    )
+      outbound.push(requestUrl.origin);
+  });
 
   await showQr.focus();
   await showQr.press("Enter", { timeout: 5000 });
@@ -108,6 +119,7 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
     exported.height,
   );
   expect(decoded?.data).toBe(expectedUrl);
+  expect(outbound).toEqual([]);
 
   const mobile = await browser.newContext({
     baseURL,

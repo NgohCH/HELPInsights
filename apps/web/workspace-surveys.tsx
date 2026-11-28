@@ -9,6 +9,7 @@ import { Results } from "./results.tsx";
 import { SavedDraftEditor } from "./saved-draft-editor.tsx";
 import { SavedPublication, type NewPublication } from "./saved-publication.tsx";
 import { SavedInvitation } from "./survey-invitation.tsx";
+import { SurveyQr } from "./survey-qr.tsx";
 
 type SurveySummary = {
   id: string;
@@ -46,6 +47,7 @@ export function WorkspaceSurveys({
   onHelp,
   onPresent,
   onPresentFormal,
+  onCollectionEnded,
 }: {
   workspaceId: string;
   token: string;
@@ -58,6 +60,7 @@ export function WorkspaceSurveys({
   onHelp: (button: HTMLButtonElement) => void;
   onPresent?: ShowPresenter;
   onPresentFormal?: ShowFormalPresenter;
+  onCollectionEnded: (surveyId: string) => void;
 }) {
   const [catalogue, setCatalogue] = useState<SurveyList | null>(null);
   const [selectedId, setSelectedId] = useState("");
@@ -183,6 +186,7 @@ export function WorkspaceSurveys({
           onHelp={onHelp}
           onPresent={onPresent}
           onPresentFormal={onPresentFormal}
+          onCollectionEnded={onCollectionEnded}
           onSave={(saved) =>
             setCatalogue(
               (current) =>
@@ -221,6 +225,7 @@ function SavedSurvey({
   onHelp,
   onPresent,
   onPresentFormal,
+  onCollectionEnded,
   onSave,
   onClose,
 }: {
@@ -237,6 +242,7 @@ function SavedSurvey({
   onHelp: (button: HTMLButtonElement) => void;
   onPresent?: ShowPresenter;
   onPresentFormal?: ShowFormalPresenter;
+  onCollectionEnded: (surveyId: string) => void;
   onSave: (survey: SurveySummary) => void;
   onClose: () => void;
 }) {
@@ -254,6 +260,7 @@ function SavedSurvey({
   const [publicationNotice, setPublicationNotice] = useState<{
     message: string;
     path?: string;
+    publicShare?: boolean;
   } | null>(null);
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -446,7 +453,7 @@ function SavedSurvey({
           acceptingResponses={record.survey.status === "published"}
           saving={saving}
           setSaving={setSaving}
-          onPublished={({ publicToken, ...version }) => {
+          onPublished={({ publicToken, ...version }, publicShare) => {
             const survey = { ...record.survey, status: "published" as const };
             setRecord({
               ...record,
@@ -455,6 +462,7 @@ function SavedSurvey({
             });
             setPublicationNotice({
               message: "Saved survey published",
+              publicShare,
               path: publicToken ? "/respond/" + publicToken : undefined,
             });
             onSave(survey);
@@ -468,6 +476,7 @@ function SavedSurvey({
             };
             setRecord({ ...record, survey });
             setPublicationNotice({ message: "Response collection ended" });
+            onCollectionEnded(surveyId);
             onSave(survey);
             heading.current?.focus();
           }}
@@ -537,6 +546,13 @@ function SavedSurvey({
             >
               Open new respondent link
             </a>
+          )}
+          {publicationNotice.path && publicationNotice.publicShare && (
+            <SurveyQr
+              key={publicationNotice.path}
+              path={publicationNotice.path}
+              disabled={saving}
+            />
           )}
         </>
       )}

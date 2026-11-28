@@ -54,6 +54,9 @@ test("a creator issues an invitation and an anonymous mobile respondent complete
   const version = await published.json();
   expect(version.publicToken).toBeUndefined();
   await expect(
+    details.getByRole("button", { name: "Show survey QR code" }),
+  ).toHaveCount(0);
+  await expect(
     details.getByRole("link", { name: "Open new respondent link" }),
   ).toHaveCount(0);
   const pendingInvitation = page.waitForResponse((response) =>
