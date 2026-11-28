@@ -16,7 +16,7 @@ test("only an appointed workspace reviewer with an active exact-version basis ca
           "/versions/" +
           randomUUID() +
           "/case-handoffs",
-        { method: "POST" },
+        { method: "POST", headers: { Connection: "close" } },
       )
     ).status,
     401,
@@ -31,6 +31,8 @@ test("only an appointed workspace reviewer with an active exact-version basis ca
     fetch(base + fixture.path, {
       method: "POST",
       headers: {
+        // Synchronous SQL fixture calls can outlast a loopback keep-alive socket.
+        Connection: "close",
         Authorization: "Bearer " + token,
         "Content-Type": "application/json",
         "Idempotency-Key": key,
@@ -45,6 +47,7 @@ test("only an appointed workspace reviewer with an active exact-version basis ca
     {
       method: "POST",
       headers: {
+        Connection: "close",
         Authorization: "Bearer " + fixture.token,
         "Content-Type": "application/json",
         "Idempotency-Key": randomUUID(),
@@ -191,7 +194,7 @@ for (const mode of [
       const env = { ...process.env };
       if (env.NODE_ENV === 'production') {
         for (const key of Object.keys(env)) {
-          if (key.startsWith('HELPINSIGHTS_ENTRA_') || key.startsWith('HELPINSIGHTS_OAUTH_') || key.startsWith('LIVE_QUIZ_'))
+          if (key.startsWith('HELPINSIGHTS_ENTRA_') || key.startsWith('HELPINSIGHTS_OAUTH_') || key.startsWith('HELPINSIGHTS_PUBLIC_OIDC_') || key.startsWith('LIVE_QUIZ_'))
             delete env[key];
         }
       }
@@ -207,7 +210,12 @@ for (const mode of [
         assert.equal(ready, true);
         const home = await fetch(origin);
         assert.equal(home.status, 200);
-        assert.doesNotMatch(await home.text(), /data-synthetic-case-handoff="true"/);
+        const html = await home.text();
+        assert.doesNotMatch(html, /data-synthetic-case-handoff="true"/);
+        if (env.NODE_ENV === 'production') {
+          assert.doesNotMatch(html, /data-public-creator-sign-in="true"/);
+          assert.equal((await fetch(origin + '/auth/public/start', { redirect: 'manual' })).status, 404);
+        }
         assert.equal((await fetch(origin + '/case-handoff')).status, 404);
         const uuid = '00000000-0000-4000-8000-000000000000';
         assert.equal((await fetch(origin + '/api/v1/surveys/' + uuid + '/versions/' + uuid + '/case-handoffs', { method: 'POST' })).status, 404);

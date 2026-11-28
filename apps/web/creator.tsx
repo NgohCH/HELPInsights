@@ -5,10 +5,21 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { api, signOutUniversity, type Workspace } from "./api.ts";
+import {
+  api,
+  signOutBrowserSession,
+  type BrowserSessionKind,
+  type Workspace,
+} from "./api.ts";
 import { Results } from "./results.tsx";
 import { WorkspaceSurveys } from "./workspace-surveys.tsx";
-import { LiveQuiz } from "./live-quiz.tsx";
+import {
+  LivePresentationActions,
+  LiveQuiz,
+  type LiveMode,
+  type LiveVersion,
+  type ShowPresenter,
+} from "./live-quiz.tsx";
 import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
 import { FeatureCatalogue } from "./features.tsx";
 import { DraftPreview } from "./draft-preview.tsx";
@@ -22,12 +33,6 @@ import type {
 } from "../../packages/survey-runtime/definition.ts";
 
 type Draft = { id: string; etag: string };
-type Mode = "poll" | "game";
-type LiveVersion = {
-  id: string;
-  title: string;
-  options?: { code: string; label: string }[];
-};
 
 const roomStorageKey = "helpinsights.live-presentation";
 
@@ -50,18 +55,24 @@ function rememberRoom(id: string | null) {
 
 export function Creator({
   universitySignIn,
+  publicCreatorSignIn,
   developmentSignIn,
   syntheticCaseHandoff,
   liveQuizEnabled,
   gameShowEnabled,
 }: {
   universitySignIn: boolean;
+  publicCreatorSignIn: boolean;
   developmentSignIn: boolean;
   syntheticCaseHandoff: boolean;
   liveQuizEnabled: boolean;
   gameShowEnabled: boolean;
 }) {
-  const [institutionalSession, setInstitutionalSession] = useState(false);
+  const [browserSession, setBrowserSession] =
+    useState<BrowserSessionKind | null>(null);
+  const institutionalSession = browserSession === "university";
+  const publicCreator = browserSession === "public";
+  const canPresentLive = liveQuizEnabled && !publicCreator;
   const [token, setToken] = useState("");
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -96,6 +107,8 @@ export function Creator({
   const audience = usePublishAudience(
     savedDefinition ? workspaceId : "",
     token,
+    "open",
+    !publicCreator,
   );
   const canOfferResearchConsent =
     institutionalSession &&
@@ -114,10 +127,18 @@ export function Creator({
   const previewTrigger = useRef<HTMLButtonElement>(null);
   const [publicLink, setPublicLink] = useState("");
   const [liveVersion, setLiveVersion] = useState<LiveVersion>();
-  const [liveMode, setLiveMode] = useState<Mode>();
+  const [liveMode, setLiveMode] = useState<LiveMode>();
   const [presentations, setPresentations] = useState<
-    Partial<Record<Mode, LiveVersion>>
+    Partial<Record<LiveMode, LiveVersion & { instance: number }>>
   >({});
+  const [roomPresentation, setRoomPresentation] = useState<{
+    mode: LiveMode;
+    instance: number;
+  }>();
+  const roomIsMounted =
+    roomPresentation !== undefined &&
+    presentations[roomPresentation.mode]?.instance ===
+      roomPresentation.instance;
 
   const [recoverableRoom, setRecoverableRoom] = useState<string>();
   const [resumedRoom, setResumedRoom] = useState<string>();
@@ -128,13 +149,14 @@ export function Creator({
     setRecoverableRoom((current) => (current === id ? undefined : current));
   }, []);
 
-  function onRoomOpened(id: string) {
+  function onRoomOpened(id: string, mode: LiveMode, instance: number) {
     rememberRoom(id);
+    setRoomPresentation({ mode, instance });
     setRecoverableRoom(undefined);
   }
 
   useEffect(() => {
-    if (!institutionalSession || !liveQuizEnabled) return;
+    if (!institutionalSession || !liveQuizEnabled || roomIsMounted) return;
     const id = rememberedRoom();
     if (!id) return;
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
@@ -166,19 +188,32 @@ export function Creator({
           forgetRoom(id);
         }
       } catch {
-        // Keep the reference for the next reload after a temporary failure.
+        // Keep the reference for the next recovery check after a temporary failure.
       }
     }
     void verifyRoom(id);
     return () => controller.abort();
-  }, [institutionalSession, liveQuizEnabled, forgetRoom]);
+  }, [
+    institutionalSession,
+    liveQuizEnabled,
+    roomPresentation,
+    roomIsMounted,
+    forgetRoom,
+  ]);
 
-  function showPresenter(mode: Mode, trigger: HTMLButtonElement) {
-    if (!liveVersion) return;
+  const showPresenter: ShowPresenter = (mode, version, trigger) => {
     liveTrigger.current = trigger;
-    setPresentations((current) => ({ ...current, [mode]: liveVersion }));
+    setPresentations((current) => {
+      const previous = current[mode];
+      // Returning to an earlier publication can mount a fresh presenter for it.
+      const instance =
+        previous?.id === version.id
+          ? previous.instance
+          : (previous?.instance ?? 0) + 1;
+      return { ...current, [mode]: { ...version, instance } };
+    });
     setLiveMode(mode);
-  }
+  };
 
   const liveTrigger = useRef<HTMLButtonElement>(null);
   const workspaceHeading = useRef<HTMLHeadingElement>(null);
@@ -194,17 +229,18 @@ export function Creator({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!universitySignIn) return;
+    if (!universitySignIn && !publicCreatorSignIn) return;
     const controller = new AbortController();
-    async function loadInstitutionalWorkspace() {
+    async function loadBrowserWorkspace() {
       try {
-        const response = await fetch("/api/v1/workspaces", {
-          signal: controller.signal,
-        });
-        if (!response.ok || controller.signal.aborted) return;
-        const entries = (await response.json()) as Workspace[];
+        const options = { token: "", signal: controller.signal };
+        const { data: session } = await api<{
+          kind: BrowserSessionKind;
+          workspaces: Workspace[];
+        }>("/browser-session", options);
+        const entries = session.workspaces;
         if (controller.signal.aborted) return;
-        setInstitutionalSession(true);
+        setBrowserSession(session.kind);
         setWorkspaces(entries);
         setWorkspaceId(
           (
@@ -216,9 +252,9 @@ export function Creator({
         // The sign-in entry point remains available after a failed session check.
       }
     }
-    void loadInstitutionalWorkspace();
+    void loadBrowserWorkspace();
     return () => controller.abort();
-  }, [universitySignIn]);
+  }, [universitySignIn, publicCreatorSignIn]);
 
   useEffect(() => {
     if (!institutionalSession || !workspaceId) return;
@@ -422,9 +458,10 @@ export function Creator({
           ? {
               id: data.id,
               title: savedDefinition.title,
-              ...(onlyQuestion?.type === "single_choice" && {
-                options: onlyQuestion.options,
-              }),
+              ...(gameShowEnabled &&
+                onlyQuestion?.type === "single_choice" && {
+                  options: onlyQuestion.options,
+                }),
             }
           : undefined,
       );
@@ -458,21 +495,23 @@ export function Creator({
               <>
                 <a href="#create-heading">Create survey</a>
                 <a href="#workspace-surveys">Workspace surveys</a>
-                <a
-                  role="link"
-                  aria-disabled={savedSurveyWriting}
-                  href={
-                    savedSurveyWriting
-                      ? undefined
-                      : "/admin?view=retention" +
-                        (draft
-                          ? "&survey=" + encodeURIComponent(draft.id)
-                          : "") +
-                        "#survey-retention"
-                  }
-                >
-                  Survey retention
-                </a>
+                {!publicCreator && (
+                  <a
+                    role="link"
+                    aria-disabled={savedSurveyWriting}
+                    href={
+                      savedSurveyWriting
+                        ? undefined
+                        : "/admin?view=retention" +
+                          (draft
+                            ? "&survey=" + encodeURIComponent(draft.id)
+                            : "") +
+                          "#survey-retention"
+                    }
+                  >
+                    Survey retention
+                  </a>
+                )}
               </>
             )}
             {liveQuizEnabled && (
@@ -484,7 +523,7 @@ export function Creator({
                 Join a live session
               </a>
             )}
-            {liveQuizEnabled && recoverableRoom && (
+            {liveQuizEnabled && institutionalSession && recoverableRoom && (
               <button
                 type="button"
                 className="secondary"
@@ -497,7 +536,7 @@ export function Creator({
                 Resume live presentation
               </button>
             )}
-            {syntheticCaseHandoff && (
+            {syntheticCaseHandoff && !publicCreator && (
               <a
                 role="link"
                 aria-disabled={savedSurveyWriting}
@@ -526,6 +565,11 @@ export function Creator({
                 Sign in with University account
               </a>
             )}
+            {publicCreatorSignIn && (
+              <a href="/auth/public/start">
+                Sign in as an approved public creator
+              </a>
+            )}
             {developmentSignIn && (
               <form onSubmit={signIn}>
                 <label>
@@ -544,14 +588,29 @@ export function Creator({
         ) : (
           <section className="panel" aria-labelledby="create-heading">
             <h2 id="create-heading">Create survey</h2>
-            {institutionalSession && (
-              <button
-                type="button"
-                disabled={pending || savedSurveyWriting}
-                onClick={() => void run(() => signOutUniversity("/"))}
-              >
-                Sign out
-              </button>
+            {browserSession && (
+              <div className="actions">
+                {publicCreator && <p>Signed in as a public creator</p>}
+                {publicCreator && universitySignIn && (
+                  <a href="/auth/university/start">
+                    Sign in with University account
+                  </a>
+                )}
+                {institutionalSession && publicCreatorSignIn && (
+                  <a href="/auth/public/start">
+                    Sign in as an approved public creator
+                  </a>
+                )}
+                <button
+                  type="button"
+                  disabled={pending || savedSurveyWriting}
+                  onClick={() =>
+                    void run(() => signOutBrowserSession(browserSession, "/"))
+                  }
+                >
+                  Sign out
+                </button>
+              </div>
             )}
             <form onSubmit={save} onChange={() => setReady(false)}>
               <label>
@@ -809,29 +868,12 @@ export function Creator({
                 >
                   Open respondent link
                 </a>
-                {liveQuizEnabled && liveVersion && (
-                  <div className="actions">
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={(event) =>
-                        showPresenter("poll", event.currentTarget)
-                      }
-                    >
-                      Present a Live Poll
-                    </button>
-                    {gameShowEnabled && liveVersion.options && (
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={(event) =>
-                          showPresenter("game", event.currentTarget)
-                        }
-                      >
-                        Present a Game Show
-                      </button>
-                    )}
-                  </div>
+                {canPresentLive && liveVersion && (
+                  <LivePresentationActions
+                    version={liveVersion}
+                    disabled={pending || savedSurveyWriting}
+                    onPresent={showPresenter}
+                  />
                 )}
               </div>
             )}
@@ -847,7 +889,7 @@ export function Creator({
             }}
           />
         )}
-        {workspaces && workspaceId && (
+        {workspaces && workspaceId && !publicCreator && (
           <FeatureCatalogue
             key={"catalogue:" + workspaceId}
             token={token}
@@ -867,10 +909,12 @@ export function Creator({
             workspaceId={workspaceId}
             token={token}
             refreshKey={(draft?.etag ?? "") + publicLink}
+            publicCreator={publicCreator}
             canAuthorNps={canAuthorNps}
             saving={savedSurveyWriting}
             setSaving={setSavedSurveyWriting}
             onHelp={(button) => openGuide(button, "preview")}
+            onPresent={canPresentLive ? showPresenter : undefined}
           />
         )}
         {draft && publicLink && (
@@ -903,19 +947,21 @@ export function Creator({
         return (
           version && (
             <LiveQuiz
-              key={version.id + mode}
+              key={mode + ":" + version.instance}
               isHost
               gameShow={mode === "game"}
               hidden={mode !== liveMode}
               prepared={{
                 token,
                 versionId: version.id,
+                surveyId: version.surveyId,
                 title: version.title,
                 options: version.options,
                 returnToSurvey: () => setLiveMode(undefined),
                 ...(institutionalSession &&
                   !token && {
-                    onRoomOpened,
+                    onRoomOpened: (id: string) =>
+                      onRoomOpened(id, mode, version.instance),
                     onRoomUnavailable: forgetRoom,
                   }),
               }}

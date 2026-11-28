@@ -2,11 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { sendJson } from "./application.ts";
 
-const startPath = "/auth/university/start";
-const callbackPath = "/auth/university/callback";
-const logoutPath = "/auth/university/logout";
-const attemptCookie = "__Host-helpinsights-sign-in";
 export const universitySessionCookie = "__Host-helpinsights-session";
+export const publicCreatorSessionCookie = "__Host-helpinsights-public-session";
 const attemptLifetime = 300;
 export const universitySessionLifetime = 1800;
 const opaqueValue = /^[A-Za-z0-9_-]{43}$/;
@@ -25,13 +22,17 @@ type Attempt = {
   expiresAt: number;
   returnPath: string;
 };
-type UniversityProvider = {
+type BrowserProvider = {
   appOrigin: string | ((host?: string) => string | null);
   authorization(parameters: Record<string, string>): URL;
   exchange(callback: URL, attempt: Attempt): Promise<Principal | null>;
 };
 type SessionStore = {
-  issue(principal: Principal, tokenHash: Buffer): Promise<boolean>;
+  issue(
+    principal: Principal,
+    tokenHash: Buffer,
+    otherHash?: Buffer,
+  ): Promise<boolean>;
   revoke(tokenHash: Buffer): Promise<void>;
 };
 
@@ -64,9 +65,33 @@ function redirect(response: ServerResponse, to: string) {
 }
 
 export function entraSignInRoutes(
-  provider: UniversityProvider,
+  provider: BrowserProvider,
   sessions: SessionStore,
+  switchProviders = false,
 ) {
+  return browserSignInRoutes("university", provider, sessions, switchProviders);
+}
+
+export function browserSignInRoutes(
+  kind: "university" | "public",
+  provider: BrowserProvider,
+  sessions: SessionStore,
+  switchProviders: boolean,
+) {
+  const university = kind === "university";
+  const prefix = "/auth/" + kind;
+  const startPath = prefix + "/start";
+  const callbackPath = prefix + "/callback";
+  const logoutPath = prefix + "/logout";
+  const attemptCookie = university
+    ? "__Host-helpinsights-sign-in"
+    : "__Host-helpinsights-public-sign-in";
+  const sessionCookie = university
+    ? universitySessionCookie
+    : publicCreatorSessionCookie;
+  const otherCookie = university
+    ? publicCreatorSessionCookie
+    : universitySessionCookie;
   const attempts = new Map<string, Attempt>();
 
   return async (
@@ -123,8 +148,9 @@ export function entraSignInRoutes(
           ? "&survey=" + encodeURIComponent(surveys[0])
           : "";
       const attempt: Attempt = {
-        returnPath:
-          destination === "retention"
+        returnPath: !university
+          ? "/"
+          : destination === "retention"
             ? "/admin?view=retention" + retentionSurvey + "#survey-retention"
             : destination === "admin"
               ? "/admin"
@@ -166,10 +192,10 @@ export function entraSignInRoutes(
         });
         return true;
       }
-      const token = cookieValue(request, universitySessionCookie);
+      const token = cookieValue(request, sessionCookie);
       if (token)
         await sessions.revoke(createHash("sha256").update(token).digest());
-      response.setHeader("Set-Cookie", cookie(universitySessionCookie, "", 0));
+      response.setHeader("Set-Cookie", cookie(sessionCookie, "", 0));
       redirect(response, "/");
       return true;
     }
@@ -183,7 +209,9 @@ export function entraSignInRoutes(
     const deny = () => {
       sendJson(response, 401, {
         code: "UNAUTHORISED",
-        message: "University sign-in could not be completed",
+        message: university
+          ? "University sign-in could not be completed"
+          : "Public creator sign-in could not be completed",
         requestId,
       });
       return true;
@@ -205,16 +233,21 @@ export function entraSignInRoutes(
     const principal = await provider.exchange(callback, attempt);
     if (!principal) return deny();
     const token = randomValue();
+    const otherToken = cookieValue(request, otherCookie);
     if (
       !(await sessions.issue(
         principal,
         createHash("sha256").update(token).digest(),
+        switchProviders && otherToken
+          ? createHash("sha256").update(otherToken).digest()
+          : undefined,
       ))
     )
       return deny();
     response.setHeader("Set-Cookie", [
       clearAttempt,
-      cookie(universitySessionCookie, token, universitySessionLifetime),
+      cookie(sessionCookie, token, universitySessionLifetime),
+      ...(switchProviders || otherToken ? [cookie(otherCookie, "", 0)] : []),
     ]);
     redirect(response, attempt.returnPath);
     return true;

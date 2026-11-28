@@ -212,3 +212,13 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 - [Worker recovery](../evidence/ENG-017a/7e455f94fe8baad7c3a5f5851e87cd29a869c068.md) passed focused local database, restore and Chromium, and a full independent hosted run.
 
 - The complete local and hosted cumulative gates passed on exact revision `3c7303e9d82a57e3b1940f3067b83a353016d87b`. Each recorded 32 unit, 65 PostgreSQL integration, two security and 43 Chromium tests. [Cumulative verification report](../evidence/ENG-INTEGRATION/b6ac3e48c721c8aefb481177f25a686f86e896a5.md).
+
+## ENG-006h pointer and exact accessible placement
+
+- Focused real Chromium passed eight cases and confirmed PostgreSQL order, metadata and immutable-version preservation. Exact source `7b677e66ccfea09d2cefb3599a5d857f2c37e749` also passed full hosted runtime. [Verification report](../evidence/ENG-006h/7b677e66ccfea09d2cefb3599a5d857f2c37e749.md).
+- Exact test repair fb2ebaf06ecc583cf24b74c7f076501749c63598 passed ten affected PostgreSQL tests and the full local and hosted gates. The expired loopback socket, fresh connection remedy and confirmed cleanup are recorded in the [verification report](../evidence/ENG-006h/7b677e66ccfea09d2cefb3599a5d857f2c37e749.md).
+
+## Combined public and University creator workspace
+
+- Exact a919eed081c5fa5aa9771bc65d1ce4b0f1347c42 passed 33 unit, 68 real PostgreSQL integration, two security and 56 Chromium tests locally and on GitHub. The public JASP download has a matching version and attributed audit, and both disposable stacks confirmed volume cleanup. [Independent review, red results and passing verification](../evidence/ENG-INTEGRATION/a919eed081c5fa5aa9771bc65d1ce4b0f1347c42.md).
+- Focused and hosted component evidence covers [saved live recovery](../evidence/ENG-015c/13f170e88672475fd6a8c07736ebb899c8821b76.md) and [approved public creator sign-in](../evidence/ENG-003d/4d9e6cb86d6f11eccfc17bc50bfb914b4b32afec.md).
