@@ -74,6 +74,9 @@ test("saved page randomization preserves same-page logic, stable answers and aut
   await expect
     .poll(() => fieldOrder(previewPage))
     .toEqual(["suggestion", "rating", "sentence"]);
+  await page.evaluate(() => {
+    Math.random = () => 0.99;
+  });
   await preview.getByRole("radio", { name: "Useful", exact: true }).check();
   await expect(
     preview.getByRole("textbox", {
@@ -122,6 +125,9 @@ test("saved page randomization preserves same-page logic, stable answers and aut
     await expect
       .poll(() => fieldOrder(responding))
       .toEqual(["suggestion", "rating", "sentence"]);
+    await respondent.evaluate(() => {
+      Math.random = () => 0.99;
+    });
     const suggestion = responding.getByRole("textbox", {
       name: "A closing suggestion",
       exact: true,

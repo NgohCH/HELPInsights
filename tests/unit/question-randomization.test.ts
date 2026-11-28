@@ -39,10 +39,19 @@ test("shuffling moves only independent items without mutating the published defi
   const ids = (page: typeof authored, next: () => number) =>
     questionsForDisplay(page, next).map(({ id }) => id);
 
-  assert.deepEqual(
-    ids(randomized, () => 0),
-    ["suggestion", "rating", "details", "sentence"],
-  );
+  const [introduction, controller, followUp, suggestion] = randomized.questions;
+  const visibilityOnly = { ...followUp, titleAnswerSourceId: undefined };
+  const pipingOnly = { ...followUp, visibleWhen: undefined };
+  for (const dependency of [followUp, visibilityOnly, pipingOnly]) {
+    const page = {
+      ...randomized,
+      questions: [introduction, controller, dependency, suggestion],
+    };
+    assert.deepEqual(
+      ids(page, () => 0),
+      ["suggestion", "rating", "details", "sentence"],
+    );
+  }
   assert.deepEqual(
     ids(randomized, () => 0.99),
     original,
