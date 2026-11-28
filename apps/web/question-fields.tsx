@@ -131,6 +131,25 @@ export function QuestionFields({
               </fieldset>
             );
           }
+          if (question.type === "dropdown") {
+            return (
+              <label key={question.id}>
+                {title}
+                <select
+                  name={question.id}
+                  required={question.required}
+                  defaultValue=""
+                >
+                  <option value="">Choose an option</option>
+                  {question.options.map(({ code, label }) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          }
           if (question.type === "date") {
             return (
               <label key={question.id}>

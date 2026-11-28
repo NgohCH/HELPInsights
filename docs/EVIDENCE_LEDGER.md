@@ -271,3 +271,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## ENG-013h Matrix questions
 
 - Exact dc97f74f5dc6 passed 60 units, one real PostgreSQL and HTTP case and two Chromium journeys, with verified volume cleanup. The optional clear defect and remedy are documented. [Exact evidence](../evidence/ENG-013h/dc97f74f5dc66dd128731f09e807e8487bc7c328.md).
+
+## ENG-013i Dropdown questions
+
+- Exact d5a5441b7dd7 passed 66 units, one real PostgreSQL and HTTP case and one Chromium journey, with responsive published collection and older label preservation. [Exact evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md).

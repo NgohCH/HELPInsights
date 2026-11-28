@@ -33,6 +33,24 @@ export type SurveyStructureChange =
       toIndex: number;
     };
 
+export type EditableChoiceQuestion = Extract<
+  Question,
+  {
+    type: "multiple_choice" | "ranking" | "matrix" | "dropdown";
+  }
+>;
+
+export function hasEditableChoiceOptions(
+  question: Question | undefined,
+): question is EditableChoiceQuestion {
+  return (
+    question?.type === "multiple_choice" ||
+    question?.type === "ranking" ||
+    question?.type === "dropdown" ||
+    question?.type === "matrix"
+  );
+}
+
 function findPage(pages: SurveyDefinition["pages"], id: string): number {
   const index = pages.findIndex((page) => page.id === id);
   if (index === -1)
@@ -82,11 +100,7 @@ export function editSurveyStructure(
     }
     case "update-choice-options": {
       const edited = page.questions.find(({ id }) => id === change.questionId);
-      if (
-        edited?.type !== "multiple_choice" &&
-        edited?.type !== "ranking" &&
-        edited?.type !== "matrix"
-      )
+      if (!hasEditableChoiceOptions(edited))
         throw new InvalidInput(
           "This question no longer has editable options on the selected page.",
         );

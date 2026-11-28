@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import {
+  dropdownOptionLimit,
   isUnconditionalChoice,
   matrixDimensionLimit,
   parseDefinition,
@@ -17,6 +18,8 @@ import {
 } from "../../packages/survey-runtime/definition.ts";
 import {
   editSurveyStructure,
+  hasEditableChoiceOptions,
+  type EditableChoiceQuestion,
   type SurveyStructureChange,
 } from "../../packages/survey-runtime/survey-structure.ts";
 
@@ -375,10 +378,7 @@ export function SavedDraftEditor({
 
   function updateQuestionOptions(
     pageId: string,
-    question: Extract<
-      Question,
-      { type: "multiple_choice" | "ranking" | "matrix" }
-    >,
+    question: EditableChoiceQuestion,
     options: Option[],
     required: boolean,
     focus: string,
@@ -537,9 +537,7 @@ export function SavedDraftEditor({
                       />
                     </label>
                     {answerSourceControl(page, question)}
-                    {(question.type === "multiple_choice" ||
-                      question.type === "matrix" ||
-                      question.type === "ranking") && (
+                    {hasEditableChoiceOptions(question) && (
                       <label className="choice">
                         <input
                           type="checkbox"
@@ -560,7 +558,9 @@ export function SavedDraftEditor({
                           ? "Require ranking"
                           : question.type === "matrix"
                             ? "Require an answer"
-                            : "Require at least one choice"}
+                            : question.type === "dropdown"
+                              ? "Require a choice"
+                              : "Require at least one choice"}
                       </label>
                     )}
                     {question.type === "matrix" && (
@@ -684,9 +684,7 @@ export function SavedDraftEditor({
                             )}
                         </Fragment>
                       ))}
-                    {(question.type === "multiple_choice" ||
-                      question.type === "matrix" ||
-                      question.type === "ranking") && (
+                    {hasEditableChoiceOptions(question) && (
                       <button
                         type="button"
                         className="secondary"
@@ -694,9 +692,11 @@ export function SavedDraftEditor({
                           question.options.length >=
                           (question.type === "matrix"
                             ? matrixDimensionLimit
-                            : question.type === "ranking"
-                              ? 10
-                              : 20)
+                            : question.type === "dropdown"
+                              ? dropdownOptionLimit
+                              : question.type === "ranking"
+                                ? 10
+                                : 20)
                         }
                         onClick={() => {
                           const optionCodeBudget =
@@ -971,6 +971,7 @@ function QuestionAdder({
           <option value="multiple_choice">Multiple Choice</option>
           <option value="ranking">Ranking</option>
           <option value="matrix">Matrix</option>
+          <option value="dropdown">Dropdown</option>
           <option value="short_text">Short text</option>
           <option value="long_text">Long text</option>
           <option value="date">Date</option>
@@ -995,7 +996,8 @@ function QuestionAdder({
             required: true,
             ...(type === "single_choice" ||
             type === "multiple_choice" ||
-            type === "ranking"
+            type === "ranking" ||
+            type === "dropdown"
               ? { type, options }
               : type === "matrix"
                 ? {
