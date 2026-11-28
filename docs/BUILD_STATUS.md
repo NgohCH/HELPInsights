@@ -63,6 +63,7 @@
 | WP-055 Formal synthetic learner cohort | VERIFIED_LOCAL | Exact 23bc2db passed 50 admissions, 51 sockets, 100 durable answers, private release and selected reconnect. [Evidence](../evidence/WP-055-formal-concurrency/23bc2dbb45c4986e4d2e6f0870608da4a9604cab.md). |
 | ENG-018 Formal deployment checklist | VERIFIED_LOCAL | The 11 real terminal cases passed on the integrated branch. The University tenant activation gate remains separate. |
 | Combined synthetic operations and Formal runtime | VERIFIED_INTEGRATION | Exact abbe0aa55f19 passed 62 unit, 102 real PostgreSQL and HTTP, two security and 72 Chromium checks locally and on GitHub. [Evidence](../evidence/ENG-INTEGRATION/abbe0aa55f194fc1625cb8c8e853f03e88c38407.md). |
+| ENG-018 synthetic first administrator | VERIFIED_LOCAL | Exact 04d30180d6d1 passed the local PostgreSQL and Chromium rehearsal and the full hosted runtime. The synthetic grant, denied roles, post-marker rollback and two real restarts were verified. Production first-admin proof issuance is separate. [Exact evidence](../evidence/ENG-018-first-admin/04d30180d6d1eb12ffacf4377526404243e3c641.md) |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
