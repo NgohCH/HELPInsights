@@ -36,12 +36,12 @@ const contentionProbe = `
         [eventId,lease],
       );
       deadline = (await row(pool,
-        "UPDATE public.case_handoff_basis SET expires_at=clock_timestamp()+interval '4 seconds' WHERE id=$1 RETURNING expires_at AS deadline",
+        "UPDATE public.case_handoff_basis SET expires_at=clock_timestamp()+interval '4 seconds' WHERE id=$1 RETURNING expires_at::text AS deadline",
         [basisId],
       )).deadline;
     } else {
       deadline = (await row(pool,
-        "UPDATE public.synthetic_case_deliveries SET lease_token=$2, lease_until=clock_timestamp()+interval '4 seconds' WHERE event_id=$1 RETURNING lease_until AS deadline",
+        "UPDATE public.synthetic_case_deliveries SET lease_token=$2, lease_until=clock_timestamp()+interval '4 seconds' WHERE event_id=$1 RETURNING lease_until::text AS deadline",
         [eventId,lease],
       )).deadline;
     }
