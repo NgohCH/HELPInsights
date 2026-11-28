@@ -45,6 +45,9 @@ test("a live presenter shares a QR and a mobile guest confirms the same real roo
   );
   const encoded = decodeQr(Uint8ClampedArray.from(rgba), width, height)?.data;
   expect(encoded).toBe(new URL("/live/join#pin=" + pin, baseURL).href);
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download lobby QR code" }).click();
+  expect((await downloading).suggestedFilename()).toBe("lobby-qr.png");
 
   const mobile = await browser.newContext({
     baseURL,
@@ -118,6 +121,8 @@ test("a live presenter shares a QR and a mobile guest confirms the same real roo
     await late.getByRole("button", { name: "Join live lobby" }).tap();
     expect((await rejected).status()).toBe(403);
     await expect(late.getByRole("alert")).toBeVisible();
+    const malformedRequests: Request[] = [];
+    late.on("request", (request) => malformedRequests.push(request));
     await late.goto("/live/join#pin=1e7");
     await expect(late).toHaveURL(new URL("/live/join", baseURL).href);
     await expect(late.getByRole("textbox", { name: "Join PIN" })).toHaveValue(
