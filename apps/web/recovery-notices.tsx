@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "./api.ts";
 
 type RecoveryNotice = {
@@ -12,6 +12,9 @@ export function RecoveryNotices({ token }: { token: string }) {
   const [notices, setNotices] = useState<RecoveryNotice[] | null>(null);
   const [pending, setPending] = useState<string>();
   const [error, setError] = useState("");
+  const [focusedAcknowledgement, setFocusedAcknowledgement] =
+    useState<string>();
+  const acknowledgedStatus = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -34,7 +37,12 @@ export function RecoveryNotices({ token }: { token: string }) {
     return () => controller.abort();
   }, [token]);
 
-  async function acknowledge(id: string) {
+  useLayoutEffect(() => {
+    if (focusedAcknowledgement) acknowledgedStatus.current?.focus();
+  }, [focusedAcknowledgement]);
+
+  async function acknowledge(id: string, trigger: HTMLButtonElement) {
+    if (pending !== undefined) return;
     setPending(id);
     setError("");
     try {
@@ -45,6 +53,7 @@ export function RecoveryNotices({ token }: { token: string }) {
           token,
         },
       );
+      if (trigger === document.activeElement) setFocusedAcknowledgement(id);
       setNotices(
         (current) =>
           current?.map((notice) => (notice.id === id ? data : notice)) ?? null,
@@ -80,12 +89,24 @@ export function RecoveryNotices({ token }: { token: string }) {
                 </time>
               </p>
               {notice.state === "acknowledged" ? (
-                <p role="status">Acknowledged</p>
+                <p
+                  role="status"
+                  tabIndex={-1}
+                  ref={
+                    notice.id === focusedAcknowledgement
+                      ? acknowledgedStatus
+                      : undefined
+                  }
+                >
+                  Acknowledged
+                </p>
               ) : (
                 <button
                   type="button"
-                  disabled={pending !== undefined}
-                  onClick={() => void acknowledge(notice.id)}
+                  aria-disabled={pending !== undefined}
+                  onClick={(event) =>
+                    void acknowledge(notice.id, event.currentTarget)
+                  }
                 >
                   Acknowledge
                 </button>
