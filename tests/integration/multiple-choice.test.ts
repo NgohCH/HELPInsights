@@ -60,9 +60,8 @@ test("multiple selections persist once and the report suppresses small positive 
   });
   assert.equal(published.status, 201);
   const version = await published.json();
-  const path = api + "/public/s/" + version.publicToken + "/responses";
-  const submit = (value: unknown, key = randomUUID()) =>
-    fetch(path, {
+  const submit = (value: unknown, key = randomUUID(), publication = version) =>
+    fetch(api + "/public/s/" + publication.publicToken + "/responses", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -70,7 +69,7 @@ test("multiple selections persist once and the report suppresses small positive 
         Connection: "close",
       },
       body: JSON.stringify({
-        surveyVersionId: version.id,
+        surveyVersionId: publication.id,
         answers: [{ questionId: "facilities", value }],
       }),
     });
@@ -92,9 +91,9 @@ test("multiple selections persist once and the report suppresses small positive 
     ),
     [{ questionId: "facilities", value: ["wifi", "water"] }],
   );
-  const report = async () => {
+  const report = async (versionId = version.id) => {
     const response = await fetch(
-      survey + "/analytics?surveyVersionId=" + version.id,
+      survey + "/analytics?surveyVersionId=" + versionId,
       { headers: author },
     );
     assert.equal(response.status, 200);
@@ -122,4 +121,25 @@ test("multiple selections persist once and the report suppresses small positive 
       { code: "water", label: "Drinking water", count: 5 },
     ],
   });
+  const next = await fetch(survey + "/publish", {
+    method: "POST",
+    headers: author,
+  });
+  assert.equal(next.status, 201);
+  const nextVersion = await next.json();
+  assert.notEqual(nextVersion.id, version.id);
+  for (let index = 0; index < 5; index++)
+    assert.equal(
+      (await submit(["wifi", "water"], randomUUID(), nextVersion)).status,
+      201,
+    );
+  assert.equal(
+    (await submit(["water"], randomUUID(), nextVersion)).status,
+    201,
+  );
+  const rareNonSelection = await report(nextVersion.id);
+  assert.equal(rareNonSelection.responseCount, 6);
+  assert.equal(rareNonSelection.questions[0].suppressed, true);
+  assert.deepEqual(rareNonSelection.questions[0].categories, []);
+  assert.deepEqual(await report(), visible);
 });

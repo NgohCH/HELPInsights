@@ -2315,6 +2315,17 @@ components:
                   $ref: '#/components/schemas/Question'
     Question:
       type: object
+      allOf:
+      - if: { properties: { type: { const: multiple_choice } } }
+        then:
+          required: [options]
+          properties:
+            options:
+              minItems: 2
+              maxItems: 20
+              items:
+                properties:
+                  code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
       required:
       - id
       - code
@@ -2463,7 +2474,14 @@ components:
               questionId:
                 type: string
               value:
-                description: Type validated against published question definition
+                description: A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty selections in published option order.
+                oneOf:
+                - type: string
+                - type: number
+                - type: array
+                  maxItems: 20
+                  uniqueItems: true
+                  items: { type: string }
     ResponseReceipt:
       type: object
       required:

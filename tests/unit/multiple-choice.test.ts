@@ -101,3 +101,22 @@ test("JASP encodes selections, non-selections and missing answers separately", (
     "feedback",
   ]);
 });
+
+test("multiple choice bounds the physical width of the JASP table", () => {
+  const wide = {
+    ...source,
+    pages: Array.from({ length: 2 }, (_, page) => ({
+      id: "page_" + page,
+      questions: Array.from({ length: 26 }, (_, question) => ({
+        ...source.pages[0].questions[0],
+        id: "choice_" + page + "_" + question,
+        code: "choice_" + page + "_" + question,
+        options: Array.from({ length: 20 }, (_, index) => ({
+          code: "option_" + index,
+          label: "Option " + index,
+        })),
+      })),
+    })),
+  };
+  assert.throws(() => parseDefinition(wide), /at most 1000 export columns/i);
+});

@@ -59,7 +59,7 @@ export function createExport(source: ExportSource, now: Date) {
         for (const [code, label] of [
           [0, "Not selected"],
           [1, "Selected"],
-        ]) {
+        ] as const) {
           codebook.push([
             column,
             question.id,

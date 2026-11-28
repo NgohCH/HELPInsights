@@ -55,6 +55,14 @@ test("a saved Multiple Choice question shares preview, mobile collection and JAS
     .fill("Which amenities did you use?");
   await added.getByLabel("Option 1 wording").fill("Wi-Fi");
   await added.getByLabel("Option 2 wording").fill("Drinking water");
+  await added.getByRole("button", { name: "Add option", exact: true }).click();
+  const thirdOption = added.getByLabel("Option 3 wording");
+  await expect(thirdOption).toBeFocused();
+  await thirdOption.fill("Power outlets");
+  await added.getByRole("button", { name: "Add option", exact: true }).click();
+  await added.getByRole("button", { name: "Remove option 4" }).click();
+  await expect(thirdOption).toBeFocused();
+  await expect(thirdOption).toHaveValue("Power outlets");
   await details.getByRole("button", { name: "Save edits" }).click();
   await expect(
     details.getByRole("button", { name: "Edit saved draft" }),
@@ -142,12 +150,13 @@ test("a saved Multiple Choice question shares preview, mobile collection and JAS
   await (await exporting).saveAs(destination);
   const zip = unzipSync(await readFile(destination));
   expect(new TextDecoder().decode(zip["responses.csv"]).split("\r\n")).toEqual([
-    "workshop_rating," +
-      stored.code +
-      "__option_1," +
-      stored.code +
-      "__option_2",
-    "useful,1,1",
+    [
+      "workshop_rating",
+      ...stored.options.map(
+        (option: { code: string }) => stored.code + "__" + option.code,
+      ),
+    ].join(","),
+    "useful,1,1,0",
     "",
   ]);
 });

@@ -10,6 +10,7 @@ import {
 import {
   isUnconditionalChoice,
   parseDefinition,
+  type Option,
   type Question,
   type SurveyDefinition,
 } from "../../packages/survey-runtime/definition.ts";
@@ -19,7 +20,7 @@ import {
 } from "../../packages/survey-runtime/survey-structure.ts";
 
 type Page = SurveyDefinition["pages"][number];
-type QuestionType = Exclude<Question["type"], "multiple_choice">;
+type QuestionType = Question["type"];
 type MoveSelection = { pageId: string; beforeQuestionId: string };
 type DragSource =
   | { kind: "page"; pageId: string }
@@ -35,7 +36,8 @@ function indexAfterRemoval(insertionIndex: number, sourceIndex: number) {
 const surveyTitle = "survey-title";
 const pageTitle = (id: string) => "page-title-" + id;
 const questionTitle = (id: string) => "question-title-" + id;
-const optionLabel = (id: string, index: number) => "option-" + id + "-" + index;
+const optionLabel = (id: string, code: string) => "option-" + id + "-" + code;
+const requiredChoice = (id: string) => "required-" + id;
 const answerSourceField = (id: string) => "answer-source-" + id;
 const newId = (prefix: string) =>
   prefix + crypto.randomUUID().replaceAll("-", "");
@@ -359,6 +361,27 @@ export function SavedDraftEditor({
     );
   }
 
+  function updateMultipleChoice(
+    pageId: string,
+    question: Extract<Question, { type: "multiple_choice" }>,
+    options: Option[],
+    required: boolean,
+    focus: string,
+    message: string,
+  ) {
+    change(
+      {
+        kind: "update-multiple-choice",
+        pageId,
+        questionId: question.id,
+        options,
+        required,
+      },
+      focus,
+      message,
+    );
+  }
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -374,12 +397,13 @@ export function SavedDraftEditor({
             questions: page.questions.map((question) => ({
               ...question,
               title: value(questionTitle(question.id), question.title),
-              ...(question.type === "single_choice"
+              ...(question.type === "single_choice" ||
+              question.type === "multiple_choice"
                 ? {
-                    options: question.options.map((option, index) => ({
+                    options: question.options.map((option) => ({
                       ...option,
                       label: value(
-                        optionLabel(question.id, index),
+                        optionLabel(question.id, option.code),
                         option.label,
                       ),
                     })),
@@ -479,20 +503,94 @@ export function SavedDraftEditor({
                       />
                     </label>
                     {answerSourceControl(page, question)}
-                    {question.type === "single_choice" &&
+                    {question.type === "multiple_choice" && (
+                      <label className="choice">
+                        <input
+                          type="checkbox"
+                          name={requiredChoice(question.id)}
+                          checked={question.required}
+                          onChange={(event) =>
+                            updateMultipleChoice(
+                              page.id,
+                              question,
+                              question.options,
+                              event.currentTarget.checked,
+                              requiredChoice(question.id),
+                              "",
+                            )
+                          }
+                        />
+                        Require at least one choice
+                      </label>
+                    )}
+                    {(question.type === "single_choice" ||
+                      question.type === "multiple_choice") &&
                       question.options.map((option, optionIndex) => (
-                        <label key={option.code}>
-                          Option {optionIndex + 1} wording
-                          <input
-                            {...textField(
-                              optionLabel(question.id, optionIndex),
-                              option.label,
+                        <Fragment key={option.code}>
+                          <label>
+                            Option {optionIndex + 1} wording
+                            <input
+                              {...textField(
+                                optionLabel(question.id, option.code),
+                                option.label,
+                              )}
+                              maxLength={160}
+                              required
+                            />
+                          </label>
+                          {question.type === "multiple_choice" &&
+                            question.options.length > 2 && (
+                              <button
+                                type="button"
+                                className="secondary"
+                                onClick={() =>
+                                  updateMultipleChoice(
+                                    page.id,
+                                    question,
+                                    question.options.filter(
+                                      ({ code }) => code !== option.code,
+                                    ),
+                                    question.required,
+                                    optionLabel(
+                                      question.id,
+                                      (
+                                        question.options[optionIndex + 1] ??
+                                        question.options[optionIndex - 1]
+                                      ).code,
+                                    ),
+                                    "Option removed.",
+                                  )
+                                }
+                              >
+                                Remove option {optionIndex + 1}
+                              </button>
                             )}
-                            maxLength={160}
-                            required
-                          />
-                        </label>
+                        </Fragment>
                       ))}
+                    {question.type === "multiple_choice" && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={question.options.length >= 20}
+                        onClick={() => {
+                          const code =
+                            "option_" + crypto.randomUUID().slice(0, 8);
+                          updateMultipleChoice(
+                            page.id,
+                            question,
+                            [
+                              ...question.options,
+                              { code, label: "New option" },
+                            ],
+                            question.required,
+                            optionLabel(question.id, code),
+                            "Option added.",
+                          );
+                        }}
+                      >
+                        Add option
+                      </button>
+                    )}
                     <div className="actions">
                       {dragHandle({
                         kind: "question",
@@ -730,6 +828,7 @@ function QuestionAdder({
           }
         >
           <option value="single_choice">Single choice</option>
+          <option value="multiple_choice">Multiple Choice</option>
           <option value="short_text">Short text</option>
           <option value="number">Number</option>
           {canAuthorNps && <option value="nps">NPS (0–10)</option>}
@@ -745,7 +844,7 @@ function QuestionAdder({
             code: id,
             title: "New question",
             required: true,
-            ...(type === "single_choice"
+            ...(type === "single_choice" || type === "multiple_choice"
               ? {
                   type,
                   options: [

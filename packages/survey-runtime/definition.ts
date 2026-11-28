@@ -213,6 +213,8 @@ export function parseDefinition(value: unknown): SurveyDefinition {
       : [question.code],
   );
   unique(columns, "Export columns");
+  if (columns.length > 1000)
+    throw new InvalidInput("A survey can have at most 1000 export columns");
   if (columns.some((column) => column.length > 64))
     throw new InvalidInput("Export columns must contain at most 64 characters");
   const controllers = new Map<string, Set<string>>();

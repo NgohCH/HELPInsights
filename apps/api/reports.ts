@@ -117,6 +117,10 @@ export function reportRoutes(pool: Pool) {
             .flatMap(({ questions }) => questions)
             .filter((question) => question.type === "single_choice")
             .map((question) => question.id);
+          const multipleChoiceIds = version.definition.pages
+            .flatMap(({ questions }) => questions)
+            .filter((question) => question.type === "multiple_choice")
+            .map((question) => question.id);
           const {
             rows: [summary],
           } = await client.query<{
@@ -130,17 +134,27 @@ export function reportRoutes(pool: Pool) {
             `
             WITH scoped AS MATERIALIZED (
               SELECT answers FROM public.responses WHERE survey_version_id = $1
-            ), cells AS (
-              SELECT a.entry->>'questionId' AS question_id,
-                CASE WHEN a.entry->>'questionId' = ANY($2::text[]) THEN a.entry->>'value' END AS option_code,
-                count(*)::integer AS count
+            ), entries AS MATERIALIZED (
+              SELECT a.entry->>'questionId' AS question_id, a.entry->'value' AS value
               FROM scoped CROSS JOIN LATERAL jsonb_array_elements(scoped.answers) AS a(entry)
+            ), cells AS (
+              SELECT question_id,
+                CASE WHEN question_id = ANY($2::text[]) THEN value #>> '{}' END AS option_code,
+                count(*)::integer AS count
+              FROM entries
+              GROUP BY 1, 2
+              UNION ALL
+              SELECT question_id, selected.code, count(*)::integer AS count
+              FROM entries CROSS JOIN LATERAL jsonb_array_elements_text(
+                CASE WHEN question_id = ANY($3::text[]) AND jsonb_typeof(value) = 'array'
+                  THEN value ELSE '[]'::jsonb END
+              ) AS selected(code)
               GROUP BY 1, 2
             )
             SELECT (SELECT count(*)::integer FROM scoped) AS total,
               coalesce((SELECT jsonb_agg(to_jsonb(cells)) FROM cells), '[]'::jsonb) AS cells
           `,
-            [version.id, choiceIds],
+            [version.id, choiceIds, multipleChoiceIds],
           );
           const questions = version.definition.pages
             .flatMap(({ questions }) => questions)
@@ -148,17 +162,24 @@ export function reportRoutes(pool: Pool) {
               const values = summary.cells.filter(
                 (cell) => cell.question_id === question.id,
               );
-              const count = values.reduce(
-                (total, cell) => total + cell.count,
-                0,
-              );
+              const multiple = question.type === "multiple_choice";
+              const count = multiple
+                ? (values.find((cell) => cell.option_code === null)?.count ?? 0)
+                : values.reduce((total, cell) => total + cell.count, 0);
               const unanswered = summary.total - count;
+              const small = (size: number) => size > 0 && size < minimumCell;
               const suppressed =
-                (unanswered > 0 && unanswered < minimumCell) ||
+                small(unanswered) ||
                 summary.total < minimumCell ||
-                values.some((cell) => cell.count < minimumCell);
+                values.some(
+                  (cell) =>
+                    small(cell.count) ||
+                    (multiple &&
+                      cell.option_code !== null &&
+                      small(count - cell.count)),
+                );
               const categories =
-                !suppressed && question.type === "single_choice"
+                !suppressed && (question.type === "single_choice" || multiple)
                   ? question.options.map((option) => ({
                       ...option,
                       count:
