@@ -178,7 +178,7 @@ test("saved survey launches its immutable public version while ordinary collecti
     });
     await details.getByRole("button", { name: "Reload saved survey" }).click();
     await expect(poll).toBeEnabled();
-    await expect(game).toHaveCount(0);
+    await expect(game).toBeEnabled();
     const checkedFirstRoom = page.waitForResponse(
       (response) =>
         response.url().endsWith("/live-sessions/" + firstRoom) &&
@@ -267,6 +267,7 @@ test("saved survey launches its immutable public version while ordinary collecti
       "Response collection ended",
     );
     await expect(poll).toHaveCount(0);
+    await expect(game).toHaveCount(0);
     const closedLink = await mobile.newPage();
     await closedLink.goto(respondentPath);
     await expect(closedLink.getByRole("alert")).toBeVisible();
