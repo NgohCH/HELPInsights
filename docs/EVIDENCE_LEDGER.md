@@ -246,3 +246,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## WP-055 Formal admission expiry during PostgreSQL waits
 
 - Exact source `1ab3cd64a422` passed 40 unit tests, 14 PostgreSQL and HTTP tests, and three real Chromium regressions. Migration 032 rechecks expiry after row locks and unique insert waits. The observed grant, PIN and session cases denied expired requests, left no new denied write, and preserved a competing committed attempt. The seeded 029-to-030 upgrade preserved prior rows and checksum history. [Exact source evidence](../evidence/WP-055-formal-admission/1ab3cd64a422712b3f8e3577681dadd193aaec4c.md).
+
+## Synthetic operations integration checkpoint
+
+- Exact d2db5b5d80b7 passed 50 unit, 96 PostgreSQL/HTTP, two security and 68 Chromium checks locally. Hosted timing failures, exact fixture repairs, and independent review findings are recorded in the [verification report](../evidence/ENG-INTEGRATION/d2db5b5d80b7f30f0c7a388ec9c627c42a13038a.md). Combined promotion is pending.
