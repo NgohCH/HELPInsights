@@ -1,4 +1,11 @@
 export type Option = { code: string; label: string };
+export const ratingValues = [1, 2, 3, 4, 5] as const;
+export const ratingOptions: ReadonlyArray<Option> = ratingValues.map(
+  (value) => ({
+    code: String(value),
+    label: String(value),
+  }),
+);
 export type QuestionVisibility = { questionId: string; optionCode: string };
 export type Question = {
   id: string;
@@ -10,7 +17,7 @@ export type Question = {
 } & (
   | { type: "single_choice"; options: Option[] }
   | { type: "multiple_choice"; options: Option[] }
-  | { type: "short_text" | "number" | "nps" }
+  | { type: "short_text" | "number" | "nps" | "rating" }
 );
 export type SurveyDefinition = {
   schemaVersion: "1";
@@ -176,6 +183,7 @@ export function parseDefinition(value: unknown): SurveyDefinition {
         if (
           (q.type === "short_text" ||
             q.type === "number" ||
+            q.type === "rating" ||
             q.type === "nps") &&
           q.options === undefined
         ) {

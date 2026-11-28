@@ -230,3 +230,9 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Combined Classroom and public administration
 
 - Exact source 572f0a6f2f05240f4741f7d9daa300909ae98f03 passed 40 unit, 76 real PostgreSQL integration, two security and 62 Chromium tests locally and on GitHub, with confirmed volume cleanup. [Verification, component records and review findings](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md).
+
+## ENG-013e ordinal Rating questions
+
+- Exact source `edf3a7db8fcb59fc97fdf88bb4b2ec33898b6627` passed 42 unit, one focused PostgreSQL integration and one Chromium test. Earlier exact `d547aca506c5957f0cd8871f023ba1c17c1bd505` failed on the unsupported draft and missing palette entry. Both disposable projects confirmed volume cleanup. Full cumulative runtime verification remains open. [Verification report](../evidence/ENG-013e/edf3a7db8fcb59fc97fdf88bb4b2ec33898b6627.md).
+
+- Rating hosted evidence tip a2899f0ebb78 passed 42 unit, 77 PostgreSQL, two security and 63 Chromium checks with confirmed disposable volume removal. [Required runtime](https://github.com/NgohCH/HELPInsights/actions/runs/46157796835)

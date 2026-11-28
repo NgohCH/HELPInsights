@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import type { Answer } from "./answers.ts";
-import { choiceColumn, type SurveyDefinition } from "./definition.ts";
+import {
+  choiceColumn,
+  ratingOptions,
+  type SurveyDefinition,
+} from "./definition.ts";
 
 export type ExportSource = {
   version_id: string;
@@ -81,6 +85,17 @@ export function createExport(source: ExportSource, now: Date) {
           option.label,
           ...missingAndVersion,
           "coded option",
+        ]);
+      }
+    } else if (question.type === "rating") {
+      for (const option of ratingOptions) {
+        codebook.push([
+          ...common,
+          "ordinal",
+          option.code,
+          option.label,
+          ...missingAndVersion,
+          "",
         ]);
       }
     } else {
