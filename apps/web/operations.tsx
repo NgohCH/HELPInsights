@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, signOutUniversity } from "./api.ts";
+import { api, signOutUniversity, type BrowserSessionKind } from "./api.ts";
 import { Retention } from "./retention.tsx";
 
 type Health = {
@@ -55,9 +55,13 @@ export function Operations({
     const { signal } = controller;
     async function loadUniversitySession() {
       try {
-        const response = await fetch("/api/v1/me", { signal });
+        const response = await fetch("/api/v1/browser-session", { signal });
         if (signal.aborted || response.status === 401) return;
         if (!response.ok) throw new Error("University session unavailable");
+        const { kind } = (await response.json()) as {
+          kind: BrowserSessionKind;
+        };
+        if (signal.aborted || kind !== "university") return;
         setInstitutionalSession(true);
         if (!retentionOnly) {
           const operations = await readOperations("", signal);

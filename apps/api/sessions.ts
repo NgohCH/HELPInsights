@@ -3,8 +3,13 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Pool, PoolClient } from "pg";
 import { withTransaction } from "../../packages/database/transaction.ts";
 import { sendJson } from "./application.ts";
-import { cookieValue, universitySessionCookie } from "./entra-sign-in.ts";
+import {
+  cookieValue,
+  publicCreatorSessionCookie,
+  universitySessionCookie,
+} from "./entra-sign-in.ts";
 import { universityBrowserOrigin } from "./entra-provider.ts";
+import { publicCreatorBrowserOrigin } from "./public-creator-provider.ts";
 import type { InstitutionalVerifier } from "./institutional-oauth.ts";
 
 export type Actor = { id: string; displayName: string };
@@ -39,11 +44,61 @@ export function readSessionProof(
   return proof;
 }
 
+type CreatorProof =
+  | { kind: "existing"; hash: Buffer }
+  | { kind: "public"; hash: Buffer; issuer: string };
+
+function readPublicCreatorProof(
+  request: IncomingMessage,
+): Extract<CreatorProof, { kind: "public" }> | undefined {
+  const issuer = process.env.HELPINSIGHTS_PUBLIC_OIDC_ISSUER;
+  if (!issuer) return undefined;
+  const hash = readCookieProof(
+    request,
+    publicCreatorSessionCookie,
+    publicCreatorBrowserOrigin(process.env, request.headers.host),
+  );
+  return hash ? { kind: "public", hash, issuer } : undefined;
+}
+
+export function readCreatorProof(request: IncomingMessage): CreatorProof {
+  if (request.headers.authorization === undefined) {
+    const proof = readPublicCreatorProof(request);
+    if (proof) {
+      if (hasUniversityCookie(request)) throw unauthorized();
+      return proof;
+    }
+  }
+  return { kind: "existing", hash: readSessionProof(request) };
+}
+
+function hasUniversityCookie(request: IncomingMessage) {
+  return Boolean(
+    universityBrowserOrigin(process.env, request.headers.host) &&
+    cookieValue(request, universitySessionCookie),
+  );
+}
+
 export function readUniversitySessionProof(request: IncomingMessage) {
-  const origin = universityBrowserOrigin(process.env, request.headers.host);
-  const cookie = origin
-    ? cookieValue(request, universitySessionCookie)
-    : undefined;
+  if (
+    process.env.HELPINSIGHTS_PUBLIC_OIDC_ISSUER &&
+    publicCreatorBrowserOrigin(process.env, request.headers.host) &&
+    cookieValue(request, publicCreatorSessionCookie)
+  )
+    return undefined;
+  return readCookieProof(
+    request,
+    universitySessionCookie,
+    universityBrowserOrigin(process.env, request.headers.host),
+  );
+}
+
+function readCookieProof(
+  request: IncomingMessage,
+  name: string,
+  origin: string | null,
+) {
+  const cookie = origin ? cookieValue(request, name) : undefined;
   if (!cookie) return undefined;
   if (request.method !== "GET" && request.headers.origin !== origin)
     throw new HttpError(403, "FORBIDDEN", "Same-origin request required");
@@ -63,6 +118,20 @@ export function withActor<T>(
   );
 }
 
+export function withCreatorActor<T>(
+  pool: Pool,
+  proof: CreatorProof,
+  run: (client: PoolClient, actor: Actor) => Promise<T>,
+): Promise<T> {
+  if (proof.kind === "existing") return withActor(pool, proof.hash, run);
+  return withResolvedActor(
+    pool,
+    'SELECT id, display_name AS "displayName", workspace_id AS "workspaceId" FROM public.resolve_public_creator_session($1, $2)',
+    [proof.hash, proof.issuer],
+    run,
+  );
+}
+
 function withResolvedActor<T>(
   pool: Pool,
   query: string,
@@ -70,14 +139,34 @@ function withResolvedActor<T>(
   run: (client: PoolClient, actor: Actor) => Promise<T>,
 ): Promise<T> {
   return withTransaction(pool, async (client) => {
-    const { rows } = await client.query<Actor>(query, [...identity]);
-    const actor = rows[0];
-    if (!actor) throw unauthorized();
+    const {
+      rows: [resolved],
+    } = await client.query<Actor & { workspaceId?: string }>(query, [
+      ...identity,
+    ]);
+    if (!resolved) throw unauthorized();
+    const { workspaceId, ...actor } = resolved;
+    if (workspaceId)
+      await client.query(
+        "SELECT set_config('helpinsights.public_creator_workspace', $1, true)",
+        [workspaceId],
+      );
     await client.query("SELECT set_config('helpinsights.actor_id', $1, true)", [
       actor.id,
     ]);
     return run(client, actor);
   });
+}
+
+async function listWorkspaces(client: PoolClient) {
+  const { rows } = await client.query(
+    `SELECT w.id, w.organisation_id AS "organisationId", w.name, p.id AS "defaultRetentionPolicyId"
+     FROM public.workspaces w LEFT JOIN public.retention_policies p ON p.workspace_id = w.id
+     ORDER BY w.name, w.id`,
+  );
+  return rows.map(({ defaultRetentionPolicyId, ...row }) =>
+    defaultRetentionPolicyId ? { ...row, defaultRetentionPolicyId } : row,
+  );
 }
 
 export function sessionRoutes(
@@ -90,7 +179,13 @@ export function sessionRoutes(
     path: string,
     requestId: string,
   ) => {
-    if (path !== "/api/v1/me" && path !== "/api/v1/workspaces") return false;
+    const browserSession = path === "/api/v1/browser-session";
+    if (
+      !browserSession &&
+      path !== "/api/v1/me" &&
+      path !== "/api/v1/workspaces"
+    )
+      return false;
     if (request.method !== "GET") {
       response.setHeader("Allow", "GET");
       sendJson(response, 405, {
@@ -102,17 +197,25 @@ export function sessionRoutes(
     }
 
     try {
-      const read = async (client: PoolClient, actor: Actor) => {
-        if (path === "/api/v1/me") return actor;
-        const { rows } = await client.query(
-          `SELECT w.id, w.organisation_id AS "organisationId", w.name, p.id AS "defaultRetentionPolicyId"
-           FROM public.workspaces w LEFT JOIN public.retention_policies p ON p.workspace_id = w.id
-           ORDER BY w.name, w.id`,
-        );
-        return rows.map(({ defaultRetentionPolicyId, ...row }) =>
-          defaultRetentionPolicyId ? { ...row, defaultRetentionPolicyId } : row,
-        );
-      };
+      if (browserSession) {
+        if (request.headers.authorization !== undefined) throw unauthorized();
+        const proof = readCreatorProof(request);
+        if (proof.kind === "existing") {
+          const { rows } = await pool.query<{ valid: boolean }>(
+            "SELECT public.is_university_browser_session($1) AS valid",
+            [proof.hash],
+          );
+          if (!rows[0]?.valid) throw unauthorized();
+        }
+        const workspaces = await withCreatorActor(pool, proof, listWorkspaces);
+        sendJson(response, 200, {
+          kind: proof.kind === "public" ? "public" : "university",
+          workspaces,
+        });
+        return true;
+      }
+      const read = async (client: PoolClient, actor: Actor) =>
+        path === "/api/v1/me" ? actor : listWorkspaces(client);
       const token = /^Bearer ([A-Za-z0-9_.-]{1,8192})$/i.exec(
         request.headers.authorization ?? "",
       )?.[1];
@@ -127,12 +230,12 @@ export function sessionRoutes(
           read,
         );
       } else {
-        data = await withActor(pool, readSessionProof(request), read);
+        data = await withCreatorActor(pool, readCreatorProof(request), read);
       }
       sendJson(response, 200, data);
     } catch (error) {
       if (!(error instanceof HttpError)) throw error;
-      if (error.status === 401)
+      if (error.status === 401 && !browserSession)
         response.setHeader("WWW-Authenticate", 'Bearer realm="HELPInsights"');
       sendJson(response, error.status, {
         code: error.code,

@@ -34,13 +34,21 @@ try {
       "--wait-timeout",
       "120",
       "oidc-simulator",
+      "public-oidc-simulator",
     ),
   );
-  const oidcPort = compose("port", "oidc-simulator", "3002").trim();
-  if (!/^127\.0\.0\.1:\d+$/.test(oidcPort))
-    throw new Error("Synthetic identity provider must bind to loopback");
-  process.env.HELPINSIGHTS_TEST_OIDC_BROWSER_ORIGIN =
-    "http://" + oidcPort.replace("127.0.0.1", "oidc.helpinsights.test");
+  const oidcPorts = new Map<string, string>();
+  for (const [service, browserOriginEnv] of [
+    ["oidc-simulator", "HELPINSIGHTS_TEST_OIDC_BROWSER_ORIGIN"],
+    ["public-oidc-simulator", "HELPINSIGHTS_TEST_PUBLIC_OIDC_BROWSER_ORIGIN"],
+  ]) {
+    const port = compose("port", service, "3002").trim();
+    if (!/^127\.0\.0\.1:\d+$/.test(port))
+      throw new Error("Synthetic identity provider must bind to loopback");
+    oidcPorts.set(service, port);
+    process.env[browserOriginEnv] =
+      "http://" + port.replace("127.0.0.1", "oidc.helpinsights.test");
+  }
   ({ compose, docker, baseUrl } = testDocker(context, project));
   console.log(
     compose(
@@ -54,8 +62,12 @@ try {
     ),
   );
   for (const suite of ["test:integration", "test:security", "test:e2e"]) {
-    if (compose("port", "oidc-simulator", "3002").trim() !== oidcPort)
-      throw new Error("Synthetic identity provider port changed after startup");
+    for (const [service, port] of oidcPorts) {
+      if (compose("port", service, "3002").trim() !== port)
+        throw new Error(
+          "Synthetic identity provider port changed after startup: " + service,
+        );
+    }
     execFileSync(process.execPath, [pnpm, suite], {
       env: {
         ...process.env,

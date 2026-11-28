@@ -4,7 +4,9 @@ import { createApplication } from "./application.ts";
 import { createLiveQuiz } from "./live-quiz.ts";
 import { sessionRoutes } from "./sessions.ts";
 import { entraProvider } from "./entra-provider.ts";
-import { entraSignInRoutes } from "./entra-sign-in.ts";
+import { browserSignInRoutes, entraSignInRoutes } from "./entra-sign-in.ts";
+import { publicCreatorProvider } from "./public-creator-provider.ts";
+import { withTransaction } from "../../packages/database/transaction.ts";
 import { institutionalOAuth } from "./institutional-oauth.ts";
 import { surveyRoutes } from "./surveys.ts";
 import { respondentRoutes } from "./respond.ts";
@@ -38,9 +40,30 @@ pool.on("error", () => console.error("Idle PostgreSQL connection interrupted"));
 
 const sessions = sessionRoutes(pool, institutionalOAuth(process.env));
 const universityProvider = entraProvider(process.env);
-const identityPool = universityProvider
+const publicProvider = publicCreatorProvider(process.env);
+if (
+  publicProvider &&
+  (publicProvider.issuer === universityProvider?.issuer ||
+    publicProvider.issuer === process.env.HELPINSIGHTS_OAUTH_ISSUER)
+)
+  throw new Error("Public and institutional sign-in require different issuers");
+if (
+  publicProvider &&
+  universityProvider &&
+  publicProvider.identityDatabase !== universityProvider.identityDatabase
+)
+  throw new Error("Browser session issuers must share the identity database");
+if (
+  publicProvider &&
+  universityProvider &&
+  publicProvider.appOrigin() !== universityProvider.appOrigin()
+)
+  throw new Error("Browser session issuers must share the application origin");
+const identityDatabase =
+  universityProvider?.identityDatabase ?? publicProvider?.identityDatabase;
+const identityPool = identityDatabase
   ? new pg.Pool({
-      connectionString: universityProvider.identityDatabase,
+      connectionString: identityDatabase,
       max: 4,
       connectionTimeoutMillis: 2_000,
       statement_timeout: 2_000,
@@ -51,28 +74,71 @@ identityPool?.on("error", () =>
 );
 const universitySignIn =
   universityProvider && identityPool
-    ? entraSignInRoutes(universityProvider, {
-        async issue(principal, tokenHash) {
-          const { rows } = await identityPool.query<{ issued: boolean }>(
-            "SELECT public.issue_university_session($1, $2, $3, $4, $5, $6) AS issued",
-            [
-              principal.issuer,
-              principal.subject,
-              tokenHash,
-              principal.groupIds,
-              principal.issuedAt,
-              principal.expiresAt,
-            ],
-          );
-          return rows[0]?.issued === true;
+    ? entraSignInRoutes(
+        universityProvider,
+        {
+          async issue(principal, tokenHash, otherHash) {
+            return withTransaction(identityPool, async (client) => {
+              const { rows } = await client.query<{ issued: boolean }>(
+                "SELECT public.issue_university_session($1, $2, $3, $4, $5, $6) AS issued",
+                [
+                  principal.issuer,
+                  principal.subject,
+                  tokenHash,
+                  principal.groupIds,
+                  principal.issuedAt,
+                  principal.expiresAt,
+                ],
+              );
+              const issued = rows[0]?.issued === true;
+              if (issued && otherHash)
+                await client.query(
+                  "SELECT public.revoke_public_creator_session($1)",
+                  [otherHash],
+                );
+              return issued;
+            });
+          },
+          async revoke(tokenHash) {
+            await identityPool.query(
+              "SELECT public.revoke_university_session($1)",
+              [tokenHash],
+            );
+          },
         },
-        async revoke(tokenHash) {
-          await identityPool.query(
-            "SELECT public.revoke_university_session($1)",
-            [tokenHash],
-          );
+        Boolean(publicProvider),
+      )
+    : null;
+const publicCreatorSignIn =
+  publicProvider && identityPool
+    ? browserSignInRoutes(
+        "public",
+        publicProvider,
+        {
+          async issue(principal, tokenHash, otherHash) {
+            return withTransaction(identityPool, async (client) => {
+              const { rows } = await client.query<{ issued: boolean }>(
+                "SELECT public.issue_public_creator_session($1, $2, $3) AS issued",
+                [principal.issuer, principal.subject, tokenHash],
+              );
+              const issued = rows[0]?.issued === true;
+              if (issued && otherHash)
+                await client.query(
+                  "SELECT public.revoke_university_session($1)",
+                  [otherHash],
+                );
+              return issued;
+            });
+          },
+          async revoke(tokenHash) {
+            await identityPool.query(
+              "SELECT public.revoke_public_creator_session($1)",
+              [tokenHash],
+            );
+          },
         },
-      })
+        Boolean(universityProvider),
+      )
     : null;
 const registryGate = syntheticRegistry(process.env);
 const syntheticResearchConsent = syntheticConsentEnabled(process.env);
@@ -148,12 +214,22 @@ const server = createApplication(
         "AND NOT has_any_column_privilege(current_user, 'public.sessions', 'SELECT, INSERT, UPDATE') " +
         "AND NOT has_table_privilege(current_user, 'public.sessions', 'DELETE, TRUNCATE') " +
         "AND NOT has_any_column_privilege(current_user, 'public.institutional_principal_bindings', 'SELECT, INSERT, UPDATE') " +
-        "AND NOT has_table_privilege(current_user, 'public.institutional_principal_bindings', 'DELETE, TRUNCATE') AS ready",
+        "AND NOT has_table_privilege(current_user, 'public.institutional_principal_bindings', 'DELETE, TRUNCATE') " +
+        (publicCreatorSignIn
+          ? "AND has_function_privilege(current_user, 'public.issue_public_creator_session(text,text,bytea)', 'EXECUTE') " +
+            "AND has_function_privilege(current_user, 'public.revoke_public_creator_session(bytea)', 'EXECUTE') " +
+            "AND NOT has_any_column_privilege(current_user, 'public.public_creator_approvals', 'SELECT, INSERT, UPDATE') " +
+            "AND NOT has_any_column_privilege(current_user, 'public.public_creator_sessions', 'SELECT, INSERT, UPDATE') " +
+            "AND NOT has_table_privilege(current_user, 'public.public_creator_approvals', 'DELETE, TRUNCATE') " +
+            "AND NOT has_table_privilege(current_user, 'public.public_creator_sessions', 'DELETE, TRUNCATE') "
+          : "") +
+        "AS ready",
     );
     return rows[0]?.ready === true;
   },
   async (...args) =>
     (universitySignIn ? await universitySignIn(...args) : false) ||
+    (publicCreatorSignIn ? await publicCreatorSignIn(...args) : false) ||
     (await sessions(...args)) ||
     (await features(...args)) ||
     (await surveys(...args)) ||
@@ -170,8 +246,10 @@ const server = createApplication(
   Boolean(liveQuiz),
   gameShowEnabled,
   Boolean(universitySignIn),
-  !universitySignIn || process.env.NODE_ENV === "test",
+  (!universitySignIn && !publicCreatorSignIn) ||
+    process.env.NODE_ENV === "test",
   caseHandoffs !== null,
+  Boolean(publicCreatorSignIn),
 );
 const closeLiveSockets = liveQuiz?.attachSockets(server);
 server.listen(3000, "0.0.0.0", () =>

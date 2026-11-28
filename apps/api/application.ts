@@ -44,6 +44,7 @@ export function createApplication(
   universitySignIn = false,
   developmentSignIn = true,
   syntheticCaseHandoff = false,
+  publicCreatorSignIn = false,
 ) {
   return createServer(
     { requestTimeout: 15000, headersTimeout: 10000 },
@@ -138,6 +139,8 @@ export function createApplication(
             'id="app"',
             'id="app" data-university-sign-in="' +
               universitySignIn +
+              '" data-public-creator-sign-in="' +
+              publicCreatorSignIn +
               '" data-development-sign-in="' +
               developmentSignIn +
               '" data-live-quiz="' +

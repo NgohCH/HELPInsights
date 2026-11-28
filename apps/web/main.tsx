@@ -40,6 +40,7 @@ else
   root.render(
     <Creator
       {...signInOptions}
+      publicCreatorSignIn={target.dataset.publicCreatorSignIn === "true"}
       syntheticCaseHandoff={syntheticCaseHandoff}
       liveQuizEnabled={target.dataset.liveQuiz === "true"}
       gameShowEnabled={target.dataset.gameShow === "true"}

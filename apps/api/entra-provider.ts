@@ -19,15 +19,15 @@ function entraGroupIds(claims: Record<string, unknown>) {
   return [...new Set(groups.map((id: string) => id.toLowerCase()))];
 }
 
-export function universityBrowserOrigin(env: NodeJS.ProcessEnv, host?: string) {
-  if (
-    env.NODE_ENV === "test" &&
-    env.HELPINSIGHTS_ENTRA_ORIGIN === "loopback-test"
-  )
+export function browserOrigin(
+  value: string | undefined,
+  environment: string | undefined,
+  host?: string,
+) {
+  if (environment === "test" && value === "loopback-test")
     return host && /^127\.0\.0\.1:\d{1,5}$/.test(host)
       ? "http://" + host
       : null;
-  const value = env.HELPINSIGHTS_ENTRA_ORIGIN;
   if (!value) return null;
   try {
     const url = new URL(value);
@@ -35,6 +35,10 @@ export function universityBrowserOrigin(env: NodeJS.ProcessEnv, host?: string) {
   } catch {
     return null;
   }
+}
+
+export function universityBrowserOrigin(env: NodeJS.ProcessEnv, host?: string) {
+  return browserOrigin(env.HELPINSIGHTS_ENTRA_ORIGIN, env.NODE_ENV, host);
 }
 
 export function entraProvider(env: NodeJS.ProcessEnv) {
@@ -69,7 +73,7 @@ export function entraProvider(env: NodeJS.ProcessEnv) {
 
   const tenantBase = "https://login.microsoftonline.com/" + tenant;
   const issuer = synthetic ? syntheticIssuer : tenantBase + "/v2.0";
-  const configuration = new oidc.Configuration(
+  const provider = oidcCodeProvider(
     {
       issuer,
       authorization_endpoint: synthetic
@@ -83,6 +87,40 @@ export function entraProvider(env: NodeJS.ProcessEnv) {
         : tenantBase + "/discovery/v2.0/keys",
     },
     clientId,
+    secret,
+    synthetic,
+  );
+  return {
+    issuer,
+    identityDatabase,
+    appOrigin: (host?: string) => universityBrowserOrigin(env, host),
+    authorization: provider.authorization,
+    async exchange(
+      callback: URL,
+      attempt: Parameters<typeof provider.exchange>[1],
+    ) {
+      const claims = await provider.exchange(callback, attempt);
+      if (!claims || claims.tid !== tenant) return null;
+      return {
+        issuer,
+        subject: claims.sub,
+        groupIds: entraGroupIds(claims),
+        issuedAt: claims.iat,
+        expiresAt: claims.exp,
+      };
+    },
+  };
+}
+
+export function oidcCodeProvider(
+  endpoints: oidc.ServerMetadata,
+  clientId: string,
+  secret: string,
+  synthetic: boolean,
+) {
+  const configuration = new oidc.Configuration(
+    endpoints,
+    clientId,
     { id_token_signed_response_alg: "RS256" },
     oidc.ClientSecretPost(secret),
   );
@@ -91,8 +129,6 @@ export function entraProvider(env: NodeJS.ProcessEnv) {
   oidc.enableNonRepudiationChecks(configuration);
 
   return {
-    identityDatabase,
-    appOrigin: (host?: string) => universityBrowserOrigin(env, host),
     authorization: (parameters: Record<string, string>) =>
       oidc.buildAuthorizationUrl(configuration, parameters),
     async exchange(
@@ -113,20 +149,13 @@ export function entraProvider(env: NodeJS.ProcessEnv) {
         const claims = tokens.claims();
         if (
           !claims ||
-          claims.tid !== tenant ||
           claims.aud !== clientId ||
           !Number.isSafeInteger(claims.iat) ||
           !Number.isSafeInteger(claims.exp) ||
           !/^[\x21-\x7e]{1,255}$/.test(claims.sub)
         )
           return null;
-        return {
-          issuer,
-          subject: claims.sub,
-          groupIds: entraGroupIds(claims),
-          issuedAt: claims.iat,
-          expiresAt: claims.exp,
-        };
+        return claims;
       } catch {
         return null;
       }
