@@ -225,9 +225,9 @@ The presenter can start, pause, resume, end and archive the poll. The presenter 
 
 ### Local timed Game Show
 
-The disposable test stack opts in to Game Show through LIVE_GAME_SHOW_ENABLED. Open /live/game-host and supply a published version with one unconditional single-choice question. The presenter enters its exact correct option code and sets an answer time of 5 to 120 seconds. Guests join at /live/join.
+The disposable test stack opts in to Game Show through `LIVE_GAME_SHOW_ENABLED`. From a saved public publication with unconditional single-choice questions, choose **Present a Game Show** and set a correct answer and a time of 5 to 120 seconds for each question. Use **Close question** before advancing to the next question. The standalone `/live/game-host` development form accepts one published question with its exact correct option code. Guests join at `/live/join`.
 
-Opening the question starts the PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private accuracy_v1 rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. Scores and the answer key stay private in this slice.
+Opening each question starts its PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private `accuracy_v1` rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. Scores and answer keys stay private throughout the room lifecycle.
 
 ### Local Classroom Learning
 

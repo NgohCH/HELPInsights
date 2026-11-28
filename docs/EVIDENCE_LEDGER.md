@@ -302,3 +302,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `b6572a304cca0495bac7f1a7610772075ecc39e4` passed 74 local units and five PostgreSQL and Chromium journeys. GitHub passed 74 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests.
 - Release evidence covered stable display and entered answers after an input change, separate dependency assertions, canonical SQL and JASP rows, and the previous publication after republishing. [Exact evidence](../evidence/ENG-013-randomization/b6572a304cca0495bac7f1a7610772075ecc39e4.md)
+## WP-054 synthetic multi-question Game Show
+
+- Exact source `638a21892d616b5f201ba4eac5179828420173a7` passed five local PostgreSQL and HTTP and four Chromium and WebSocket tests. GitHub passed 62 unit, 104 PostgreSQL and HTTP, two security and 73 Chromium tests.
+- Review challenged the timed cutoff, upgrade from an active earlier room, and legacy saved launch assertion. The recorded repairs verify the exact old deadline and receipt, late answer denial, current launch behavior and real reconnect. [Exact evidence](../evidence/WP-054-game-show-multiple/638a21892d616b5f201ba4eac5179828420173a7.md)

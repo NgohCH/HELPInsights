@@ -1,6 +1,30 @@
 import assert from "node:assert/strict";
 import { definition as defaultDefinition, surveyFixture } from "./survey.ts";
 
+export const twoQuestionGame = {
+  ...defaultDefinition,
+  title: "Synthetic two-question Game Show",
+  pages: [
+    {
+      ...defaultDefinition.pages[0],
+      questions: [
+        ...defaultDefinition.pages[0].questions,
+        {
+          id: "venue",
+          code: "workshop_venue",
+          title: "Which room should the workshop use?",
+          type: "single_choice",
+          required: true,
+          options: [
+            { code: "useful", label: "Annex" },
+            { code: "not_useful", label: "Main room" },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 export async function liveQuizFixture(
   definition = defaultDefinition,
   defaultHeaders?: Record<string, string>,

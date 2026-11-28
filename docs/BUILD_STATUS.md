@@ -71,6 +71,7 @@
 | Combined invitations and first administrator | VERIFIED_INTEGRATION | Exact 1d88d4bc92a6 passed 75 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests locally and on GitHub. [Exact evidence](../evidence/ENG-INTEGRATION/1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb.md) |
 | ENG-013 public survey QR sharing | VERIFIED_LOCAL | Exact 37f01141d20b passed five focused Chromium journeys backed by PostgreSQL and the full hosted runtime. Public QR generation and download happen in the browser. [Exact evidence](../evidence/ENG-013-qr/37f01141d20bf8676050ea23448aae3917454584.md) |
 | ENG-013 saved page question randomization | VERIFIED_LOCAL | Exact b6572a304cca passed five local real PostgreSQL and Chromium journeys and the full hosted runtime. Published answers and JASP exports preserve authored IDs and columns. [Exact evidence](../evidence/ENG-013-randomization/b6572a304cca0495bac7f1a7610772075ecc39e4.md) |
+| WP-054 synthetic multi-question Game Show | VERIFIED_LOCAL | Exact 638a21892d61 passed five local PostgreSQL and HTTP and four Chromium and WebSocket cases, and the full hosted runtime. Private release and Game Show cohort acceptance remain open. [Exact evidence](../evidence/WP-054-game-show-multiple/638a21892d616b5f201ba4eac5179828420173a7.md) |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 

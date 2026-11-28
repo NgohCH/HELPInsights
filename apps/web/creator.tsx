@@ -1130,6 +1130,7 @@ export function Creator({
                   surveyId: version.surveyId,
                   title: version.title,
                   options: version.options,
+                  gameShowQuestions: version.gameShowQuestions,
                   classroomQuestions: version.classroomQuestions,
                   returnToSurvey: () => setLiveMode(undefined),
                   ...(institutionalSession &&
