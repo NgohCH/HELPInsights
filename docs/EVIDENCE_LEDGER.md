@@ -315,3 +315,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `c2a5317b6c4de6d35904f79b34fd04fb2627117b` passed four real local Chromium and PostgreSQL cases with WebSockets. The full GitHub runtime passed 72 unit, 111 PostgreSQL and HTTP, two security and 78 Chromium tests.
 - Independent review confirmed explicit submission and the existing admission boundaries. The malformed fragment test observes zero requests, and the eligible presenter can download the PNG. [Exact evidence](../evidence/WP-053-live-join-qr/c2a5317b6c4de6d35904f79b34fd04fb2627117b.md)
+
+## Combined synthetic survey and live lobby QR
+
+- Exact source `2f3e47ad6c1dd88c4d07d10e489596f82fe5111b` passed 77 unit, 113 real PostgreSQL and HTTP, two security, and 81 Chromium checks locally and on GitHub. Both isolated Compose projects confirmed cleanup.
+- Independent review verified unchanged migrations, API and admission rules, plus both creator QR surfaces and the authored Game Show timing. Verification notes cover physical scanners, other QR modes and expiry display. [Exact evidence](../evidence/ENG-INTEGRATION/2f3e47ad6c1dd88c4d07d10e489596f82fe5111b.md)
