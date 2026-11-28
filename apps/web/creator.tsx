@@ -22,6 +22,10 @@ import {
 } from "./live-quiz.tsx";
 import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
 import type { LiveLaunchPublication } from "../api/live-quiz.ts";
+import {
+  FormalPresenter,
+  type FormalPublication,
+} from "./live-formal-assessment.tsx";
 import { FeatureCatalogue } from "./features.tsx";
 import { DraftPreview } from "./draft-preview.tsx";
 import { PublishAudience, usePublishAudience } from "./publish-audience.tsx";
@@ -143,7 +147,12 @@ export function Creator({
 
   const [recoverableRoom, setRecoverableRoom] = useState<string>();
   const [resumedRoom, setResumedRoom] = useState<string>();
-  const presenting = Boolean(liveMode || resumedRoom);
+  const [formalPresentation, setFormalPresentation] = useState<{
+    publication: FormalPublication;
+    surveyId: string;
+  }>();
+  const [presentingFormal, setPresentingFormal] = useState(false);
+  const presenting = Boolean(liveMode || resumedRoom || presentingFormal);
 
   const forgetRoom = useCallback((id: string) => {
     if (rememberedRoom() === id) rememberRoom(null);
@@ -933,6 +942,15 @@ export function Creator({
             setSaving={setSavedSurveyWriting}
             onHelp={(button) => openGuide(button, "preview")}
             onPresent={canPresentLive ? showPresenter : undefined}
+            onPresentFormal={
+              institutionalSession && canPresentLive
+                ? (publication, surveyId, trigger) => {
+                    liveTrigger.current = trigger;
+                    setFormalPresentation({ publication, surveyId });
+                    setPresentingFormal(true);
+                  }
+                : undefined
+            }
           />
         )}
         {draft && publicLink && (
@@ -949,6 +967,14 @@ export function Creator({
           </p>
         )}
       </main>
+      {formalPresentation && (
+        <FormalPresenter
+          key={formalPresentation.publication.id}
+          {...formalPresentation}
+          hidden={!presentingFormal}
+          onReturn={() => setPresentingFormal(false)}
+        />
+      )}
       {resumedRoom && (
         <LiveQuiz
           key={resumedRoom}
