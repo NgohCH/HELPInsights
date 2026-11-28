@@ -229,7 +229,7 @@ The disposable test stack enables `LIVE_FORMAL_ASSESSMENT_ENABLED` alongside Uni
 
 Learners sign in before entering the lobby PIN. A learner with an active grant for the pinned policy can rejoin the same attempt after the PIN expires. The presenter opens and closes each question, ends the assessment, and explicitly releases results. Each learner then sees only their own total. Each correct answer earns one point.
 
-After a reload in the same tab, the signed presenter can resume the existing room using only its saved room ID. The PIN is shown when the room opens. Learner rejoin remains available from the signed room page. Timed accommodations, educator exports and live University tenant acceptance have separate gates.
+After a reload in the same tab, the signed presenter can resume the existing room using only its saved room ID. The PIN is shown when the room opens. Learner rejoin remains available from the signed room page. For a University deployment review that includes Formal Assessment, run `corepack pnpm deploy:checklist --formal-assessment`. Timed accommodations, educator exports and live University tenant acceptance have separate gates. [Deployment checklist](docs/DEPLOYMENT_GUIDE.md#wizard-checklist-and-readiness-evidence)
 
 ## Product governance
 

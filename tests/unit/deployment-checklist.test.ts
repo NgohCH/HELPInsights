@@ -118,6 +118,7 @@ test("enabling public creators and Classroom adds two required readiness checks"
   assert.deepEqual(receipt.components, {
     publicCreators: true,
     classroom: true,
+    formalAssessment: false,
   });
   assert.equal(
     receipt.checks.find(({ id }: { id: string }) => id === "public-creators")
@@ -153,19 +154,104 @@ test("a failed or unanswered enabled readiness check cannot be skipped", () => {
 });
 
 test("a checklist without optional feature flags leaves their checks skipped", () => {
-  const { receipt, status } = runChecklist([
+  const { receipt, status, stdout } = runChecklist([
     "public",
     "no",
     ...Array<string>(6).fill("pass"),
   ]);
   assert.equal(status, 0);
+  assert.doesNotMatch(stdout, /Formal Assessment/i);
   assert.deepEqual(receipt.components, {
     publicCreators: false,
     classroom: false,
+    formalAssessment: false,
   });
-  for (const id of ["public-creators", "classroom"])
+  for (const id of ["public-creators", "classroom", "formal-assessment"])
     assert.equal(
       receipt.checks.find((check: { id: string }) => check.id === id).status,
       "skipped",
+    );
+});
+
+test("Formal Assessment adds University policy, proxy, private release and recovery checks", () => {
+  const { receipt, status, stdout } = runChecklist(
+    ["university", "no", ...Array<string>(7).fill("pass")],
+    ["--formal-assessment"],
+  );
+  assert.equal(status, 0);
+  assert.equal(receipt.status, "READY_FOR_REVIEW");
+  assert.equal(receipt.components.formalAssessment, true);
+  assert.equal(
+    receipt.checks.find(({ id }: { id: string }) => id === "formal-assessment")
+      .status,
+    "passed",
+  );
+  assert.equal(receipt.evidence, "operator-attestation");
+  assert.equal(receipt.activation, "not-performed");
+  assert.match(stdout, /University provider/i);
+  assert.match(stdout, /eligibility policy/i);
+  assert.match(stdout, /WebSocket.*proxy/i);
+  assert.match(stdout, /synthetic participants/i);
+  assert.match(stdout, /private score release/i);
+  assert.match(stdout, /recover/i);
+});
+
+test("Formal Assessment with a public-only audience cannot be ready", () => {
+  const { receipt, status, stdout } = runChecklist(
+    ["public", "no", ...Array<string>(7).fill("pass")],
+    ["--formal-assessment"],
+  );
+  assert.equal(status, 1);
+  assert.equal(receipt.status, "BLOCKED");
+  assert.equal(
+    receipt.checks.find(({ id }: { id: string }) => id === "formal-assessment")
+      .status,
+    "failed",
+  );
+  assert.match(stdout, /Formal Assessment requires a University audience/i);
+});
+
+test("a failed or missing Formal Assessment attestation prevents readiness", () => {
+  const flags = ["--formal-assessment"];
+  const preceding = ["both", "no", ...Array<string>(4).fill("pass")];
+  const failed = runChecklist(
+    [...preceding, "skip", "fail", "pass", "pass"],
+    flags,
+  );
+  assert.equal(failed.status, 1);
+  assert.equal(failed.receipt.status, "BLOCKED");
+  assert.equal(
+    failed.receipt.checks.find(
+      ({ id }: { id: string }) => id === "formal-assessment",
+    ).status,
+    "failed",
+  );
+  assert.match(failed.stdout, /Enter pass or fail/i);
+  const missing = runChecklist(preceding, flags);
+  assert.equal(missing.status, 1);
+  assert.equal(missing.receipt.status, "INCOMPLETE");
+  assert.equal(
+    missing.receipt.checks.find(
+      ({ id }: { id: string }) => id === "formal-assessment",
+    ).status,
+    "pending",
+  );
+});
+
+test("Formal Assessment combines with existing optional checklist components", () => {
+  const { receipt, status } = runChecklist(
+    ["both", "no", ...Array<string>(9).fill("pass")],
+    ["--public-creators", "--classroom", "--formal-assessment"],
+  );
+  assert.equal(status, 0);
+  assert.deepEqual(receipt.components, {
+    publicCreators: true,
+    classroom: true,
+    formalAssessment: true,
+  });
+  for (const id of ["public-creators", "classroom", "formal-assessment"])
+    assert.equal(
+      receipt.checks.find((check: { id: string }) => check.id === id).status,
+      "passed",
     );
 });
