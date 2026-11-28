@@ -159,8 +159,23 @@ test("Classroom Learning gates hints, explanations and each guest's score at the
     (await answer(second, randomUUID(), 3, "not_useful")).status,
     200,
   );
+  const storedScores = () =>
+    sql(`
+      SELECT option_code, points, rule_version, question_revision
+      FROM public.live_poll_votes WHERE session_id = '${id}'
+      ORDER BY option_code
+    `);
+  const scoresBeforeReveal = storedScores();
+  assert.equal(
+    scoresBeforeReveal,
+    "not_useful|0|classroom_accuracy_v1|3\nuseful|1|classroom_accuracy_v1|3",
+  );
   assert.equal((await snapshot(first)).yourScore, undefined);
   assert.equal((await command("close_question", 4)).status, 200);
+  const afterClose = await answer(first, key, 3, "useful");
+  assert.equal(afterClose.status, 200);
+  assert.deepEqual(await afterClose.json(), receipt);
+  assert.equal(storedScores(), scoresBeforeReveal);
   assert.equal((await snapshot(first)).question.explanation, undefined);
   assert.equal((await snapshot(second)).yourScore, undefined);
   assert.equal((await command("show_hint", 5)).status, 409);
@@ -223,7 +238,7 @@ test("Classroom Learning defaults to no score and atomically rejects bad publica
     "0",
   );
 
-  const { join, command, answer, snapshot } = await room({
+  const { id, join, command, answer, snapshot } = await room({
     questions: [
       {
         questionCode: "workshop_rating",
@@ -240,6 +255,12 @@ test("Classroom Learning defaults to no score and atomically rejects bad publica
   const revealed = await snapshot(guest);
   assert.equal(revealed.question.explanation, "Discuss your reasoning.");
   assert.equal(Object.hasOwn(revealed, "yourScore"), false);
+  assert.equal(
+    sql(
+      `SELECT points IS NULL, rule_version IS NULL FROM public.live_poll_votes WHERE session_id = '${id}'`,
+    ),
+    "t|t",
+  );
 });
 
 test("an existing Classroom room keeps an expired survey out of disposal", async () => {
