@@ -217,3 +217,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Focused real Chromium passed eight cases and confirmed PostgreSQL order, metadata and immutable-version preservation. Exact source `7b677e66ccfea09d2cefb3599a5d857f2c37e749` also passed full hosted runtime. [Verification report](../evidence/ENG-006h/7b677e66ccfea09d2cefb3599a5d857f2c37e749.md).
 - Exact test repair fb2ebaf06ecc583cf24b74c7f076501749c63598 passed ten affected PostgreSQL tests and the full local and hosted gates. The expired loopback socket, fresh connection remedy and confirmed cleanup are recorded in the [verification report](../evidence/ENG-006h/7b677e66ccfea09d2cefb3599a5d857f2c37e749.md).
+
+## ENG-003e Admin Settings public identity approvals
+
+- Exact 55a2ef9f1b417cedc9fad1a5e53448fb9afbbfba passed hosted runtime. Focused PostgreSQL, Chromium, the shared-label repair, keyboard focus before and after and observed volume cleanup are recorded in the [verification report](../evidence/ENG-003e/afc3266fa5c43811daccd9d488fc817dfd1b301b.md).
