@@ -6,9 +6,11 @@ import {
   object,
   parseDefinition,
   type Option,
+  type Question,
   uuid,
 } from "../../packages/survey-runtime/definition.ts";
 import { sendJson } from "./application.ts";
+import { parseClassroom } from "./live-classroom.ts";
 import {
   createLiveRoomTransport,
   type LiveSnapshot,
@@ -38,7 +40,12 @@ export type LiveLaunchPublication = {
   id: string;
   title: string;
   gameShowOptions?: Option[];
+  classroomQuestions?: ClassroomLaunchQuestion[];
 };
+export type ClassroomLaunchQuestion = Pick<
+  Extract<Question, { type: "single_choice" }>,
+  "code" | "title" | "options"
+>;
 
 async function editableSurveyStatus(
   client: PoolClient,
@@ -83,10 +90,7 @@ async function openPublishedVersion(
   return version;
 }
 
-function livePublication(
-  version: PublishedLiveVersion,
-  gameShowEnabled: boolean,
-): LiveLaunchPublication {
+function publishedChoices(version: PublishedLiveVersion) {
   if (version.conditional)
     throw new InvalidInput(
       "Live Poll requires questions without conditional visibility",
@@ -98,12 +102,7 @@ function livePublication(
     !questions.every((question) => question.type === "single_choice")
   )
     throw new InvalidInput("A live room needs published choice questions");
-  return {
-    id: version.id,
-    title,
-    ...(gameShowEnabled &&
-      questions.length === 1 && { gameShowOptions: questions[0].options }),
-  };
+  return { title, questions };
 }
 
 function credentials(authorization: unknown) {
@@ -165,6 +164,7 @@ export function createLiveQuiz(
   publicOrigin?: string,
   gameShowEnabled = false,
   universityOrigin?: string | null,
+  classroomEnabled = false,
 ) {
   if (!pinKey || Buffer.byteLength(pinKey) < 32)
     throw new Error(
@@ -200,8 +200,8 @@ export function createLiveQuiz(
     const {
       rows: [data],
     } = await executor.query<{ snapshot: LiveSnapshot | null }>(
-      "SELECT public.read_live_room_snapshot($1, $2, $3, $4) AS snapshot",
-      [id, proof.hash, proof.isHost, gameShowEnabled],
+      "SELECT public.read_live_room_snapshot($1, $2, $3, $4, $5) AS snapshot",
+      [id, proof.hash, proof.isHost, gameShowEnabled, classroomEnabled],
     );
     return data.snapshot;
   }
@@ -257,6 +257,8 @@ export function createLiveQuiz(
         "archive",
         "next_question",
         "close_question",
+        "show_hint",
+        "reveal_explanation",
       ].includes(body.command) ||
       typeof revision !== "string" ||
       !/^[1-9][0-9]{0,9}$/.test(revision) ||
@@ -268,8 +270,15 @@ export function createLiveQuiz(
       const {
         rows: [outcome],
       } = await client.query<{ result: string }>(
-        "SELECT public.command_live_room($1, $2, $3, $4, $5) AS result",
-        [proof.hash, id, Number(revision), body.command, gameShowEnabled],
+        "SELECT public.command_live_room($1, $2, $3, $4, $5, $6) AS result",
+        [
+          proof.hash,
+          id,
+          Number(revision),
+          body.command,
+          gameShowEnabled,
+          classroomEnabled,
+        ],
       );
       if (outcome.result === "unauthorised")
         throw new HttpError(401, "UNAUTHORISED", "A valid session is required");
@@ -320,7 +329,7 @@ export function createLiveQuiz(
       questionId: string;
       acceptedAt: Date;
     }>(
-      "SELECT * FROM public.submit_live_room_answer($1, $2, $3, $4, $5, $6, $7)",
+      "SELECT * FROM public.submit_live_room_answer($1, $2, $3, $4, $5, $6, $7, $8)",
       [
         id,
         proof.hash,
@@ -329,6 +338,7 @@ export function createLiveQuiz(
         answer,
         key,
         gameShowEnabled,
+        classroomEnabled,
       ],
     );
     const { result, ...receipt } = outcome;
@@ -381,7 +391,22 @@ export function createLiveQuiz(
           const version = await openPublishedVersion(client, { surveyId });
           if (!version) return null;
           try {
-            return livePublication(version, gameShowEnabled);
+            const { title, questions } = publishedChoices(version);
+            const publication: LiveLaunchPublication = {
+              id: version.id,
+              title,
+            };
+            if (gameShowEnabled && questions.length === 1)
+              publication.gameShowOptions = questions[0].options;
+            if (
+              classroomEnabled &&
+              request.headers.authorization === undefined &&
+              questions.length >= 2
+            )
+              publication.classroomQuestions = questions.map(
+                ({ code, title, options }) => ({ code, title, options }),
+              );
+            return publication;
           } catch (error) {
             if (error instanceof InvalidInput) return null;
             throw error;
@@ -419,8 +444,13 @@ export function createLiveQuiz(
         const {
           rows: [joined],
         } = await pool.query(
-          "SELECT * FROM public.join_live_room($1, $2, $3)",
-          [pinDigest(pin), digest(participantToken), gameShowEnabled],
+          "SELECT * FROM public.join_live_room($1, $2, $3, $4)",
+          [
+            pinDigest(pin),
+            digest(participantToken),
+            gameShowEnabled,
+            classroomEnabled,
+          ],
         );
         if (!joined) throw denied();
         sendJson(response, 200, { snapshot: joined, participantToken });
@@ -433,18 +463,32 @@ export function createLiveQuiz(
         "surveyId",
         "mode",
         "scoring",
+        "classroom",
       ]);
       const quizVersionId = uuid(body.quizVersionId, "Quiz version");
       const surveyId =
         body.surveyId === undefined ? undefined : uuid(body.surveyId, "Survey");
       const mode = body.mode;
-      if (mode !== "live_poll" && mode !== "game_show")
+      if (
+        mode !== "live_poll" &&
+        mode !== "game_show" &&
+        mode !== "classroom_learning"
+      )
         throw new InvalidInput("Choose an available live mode");
       if (mode === "game_show" && !gameShowEnabled) throw denied();
+      if (
+        mode === "classroom_learning" &&
+        (!classroomEnabled || request.headers.authorization !== undefined)
+      )
+        throw denied();
       const scoring =
         mode === "game_show" ? parseGameRule(body.scoring) : undefined;
       if (mode === "live_poll" && body.scoring !== undefined)
         throw new InvalidInput("Live Poll accepts ballot choices");
+      if (mode === "classroom_learning" && body.scoring !== undefined)
+        throw new InvalidInput("Timed scoring is only available for Game Show");
+      if (mode !== "classroom_learning" && body.classroom !== undefined)
+        throw new InvalidInput("Classroom rules require Classroom Learning");
       const created = await withActor(pool, proof, async (client, actor) => {
         if (surveyId) {
           // Publishing and ordinary closure both lock the survey row before writing.
@@ -469,11 +513,19 @@ export function createLiveQuiz(
           versionId: quizVersionId,
         });
         if (!version) throw denied();
-        const publication = livePublication(version, gameShowEnabled);
-        if (scoring && !publication.gameShowOptions)
+        const { questions } = publishedChoices(version);
+        if (scoring && questions.length !== 1)
           throw new InvalidInput(
             "Game Show requires one published choice question",
           );
+        if (mode === "classroom_learning" && questions.length < 2)
+          throw new InvalidInput(
+            "Classroom Learning requires at least two published choice questions",
+          );
+        const classroom =
+          mode === "classroom_learning"
+            ? parseClassroom(body.classroom, questions)
+            : undefined;
         for (let attempt = 0; attempt < 5; attempt++) {
           const pin = String(randomInt(100_000_000)).padStart(8, "0");
           const {
@@ -501,6 +553,20 @@ export function createLiveQuiz(
               throw new InvalidInput(
                 "Choose an option from the published question for the private answer key",
               );
+          }
+          if (classroom) {
+            const {
+              rows: [rule],
+            } = await client.query<{ configured: boolean }>(
+              "SELECT public.configure_live_classroom($1, $2, $3, $4) AS configured",
+              [
+                lobby.id,
+                proof,
+                classroom.privateScoring,
+                JSON.stringify(classroom.questions),
+              ],
+            );
+            if (!rule.configured) throw denied();
           }
           return { ...lobby, pin };
         }

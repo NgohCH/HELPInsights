@@ -2,15 +2,18 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "./api.ts";
 
 import { LivePollQuestion } from "./live-poll-question.tsx";
+import { ClassroomSetup, readClassroomSetup } from "./live-classroom-setup.tsx";
+import type { ClassroomLaunchQuestion } from "../api/live-quiz.ts";
 import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
 import type { Option } from "../../packages/survey-runtime/definition.ts";
 import { useLiveConnection, type LiveAccess } from "./use-live-connection.ts";
 
-export type LiveMode = "poll" | "game";
+export type LiveMode = LiveSnapshot["mode"];
 export type LiveVersion = {
   id: string;
   title: string;
   options?: Option[];
+  classroomQuestions?: ClassroomLaunchQuestion[];
   surveyId?: string;
 };
 export type ShowPresenter = (
@@ -34,18 +37,34 @@ export function LivePresentationActions({
         type="button"
         className="secondary"
         disabled={disabled}
-        onClick={(event) => onPresent("poll", version, event.currentTarget)}
+        onClick={(event) =>
+          onPresent("live_poll", version, event.currentTarget)
+        }
       >
-        Present a Live Poll
+        {modeLabels.live_poll.prepare}
       </button>
       {version.options && (
         <button
           type="button"
           className="secondary"
           disabled={disabled}
-          onClick={(event) => onPresent("game", version, event.currentTarget)}
+          onClick={(event) =>
+            onPresent("game_show", version, event.currentTarget)
+          }
         >
-          Present a Game Show
+          {modeLabels.game_show.prepare}
+        </button>
+      )}
+      {version.classroomQuestions && (
+        <button
+          type="button"
+          className="secondary"
+          disabled={disabled}
+          onClick={(event) =>
+            onPresent("classroom_learning", version, event.currentTarget)
+          }
+        >
+          {modeLabels.classroom_learning.prepare}
         </button>
       )}
     </div>
@@ -62,6 +81,7 @@ type PreparedPresentation = {
       surveyId?: string;
       title: string;
       options?: { code: string; label: string }[];
+      classroomQuestions?: ClassroomLaunchQuestion[];
       onRoomOpened?(id: string): void;
     }
   | { roomId: string }
@@ -78,12 +98,30 @@ const actions = {
   archived: [],
 } as const;
 
-const buttonLabels = {
-  start: "Start live poll",
-  pause: "Pause live poll",
-  resume: "Resume live poll",
-  end: "End live poll",
-  archive: "Archive live poll",
+const commandLabels = {
+  start: "Start",
+  pause: "Pause",
+  resume: "Resume",
+  end: "End",
+  archive: "Archive",
+};
+
+const modeLabels = {
+  live_poll: {
+    title: "Live Poll",
+    subject: "live poll",
+    prepare: "Present a Live Poll",
+  },
+  game_show: {
+    title: "Game Show",
+    subject: "game",
+    prepare: "Present a Game Show",
+  },
+  classroom_learning: {
+    title: "Classroom Learning",
+    subject: "classroom",
+    prepare: "Present Classroom Learning",
+  },
 };
 
 const connectionLabels = {
@@ -92,15 +130,16 @@ const connectionLabels = {
   reconnecting: "Reconnecting to the lobby",
   forbidden: "Access to this lobby expired",
 };
+const classroomBodyLimit = 65_536;
 
 export function LiveQuiz({
   isHost,
-  gameShow = false,
+  mode = "live_poll",
   prepared,
   hidden = false,
 }: {
   isHost: boolean;
-  gameShow?: boolean;
+  mode?: LiveMode;
   prepared?: PreparedPresentation;
   hidden?: boolean;
 }) {
@@ -119,7 +158,8 @@ export function LiveQuiz({
   const [hostLobby, setHostLobby] = useState<HostLobby>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const showingGame = gameShow || snapshot?.mode === "game_show";
+  const activeMode = snapshot?.mode ?? mode;
+  const labels = modeLabels[activeMode];
   const onRoomUnavailable = prepared?.onRoomUnavailable;
 
   useEffect(() => {
@@ -152,25 +192,38 @@ export function LiveQuiz({
       let newAccess: LiveAccess;
       if (isHost) {
         const token = setup?.token ?? String(fields.get("token")).trim();
+        const body = {
+          mode,
+          quizVersionId:
+            setup?.versionId ?? String(fields.get("version")).trim(),
+          ...(setup?.surveyId && { surveyId: setup.surveyId }),
+          ...(mode === "game_show"
+            ? {
+                scoring: {
+                  correctOptionCode: String(
+                    fields.get("correctOptionCode"),
+                  ).trim(),
+                  durationSeconds: Number(fields.get("durationSeconds")),
+                },
+              }
+            : {}),
+          ...(mode === "classroom_learning" &&
+            setup?.classroomQuestions && {
+              classroom: readClassroomSetup(fields, setup.classroomQuestions),
+            }),
+        };
+        if (
+          mode === "classroom_learning" &&
+          new TextEncoder().encode(JSON.stringify(body)).byteLength >
+            classroomBodyLimit
+        )
+          throw new Error(
+            "Classroom setup exceeds 65,536 UTF-8 bytes. Shorten the cues or use a shorter lesson.",
+          );
         const { data } = await api<HostLobby>("/live-sessions", {
           token,
           method: "POST",
-          body: {
-            mode: gameShow ? "game_show" : "live_poll",
-            quizVersionId:
-              setup?.versionId ?? String(fields.get("version")).trim(),
-            ...(setup?.surveyId && { surveyId: setup.surveyId }),
-            ...(gameShow
-              ? {
-                  scoring: {
-                    correctOptionCode: String(
-                      fields.get("correctOptionCode"),
-                    ).trim(),
-                    durationSeconds: Number(fields.get("durationSeconds")),
-                  },
-                }
-              : {}),
-          },
+          body,
         });
         setHostLobby(data);
         setup?.onRoomOpened?.(data.id);
@@ -193,7 +246,12 @@ export function LiveQuiz({
   }
 
   function sendCommand(
-    command: keyof typeof buttonLabels | "next_question" | "close_question",
+    command:
+      | keyof typeof commandLabels
+      | "next_question"
+      | "close_question"
+      | "show_hint"
+      | "reveal_explanation",
   ) {
     if (!access || !snapshot || connection !== "connected") return;
     void run(async () => {
@@ -226,13 +284,11 @@ export function LiveQuiz({
       <section className="panel compact">
         <h2>
           {snapshot
-            ? (showingGame ? "Game Show " : "Live Poll ") + snapshot.state
+            ? labels.title + " " + snapshot.state
             : roomId
               ? "Resume live presentation"
               : isHost
-                ? gameShow
-                  ? "Present a Game Show"
-                  : "Present a Live Poll"
+                ? labels.prepare
                 : "Join a live quiz"}
         </h2>
         {setup && <p>{setup.title}</p>}
@@ -263,9 +319,7 @@ export function LiveQuiz({
                     disabled={pending || connection !== "connected"}
                     onClick={() => sendCommand(command)}
                   >
-                    {showingGame
-                      ? buttonLabels[command].replace("live poll", "game")
-                      : buttonLabels[command]}
+                    {commandLabels[command]} {labels.subject}
                   </button>
                 ))}
               </div>
@@ -288,6 +342,22 @@ export function LiveQuiz({
                 Close question
               </button>
             )}
+            {isHost && snapshot?.canShowHint && (
+              <button
+                disabled={pending || connection !== "connected"}
+                onClick={() => sendCommand("show_hint")}
+              >
+                Show hint
+              </button>
+            )}
+            {isHost && snapshot?.canRevealExplanation && (
+              <button
+                disabled={pending || connection !== "connected"}
+                onClick={() => sendCommand("reveal_explanation")}
+              >
+                Reveal explanation
+              </button>
+            )}
             {snapshot?.question && (
               <LivePollQuestion
                 key={
@@ -297,8 +367,9 @@ export function LiveQuiz({
                 access={access}
                 active={snapshot.question.open && connection === "connected"}
                 isHost={isHost}
-                gameShow={showingGame}
+                mode={activeMode}
                 hasVoted={snapshot.hasVoted}
+                yourScore={snapshot.yourScore}
                 results={snapshot.results}
                 turnout={snapshot.turnout}
               />
@@ -328,7 +399,7 @@ export function LiveQuiz({
                     </label>
                   </>
                 )}
-                {gameShow && (
+                {mode === "game_show" && (
                   <>
                     {setup?.options ? (
                       <label>
@@ -364,6 +435,9 @@ export function LiveQuiz({
                       />
                     </label>
                   </>
+                )}
+                {mode === "classroom_learning" && setup?.classroomQuestions && (
+                  <ClassroomSetup questions={setup.classroomQuestions} />
                 )}
               </>
             ) : (

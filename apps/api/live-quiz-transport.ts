@@ -8,7 +8,7 @@ import { HttpError } from "./sessions.ts";
 
 export type LiveSnapshot = {
   id: string;
-  mode: "live_poll" | "game_show";
+  mode: "live_poll" | "game_show" | "classroom_learning";
   state: "lobby" | "running" | "paused" | "ended" | "archived";
   revision: number;
   quizVersionId?: string;
@@ -19,9 +19,14 @@ export type LiveSnapshot = {
     openedRevision: number;
     open: boolean;
     closesAt?: string;
+    hint?: string;
+    explanation?: string;
   };
   hasVoted?: boolean;
   hasNextQuestion?: boolean;
+  canShowHint?: boolean;
+  canRevealExplanation?: boolean;
+  yourScore?: 0 | 1;
   turnout?: number | null;
   results?: {
     total: number;

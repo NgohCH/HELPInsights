@@ -8,8 +8,9 @@ type Props = {
   access: LiveAccess;
   active: boolean;
   isHost: boolean;
-  gameShow: boolean;
+  mode: LiveSnapshot["mode"];
   hasVoted?: boolean;
+  yourScore?: LiveSnapshot["yourScore"];
   results: LiveSnapshot["results"];
   turnout: LiveSnapshot["turnout"];
 };
@@ -19,8 +20,9 @@ export function LivePollQuestion({
   access,
   active,
   isHost,
-  gameShow,
+  mode,
   hasVoted,
+  yourScore,
   results,
   turnout,
 }: Props) {
@@ -32,6 +34,21 @@ export function LivePollQuestion({
   const [expired, setExpired] = useState(false);
   const deadline = question.closesAt;
   const mayAnswer = active && !expired;
+  const classroom = mode === "classroom_learning";
+  const cues = classroom && (
+    <div aria-live="polite" className="classroom-cues">
+      {question.hint && (
+        <p>
+          <strong>Hint</strong> {question.hint}
+        </p>
+      )}
+      {question.explanation && (
+        <p>
+          <strong>Explanation</strong> {question.explanation}
+        </p>
+      )}
+    </div>
+  );
   const timing = deadline ? (
     <p>
       {expired
@@ -86,10 +103,14 @@ export function LivePollQuestion({
 
   if (isHost)
     return (
-      <section aria-label="Live poll results">
+      <section
+        aria-label={classroom ? "Classroom question" : "Live poll results"}
+      >
         <h3>{question.title}</h3>
         {timing}
-        {gameShow ? (
+        {classroom ? (
+          cues
+        ) : mode === "game_show" ? (
           <p>Scores are private.</p>
         ) : results ? (
           <>
@@ -119,9 +140,11 @@ export function LivePollQuestion({
 
   if (hasVoted || accepted)
     return (
-      <section aria-label="Live poll vote">
+      <section aria-label={classroom ? "Classroom answer" : "Live poll vote"}>
         <h3>{question.title}</h3>
-        <p>{gameShow ? "Answer received" : "Vote received"}</p>
+        <p>{mode === "live_poll" ? "Vote received" : "Answer received"}</p>
+        {cues}
+        {classroom && yourScore !== undefined && <p>Your score: {yourScore}</p>}
       </section>
     );
 
@@ -144,8 +167,9 @@ export function LivePollQuestion({
           </label>
         ))}
       </fieldset>
+      {cues}
       <button disabled={!mayAnswer || submitting || !choice}>
-        {gameShow ? "Submit answer" : "Submit vote"}
+        {mode === "live_poll" ? "Submit vote" : "Submit answer"}
       </button>
       {error && <p role="alert">{error}</p>}
     </form>
