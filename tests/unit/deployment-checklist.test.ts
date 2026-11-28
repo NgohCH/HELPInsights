@@ -118,6 +118,7 @@ test("enabling public creators and Classroom adds two required readiness checks"
   assert.deepEqual(receipt.components, {
     publicCreators: true,
     classroom: true,
+    gameShow: false,
     formalAssessment: false,
   });
   assert.equal(
@@ -164,9 +165,15 @@ test("a checklist without optional feature flags leaves their checks skipped", (
   assert.deepEqual(receipt.components, {
     publicCreators: false,
     classroom: false,
+    gameShow: false,
     formalAssessment: false,
   });
-  for (const id of ["public-creators", "classroom", "formal-assessment"])
+  for (const id of [
+    "public-creators",
+    "classroom",
+    "game-show",
+    "formal-assessment",
+  ])
     assert.equal(
       receipt.checks.find((check: { id: string }) => check.id === id).status,
       "skipped",
@@ -247,6 +254,7 @@ test("Formal Assessment combines with existing optional checklist components", (
   assert.deepEqual(receipt.components, {
     publicCreators: true,
     classroom: true,
+    gameShow: false,
     formalAssessment: true,
   });
   for (const id of ["public-creators", "classroom", "formal-assessment"])
@@ -254,4 +262,29 @@ test("Formal Assessment combines with existing optional checklist components", (
       receipt.checks.find((check: { id: string }) => check.id === id).status,
       "passed",
     );
+});
+
+test("Game Show requires explicit evidence of admission, reconnect and private release", () => {
+  const flags = ["--game-show"];
+  const preceding = ["public", "no", ...Array<string>(4).fill("pass")];
+  for (const [answer, status, check] of [
+    [[], "INCOMPLETE", "pending"],
+    [["skip", "fail", "pass", "pass"], "BLOCKED", "failed"],
+    [["pass", "pass", "pass"], "READY_FOR_REVIEW", "passed"],
+  ] as const) {
+    const run = runChecklist([...preceding, ...answer], flags);
+    assert.equal(run.status, check === "passed" ? 0 : 1);
+    assert.equal(run.receipt.status, status);
+    assert.equal(run.receipt.components.gameShow, true);
+    assert.equal(
+      run.receipt.checks.find(({ id }: { id: string }) => id === "game-show")
+        .status,
+      check,
+    );
+    assert.equal(run.receipt.activation, "not-performed");
+    assert.match(run.stdout, /expired PIN/i);
+    assert.match(run.stdout, /WebSocket.*proxy/i);
+    assert.match(run.stdout, /restart.*reconnect/i);
+    assert.match(run.stdout, /release.*own score/i);
+  }
 });
