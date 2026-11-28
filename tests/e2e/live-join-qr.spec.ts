@@ -129,6 +129,11 @@ test("a live presenter shares a QR and a mobile guest confirms the same real roo
       "",
     );
     expect(
+      malformedRequests.filter((request) =>
+        request.url().endsWith("/live-sessions/join"),
+      ),
+    ).toHaveLength(0);
+    expect(
       sql(
         `SELECT count(*) FROM public.live_participants WHERE session_id = '${id}'`,
       ),
