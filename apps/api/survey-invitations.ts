@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Pool } from "pg";
@@ -66,18 +67,23 @@ export function surveyInvitationRoutes(pool: Pool) {
         throw missing();
       const tokenHash = digest(token);
       let retryKeyHash = null;
+      let replayVerifier = null;
       if (submitting) {
         const key = request.headers["idempotency-key"];
         if (typeof key !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(key))
           throw new InvalidInput("Provide a valid Idempotency-Key header");
         retryKeyHash = digest(key);
+        replayVerifier = createHmac("sha256", token)
+          .update("HELPInsights survey invitation receipt v1\0")
+          .update(key)
+          .digest();
       }
 
       const {
         rows: [link],
       } = await pool.query<PublishedInvitation>(
-        "SELECT id, definition FROM public.resolve_survey_invitation($1, $2)",
-        [tokenHash, retryKeyHash],
+        "SELECT id, definition FROM public.resolve_bound_survey_invitation($1, $2)",
+        [tokenHash, replayVerifier],
       );
       if (!link) throw missing();
       if (!submitting) {
@@ -102,8 +108,15 @@ export function surveyInvitationRoutes(pool: Pool) {
         rows: [receipt],
       } = await pool.query<Receipt>(
         `SELECT outcome, receipt_id AS "receiptId", accepted_at AS "acceptedAt"
-         FROM public.accept_survey_invitation($1, $2, $3, $4, $5)`,
-        [tokenHash, version, retryKeyHash, digest(answers), answers],
+         FROM public.accept_bound_survey_invitation($1, $2, $3, $4, $5, $6)`,
+        [
+          tokenHash,
+          version,
+          retryKeyHash,
+          digest(answers),
+          answers,
+          replayVerifier,
+        ],
       );
       if (receipt.outcome === "closed") throw missing();
       if (receipt.outcome === "conflict")

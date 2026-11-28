@@ -924,8 +924,9 @@ paths:
       description: >
         An accepted response consumes the invitation in the same transaction.
         Invalid answers leave it usable. An identical retry with the original
-        independent key gets the same receipt while the invitation and its
-        publication remain in their accepted retry window.
+        invitation and its independent key gets the same receipt while the link
+        is unexpired and the publication remains collectible. A different
+        invitation cannot recover that receipt.
       security: []
       parameters:
       - $ref: '#/components/parameters/SurveyInvitation'

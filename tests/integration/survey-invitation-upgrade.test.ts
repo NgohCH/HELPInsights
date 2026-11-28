@@ -89,13 +89,66 @@ const seededUpgrade = `
       runtime.release(true);
     }
     assert.equal((await row(pool, 'SELECT count(*)::int AS count FROM public.responses')).count, 1);
-    console.log('Verified seeded invitation migration, prior receipt and legacy route isolation');
+    assert.equal(after[34].checksum, '83eba12c7cde0d095047a8b64bda32e0eb11c85ff0e6182fc4d70c73760d7693');
+    assert.equal(migrations[35]?.name,'036-invitation-replay-bound-proof.sql');
+    const consumedInvite = randomBytes(32);
+    const outstandingInvite = randomBytes(32);
+    await pool.query(
+      "INSERT INTO public.survey_invitations(token_hash,survey_version_id,expires_at) VALUES($1,$3,clock_timestamp()+interval '10 minutes'),($2,$3,clock_timestamp()+interval '10 minutes')",
+      [consumedInvite,outstandingInvite,next.id],
+    );
+    const legacyRetry = randomBytes(32);
+    const oldInvitation = await row(pool,
+      'SELECT outcome,receipt_id FROM public.accept_survey_invitation($1,$2,$3,$4,$5)',
+      [consumedInvite,next.id,legacyRetry,bodyHash,answers]);
+    assert.equal(oldInvitation.outcome,'accepted');
+
+    const boundUpgrade = migrations.slice(0,36);
+    await migrate(pool,boundUpgrade);
+    await migrate(pool,boundUpgrade);
+    assert.equal(await hasCurrentSchema(pool,boundUpgrade),true);
+    const finalLedger = (await migrationLedger()).rows;
+    assert.deepEqual(finalLedger.slice(0,35),after);
+    assert.equal(finalLedger[35].checksum,boundUpgrade[35].checksum);
+    const upgradedRuntime = await pool.connect();
+    try {
+      await upgradedRuntime.query('SET ROLE helpinsights_runtime');
+      await assert.rejects(upgradedRuntime.query(
+        'SELECT * FROM public.resolve_survey_invitation($1,$2)',[consumedInvite,legacyRetry]), {code:'42883'});
+      await assert.rejects(upgradedRuntime.query(
+        'SELECT * FROM public.accept_survey_invitation($1,$2,$3,$4,$5)',
+        [consumedInvite,next.id,legacyRetry,bodyHash,answers]), {code:'42883'});
+
+      const proof = randomBytes(32);
+      assert.equal((await upgradedRuntime.query('SELECT * FROM public.resolve_bound_survey_invitation($1,$2)',
+        [consumedInvite,proof])).rowCount,0);
+      const boundCall = 'SELECT outcome,receipt_id FROM public.accept_bound_survey_invitation($1,$2,$3,$4,$5,$6)';
+      assert.deepEqual(await row(upgradedRuntime,boundCall,
+        [consumedInvite,next.id,legacyRetry,bodyHash,answers,proof]),{outcome:'closed',receipt_id:null});
+      assert.equal((await upgradedRuntime.query('SELECT * FROM public.resolve_bound_survey_invitation($1,$2)',
+        [outstandingInvite,null])).rowCount,1);
+      const newRetry = randomBytes(32);
+      const accepted = await row(upgradedRuntime,boundCall,
+        [outstandingInvite,next.id,newRetry,bodyHash,answers,proof]);
+      assert.equal(accepted.outcome,'accepted');
+      assert.deepEqual(await row(upgradedRuntime,boundCall,
+        [outstandingInvite,next.id,newRetry,bodyHash,answers,proof]),{...accepted,outcome:'retry'});
+    } finally {
+      upgradedRuntime.release(true);
+    }
+    const previousResponse = await row(pool,
+      'SELECT id,answers FROM public.responses WHERE id=$1 AND survey_version_id=$2',[oldInvitation.receipt_id,next.id]);
+    assert.deepEqual(previousResponse,{id:oldInvitation.receipt_id,answers:JSON.parse(answers)});
+    assert.deepEqual(await row(pool,
+      'SELECT consumed,replay_verifier FROM public.survey_invitations WHERE token_hash=$1',[consumedInvite]),
+      {consumed:true,replay_verifier:null});
+    console.log('Verified seeded invitation migration, prior receipts and legacy route isolation');
   } finally {
     await pool.end();
   }
 `;
 
-test("migration 035 preserves the exact 034 ledger and ordinary open receipt", () => {
+test("migrations 035 and 036 preserve earlier receipts and retire unbound invitation replay", () => {
   const { compose } = runningTestStack();
   const database =
     "helpinsights_invite_upgrade_" + randomBytes(6).toString("hex");

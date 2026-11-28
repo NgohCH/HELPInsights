@@ -9,6 +9,7 @@ async function invitationFixture() {
   const headers = {
     Authorization: "Bearer " + fixture.ownerToken,
     "Content-Type": "application/json",
+    Connection: "close",
   };
 
   async function publish(
@@ -106,8 +107,8 @@ const contentionProbe = `
     }
     let settled = false;
     completion = runtime.query(
-      'SELECT outcome,receipt_id FROM public.accept_survey_invitation($1,$2,$3,$4,$5)',
-      [hash,version,key,payload,responseAnswers],
+      'SELECT outcome,receipt_id FROM public.accept_bound_survey_invitation($1,$2,$3,$4,$5,$6)',
+      [hash,version,key,payload,responseAnswers,randomBytes(32)],
     ).then(result => ({ result }), error => ({ error })).finally(() => { settled = true; });
     async function observe() {
       return row(pool,
@@ -195,6 +196,7 @@ test("a failed consumption update rolls back the response and permits exact retr
         "X-Survey-Invitation": token,
         "Idempotency-Key": key,
         "Content-Type": "application/json",
+        Connection: "close",
       },
       body,
     });
@@ -248,6 +250,7 @@ test("a spent invitation cannot replay another invitation's receipt within the s
         "X-Survey-Invitation": token,
         "Idempotency-Key": key,
         "Content-Type": "application/json",
+        Connection: "close",
       },
       body: JSON.stringify({
         surveyVersionId: publication.version.id,
