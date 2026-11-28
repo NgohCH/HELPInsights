@@ -69,3 +69,5 @@
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
 See [the evidence ledger](EVIDENCE_LEDGER.md).
+
+WP-054 Game Show cohort is VERIFIED_LOCAL. Fifty guest connections completed two timed questions and retrieved private scores. [Exact evidence](../evidence/WP-054-game-cohort/a11ff492031ae2e3e854034135a5382ad44377d9.md)
