@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
 import { definition, surveyFixture } from "../fixtures/survey.ts";
 
@@ -159,4 +159,131 @@ test("a saved Multiple Choice question shares preview, mobile collection and JAS
     "useful,1,1,0",
     "",
   ]);
+});
+
+async function openExistingChoices(page: Page, questions: object[]) {
+  const { workspace, ownerToken, retentionPolicy, sql } = surveyFixture();
+  const headers = { Authorization: "Bearer " + ownerToken };
+  const title = "Synthetic existing options";
+  const creation = await page.request.post("/api/v1/surveys", {
+    headers,
+    data: {
+      workspaceId: workspace,
+      retentionPolicyId: retentionPolicy,
+      title,
+      privacyMode: "anonymous",
+    },
+  });
+  expect(creation.status()).toBe(201);
+  const { id } = await creation.json();
+  const save = await page.request.put("/api/v1/surveys/" + id + "/draft", {
+    headers: { ...headers, "If-Match": creation.headers().etag },
+    data: { schemaVersion: "1", title, pages: [{ id: "first", questions }] },
+  });
+  expect(save.status()).toBe(200);
+  await page.goto("/");
+  await page.getByLabel("Development session token").fill(ownerToken);
+  await page.getByRole("button", { name: "Open workspace" }).click();
+  const workspacePanel = page.getByRole("region", {
+    name: "Workspace surveys",
+  });
+  await workspacePanel.getByRole("button", { name: "Open " + title }).click();
+  const details = workspacePanel.getByRole("region", {
+    name: "Saved survey details",
+  });
+  await details.getByRole("button", { name: "Edit saved draft" }).click();
+  return {
+    details,
+    savedQuestions: () =>
+      JSON.parse(
+        sql(
+          "SELECT draft->'pages'->0->'questions' FROM public.surveys WHERE id = '" +
+            id +
+            "'",
+        ),
+      ),
+  };
+}
+
+test("valid hyphenated single-choice codes retain independent option wording", async ({
+  page,
+}) => {
+  const { details, savedQuestions } = await openExistingChoices(page, [
+    {
+      id: "a",
+      code: "first_answer",
+      type: "single_choice",
+      title: "First choice",
+      required: true,
+      options: [
+        { code: "b-c", label: "Original first wording" },
+        { code: "other", label: "Other" },
+      ],
+    },
+    {
+      id: "a-b",
+      code: "second_answer",
+      type: "single_choice",
+      title: "Second choice",
+      required: true,
+      options: [
+        { code: "c", label: "Original second wording" },
+        { code: "other", label: "Other" },
+      ],
+    },
+  ]);
+  const first = details
+    .getByRole("group", { name: "Question 1", exact: true })
+    .getByLabel("Option 1 wording");
+  const second = details
+    .getByRole("group", { name: "Question 2", exact: true })
+    .getByLabel("Option 1 wording");
+  await first.fill("Updated first wording");
+  await expect(second).toHaveValue("Original second wording");
+  await details.getByRole("button", { name: "Save edits" }).click();
+  await expect(
+    details.getByRole("button", { name: "Edit saved draft" }),
+  ).toBeVisible();
+  expect(
+    savedQuestions().map(
+      (question: { options: { label: string }[] }) => question.options[0].label,
+    ),
+  ).toEqual(["Updated first wording", "Original second wording"]);
+});
+
+test("an existing Multiple Choice question can add an option with one code character available", async ({
+  page,
+}) => {
+  const { details, savedQuestions } = await openExistingChoices(page, [
+    {
+      id: "long",
+      code: "q".repeat(61),
+      type: "multiple_choice",
+      title: "One character option codes",
+      required: false,
+      options: [
+        { code: "a", label: "First" },
+        { code: "b", label: "Second" },
+      ],
+    },
+  ]);
+  await details
+    .getByRole("button", { name: "Add option", exact: true })
+    .click();
+  const third = details.getByLabel("Option 3 wording");
+  await expect(third).toBeFocused();
+  await third.fill("A third option");
+  await details.getByRole("button", { name: "Save edits" }).click();
+  await expect(
+    details.getByRole("button", { name: "Edit saved draft" }),
+  ).toBeVisible();
+  const options = savedQuestions()[0].options;
+  expect(options).toHaveLength(3);
+  expect(options.slice(0, 2).map(({ code }: { code: string }) => code)).toEqual(
+    ["a", "b"],
+  );
+  expect(options[2]).toEqual({
+    code: expect.stringMatching(/^[c-z]$/),
+    label: "A third option",
+  });
 });
