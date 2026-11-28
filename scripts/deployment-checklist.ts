@@ -106,7 +106,7 @@ const steps = [
   ],
   [
     "game-show",
-    "Verify the Game Show prerequisites in the deployment guide and HTTPS WebSocket upgrades through the target proxy. Confirm an expired PIN refuses new guests. After an app restart, reconnect two synthetic guests to the same room and verify the question deadline and submitted answers persist. End the game, confirm scores stay hidden, then release scores and verify each guest sees only their own score.",
+    "Verify the Game Show prerequisites in the deployment guide and HTTPS WebSocket upgrades through the target proxy. Confirm an expired PIN refuses new guests. On the presenter screen, verify the PIN, QR preview and download disappear and the manual guest join link remains. After an app restart, reconnect two synthetic guests to the same room and verify the question deadline and submitted answers persist. End the game, confirm scores stay hidden, then release scores and verify each guest sees only their own score.",
     components.gameShow,
   ],
   [

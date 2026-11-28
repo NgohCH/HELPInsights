@@ -283,6 +283,10 @@ test("Game Show requires explicit evidence of admission, reconnect and private r
     );
     assert.equal(run.receipt.activation, "not-performed");
     assert.match(run.stdout, /expired PIN/i);
+    assert.match(
+      run.stdout,
+      /PIN, QR preview and download disappear.*guest join link remains/i,
+    );
     assert.match(run.stdout, /WebSocket.*proxy/i);
     assert.match(run.stdout, /restart.*reconnect/i);
     assert.match(run.stdout, /release.*own score/i);
