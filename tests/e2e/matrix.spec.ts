@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
-import { surveyFixture } from "../fixtures/survey.ts";
+import { definition, surveyFixture } from "../fixtures/survey.ts";
 
 type SavedMatrix = {
   id: string;
@@ -215,4 +215,118 @@ test("saved Matrix supports independent keyboard and mobile rows and exports old
   );
   expect(book).not.toContain("Welcome desk");
   expect(book).not.toContain("Excellent");
+});
+
+test("mobile respondents can clear an optional Matrix without clearing another answer", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const { workspace, ownerToken, retentionPolicy, sql } = surveyFixture();
+  const headers = { Authorization: "Bearer " + ownerToken };
+  const title = "Synthetic optional Matrix clearing";
+  const created = await page.request.post("/api/v1/surveys", {
+    headers,
+    data: {
+      workspaceId: workspace,
+      retentionPolicyId: retentionPolicy,
+      title,
+      privacyMode: "anonymous",
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { id } = await created.json();
+  const survey = "/api/v1/surveys/" + id;
+  const [firstPage] = definition.pages;
+  const saved = await page.request.put(survey + "/draft", {
+    headers: { ...headers, "If-Match": created.headers().etag },
+    data: {
+      ...definition,
+      title,
+      pages: [
+        {
+          ...firstPage,
+          questions: [
+            ...firstPage.questions,
+            {
+              id: "access_matrix",
+              code: "access_matrix",
+              type: "matrix",
+              title: "Rate facility access",
+              required: false,
+              rows: [
+                { code: "entrance", label: "Entrance" },
+                { code: "room", label: "Workshop room" },
+              ],
+              options: [
+                { code: "good", label: "Good" },
+                { code: "fair", label: "Fair" },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  expect(saved.status()).toBe(200);
+  const published = await page.request.post(survey + "/publish", {
+    headers,
+    data: { eligibilityMode: "open" },
+  });
+  expect(published.status()).toBe(201);
+  const { id: versionId, publicToken } = await published.json();
+
+  const mobile = await browser.newContext({
+    baseURL,
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const respondent = await mobile.newPage();
+    await respondent.goto("/respond/" + publicToken);
+    const otherAnswer = respondent.getByRole("radio", {
+      name: "Useful",
+      exact: true,
+    });
+    await otherAnswer.tap();
+    await expect(otherAnswer).toBeChecked();
+    const matrix = respondent.getByRole("group", {
+      name: "Rate facility access",
+      exact: true,
+    });
+    const accidental = matrix
+      .getByRole("group", { name: "Entrance", exact: true })
+      .getByRole("radio", { name: "Good", exact: true });
+    await accidental.tap();
+    await expect(accidental).toBeChecked();
+    const clear = matrix.getByRole("button", {
+      name: "Clear Matrix answers",
+      exact: true,
+    });
+    await expect(clear).toBeVisible();
+    expect(await clear.evaluate((button) => button.tabIndex)).toBe(0);
+    await clear.focus();
+    await expect(clear).toBeFocused();
+    await respondent.keyboard.press("Enter");
+    const matrixAnswers = matrix.getByRole("radio");
+    await expect(matrixAnswers).toHaveCount(4);
+    for (const radio of await matrixAnswers.all())
+      await expect(radio).not.toBeChecked();
+    await expect(otherAnswer).toBeChecked();
+    await respondent.getByRole("button", { name: "Submit response" }).tap();
+    await expect(respondent.getByRole("status")).toHaveText(
+      "Response submitted",
+    );
+  } finally {
+    await mobile.close();
+  }
+
+  expect(
+    JSON.parse(
+      sql(
+        `SELECT answers FROM public.responses WHERE survey_version_id = '${versionId}'`,
+      ),
+    ),
+  ).toEqual([{ questionId: "rating", value: "useful" }]);
 });
