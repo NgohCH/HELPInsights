@@ -58,7 +58,7 @@ export function SavedPublication({
   const limit = responseLimit === "" ? undefined : Number(responseLimit);
   const validLimit =
     limit === undefined ||
-    (Number.isInteger(limit) && limit >= 1 && limit <= 10_000);
+    (/^\d+$/.test(responseLimit) && limit >= 1 && limit <= 10_000);
   const canPublish =
     hasQuestions &&
     !!audience.mode &&
@@ -183,10 +183,8 @@ export function SavedPublication({
               <label>
                 Response limit
                 <input
-                  type="number"
-                  min={1}
-                  max={10_000}
-                  step={1}
+                  type="text"
+                  inputMode="numeric"
                   aria-describedby={formId + "-response-limit"}
                   aria-invalid={!validLimit}
                   disabled={saving}

@@ -9,3 +9,7 @@ An optional integer from 1 to 10,000 limits an ordinary anonymous publication. A
 - Configure the cap in the mobile saved-publication form. A fresh anonymous guest submits successfully and another is refused. Leave the next cap blank and verify independent submissions. Select the older publication in Results and verify its exact PostgreSQL count and JASP CSV.
 - A complete public definition or receipt never includes the cap or its counter. Verify that the application role cannot read or modify the counter table directly and that its stored count matches the accepted rows.
 - Exhaustion raises a dedicated PostgreSQL error through the existing acceptance entry point so older code cannot report a receipt. Capped registration enforces an approved public creator's workspace even if the actor has memberships in both workspaces.
+
+## Upgrade and restore
+
+Seed a publication and receipt at migration 039. Applying 040 must preserve the receipt and leave the existing publication uncapped. Back up and restore a full capped publication, verify the stored count and retry receipt, and confirm further new responses are refused.

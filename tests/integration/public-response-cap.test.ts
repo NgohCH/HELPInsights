@@ -234,3 +234,129 @@ test("capped registration respects the app role's approved public creator worksp
     "f|t|f",
   );
 });
+
+test("migration 040 preserves a legacy receipt and restores a partially filled cap", () => {
+  const { stack } = surveyFixture();
+  const postgres = (...args: string[]) =>
+    stack.compose("exec", "-T", "postgres", ...args).trim();
+  const before = "cap_upgrade";
+  const after = "cap_restore";
+  const sql = (db: string, query: string) =>
+    postgres(
+      "psql",
+      "-XAtq",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "helpinsights",
+      "-d",
+      db,
+      "-c",
+      query,
+    );
+  const migrateThrough = (count: number) =>
+    stack.compose(
+      "run",
+      "--rm",
+      "--no-deps",
+      "--entrypoint",
+      "node",
+      "migrate",
+      "--input-type=module",
+      "-e",
+      `
+      import pg from 'pg';
+      import { loadMigrations, migrate } from './packages/database/migrate.ts';
+      const url = new URL(process.env.DATABASE_URL);
+      url.pathname = '/cap_upgrade';
+      const pool = new pg.Pool({connectionString:url.toString()});
+      try {
+        const migrations = (await loadMigrations()).slice(0, ${count});
+        if (Number(migrations.at(-1).name.slice(0,3)) !== ${count}) throw Error('Missing migration');
+        await migrate(pool, migrations);
+      } finally { await pool.end(); }
+    `,
+    );
+  const hash = (digit: string) => `decode(repeat('${digit}',64),'hex')`;
+  const legacyVersion = randomUUID();
+  const limitedVersion = randomUUID();
+  const survey = randomUUID();
+  const workspace = randomUUID();
+  const policy = randomUUID();
+  const accept = (version: string, distribution: string, key: string) =>
+    `SELECT outcome || '|' || receipt_id FROM public.accept_response(${hash(distribution)}, '${version}', ${hash(key)}, ${hash("d")}, '[]')`;
+  postgres("createdb", "-U", "helpinsights", before);
+  postgres("createdb", "-U", "helpinsights", after);
+  try {
+    migrateThrough(39);
+    sql(
+      before,
+      `WITH o AS (INSERT INTO public.organisations(name) VALUES ('Sample university') RETURNING id)
+      INSERT INTO public.workspaces(id,organisation_id,name) SELECT '${workspace}',id,'Sample department' FROM o;
+      INSERT INTO public.retention_policies(id,workspace_id,days_after_close) VALUES ('${policy}','${workspace}',90);
+      INSERT INTO public.surveys(id,workspace_id,title,privacy_mode,status,retention_policy_id)
+        VALUES ('${survey}','${workspace}','Sample poll','anonymous','published','${policy}');
+      INSERT INTO public.survey_versions(id,survey_id,version,definition,hash)
+        VALUES ('${legacyVersion}','${survey}',1,'{}',repeat('1',64));
+      INSERT INTO public.distributions(token_hash,survey_version_id) VALUES (${hash("a")},'${legacyVersion}');`,
+    );
+    const receipt = sql(before, accept(legacyVersion, "a", "1"));
+    assert.match(receipt, /^accepted\|[a-f0-9-]{36}$/);
+    migrateThrough(40);
+    assert.equal(
+      sql(before, accept(legacyVersion, "a", "1")),
+      receipt.replace("accepted", "retry"),
+    );
+    assert.equal(
+      sql(before, "SELECT count(*) FROM public.publication_response_caps"),
+      "0",
+    );
+    sql(
+      before,
+      `INSERT INTO public.survey_versions(id,survey_id,version,definition,hash)
+      VALUES ('${limitedVersion}','${survey}',2,'{}',repeat('2',64));
+      INSERT INTO public.distributions(token_hash,survey_version_id) VALUES (${hash("b")},'${limitedVersion}');
+      INSERT INTO public.publication_response_caps(survey_version_id,response_limit) VALUES ('${limitedVersion}',2);`,
+    );
+    const limited = sql(before, accept(limitedVersion, "b", "2"));
+    assert.match(limited, /^accepted\|[a-f0-9-]{36}$/);
+    postgres(
+      "pg_dump",
+      "-U",
+      "helpinsights",
+      "-Fc",
+      "-f",
+      "/tmp/cap-upgrade.dump",
+      before,
+    );
+    postgres(
+      "pg_restore",
+      "-U",
+      "helpinsights",
+      "--exit-on-error",
+      "-d",
+      after,
+      "/tmp/cap-upgrade.dump",
+    );
+    const count =
+      "SELECT accepted_count || '/' || response_limit FROM public.publication_response_caps";
+    assert.equal(sql(after, count), "1/2");
+    assert.equal(
+      sql(after, accept(limitedVersion, "b", "2")),
+      limited.replace("accepted", "retry"),
+    );
+    assert.match(sql(after, accept(limitedVersion, "b", "3")), /^accepted\|/);
+    sql(
+      after,
+      `DO $$ BEGIN
+      PERFORM * FROM (${accept(limitedVersion, "b", "4")}) AS submission;
+      RAISE EXCEPTION 'Expected limit on restored publication';
+      EXCEPTION WHEN SQLSTATE 'P0401' THEN NULL;
+    END $$;`,
+    );
+    assert.equal(sql(after, count), "2/2");
+  } finally {
+    postgres("dropdb", "-U", "helpinsights", after);
+    postgres("dropdb", "-U", "helpinsights", before);
+  }
+});

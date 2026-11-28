@@ -49,7 +49,14 @@ test("a saved public response limit preserves the original mobile receipt and ve
     const responseLimit = details.getByLabel("Response limit", { exact: true });
     await expect(responseLimit).toBeVisible();
     await expect(responseLimit).toHaveValue("");
-    if (limit !== undefined) await responseLimit.fill(String(limit));
+    if (limit !== undefined) {
+      await responseLimit.pressSequentially("1e");
+      await expect(responseLimit).toHaveAttribute("aria-invalid", "true");
+      await expect(
+        details.getByRole("button", { name: "Publish version" }),
+      ).toBeDisabled();
+      await responseLimit.fill(String(limit));
+    }
     const publishing = page.waitForResponse(
       (response) =>
         response.url().endsWith(endpoint + "/publish") &&
