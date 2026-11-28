@@ -234,6 +234,8 @@ Work is complete only when code, tests, threat/permission review, migration/roll
 
 The disposable test stack exercises export worker recovery. The full-scope requirements include accessible drag-and-drop multipage surveys, additional question formats, broader branching, in-app OIDC survey launches, email, SMS, QR, embeds, reminders, kiosk and offline collection, privacy-governed sentiment analysis and automated recovery notices. [Interaction, Channels and Intelligence](docs/INTERACTION_CHANNELS_INTELLIGENCE.md) · [Test gates](HANDOFF.md)
 
+The disposable stack enables `HELPINSIGHTS_RECOVERY_NOTICES=1`. Appointed operators can use **Recovery notices** in Operations to acknowledge a recovered export worker episode. Each operator sees their own acknowledgement. The inbox is disabled by default. [Recovery notice access and scope](docs/SECURITY_OPERATIONS.md#export-worker-recovery)
+
 ## Guided creation and self-service requirements
 
 Users begin with **Create → Survey / Quick Poll / Pop Quiz / Feedback / Evaluation / Research**. A guided wizard recommends a curated template, helps configure audience/privacy, supports multipage drag-and-drop questions, previews a draft, checks publication readiness and publishes an immutable version. Users can switch to Expert Mode without losing advanced settings. A searchable contextual user guide explains each step. Specialised features can be discovered in a categorised Feature Catalogue and requested for approval; API enforcement is mandatory.

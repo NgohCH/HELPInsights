@@ -1055,6 +1055,10 @@ paths:
       tags:
       - Notices
       operationId: listMyNotices
+      description: Returns the signed-in operations operator's view of export worker recovery notices when the inbox is enabled.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Notices visible to caller
@@ -1064,6 +1068,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Notice'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /me/notices/{noticeId}/acknowledge:
     parameters:
     - name: noticeId
@@ -1076,6 +1086,10 @@ paths:
       tags:
       - Notices
       operationId: acknowledgeNotice
+      description: A bodyless request that creates or returns the current operator's first acknowledgement. University browser sessions require the configured origin.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Acknowledged notice
@@ -1083,8 +1097,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Notice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/tools/template-copy:
     get:
       operationId: readTemplateCopySettings
@@ -1546,6 +1566,10 @@ paths:
       tags:
       - Administration
       operationId: listAdminNotices
+      description: Alias for the same private recovery inbox for operations operators.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Authorised operational notices
@@ -1555,8 +1579,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Notice'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/retention:
     get:
       tags:
@@ -2859,6 +2887,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+          description: The current operator's first acknowledgement time for this notice.
     AdminHealth:
       type: object
       additionalProperties: false

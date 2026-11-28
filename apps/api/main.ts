@@ -14,6 +14,7 @@ import { featureRoutes } from "./features.ts";
 import { reportRoutes } from "./reports.ts";
 import { templateRoutes } from "./templates.ts";
 import { operationsRoutes } from "./operations.ts";
+import { recoveryNoticeRoutes } from "./recovery-notices.ts";
 import { toolSettingsRoutes } from "./tool-settings.ts";
 import { publicCreatorApprovalRoutes } from "./public-creator-approvals.ts";
 import { integrationSettingsRoutes } from "./integration-settings.ts";
@@ -189,6 +190,10 @@ const retention = retentionRoutes(pool);
 const operations = operationsRoutes(pool, (client) =>
   hasCurrentSchema(client, migrations),
 );
+const recoveryNotices =
+  process.env.HELPINSIGHTS_RECOVERY_NOTICES === "1"
+    ? recoveryNoticeRoutes(pool)
+    : null;
 const gameShowEnabled = process.env.LIVE_GAME_SHOW_ENABLED === "true";
 const liveQuiz =
   process.env.LIVE_QUIZ_ENABLED === "true"
@@ -244,6 +249,7 @@ const server = createApplication(
     (await respondents(...args)) ||
     (await reports(...args)) ||
     (await operations(...args)) ||
+    (recoveryNotices ? await recoveryNotices(...args) : false) ||
     (await toolSettings(...args)) ||
     (publicCreatorApprovals ? await publicCreatorApprovals(...args) : false) ||
     (integrationSettings ? await integrationSettings(...args) : false) ||
@@ -257,6 +263,7 @@ const server = createApplication(
     process.env.NODE_ENV === "test",
   caseHandoffs !== null,
   Boolean(publicCreatorSignIn),
+  Boolean(recoveryNotices),
 );
 const closeLiveSockets = liveQuiz?.attachSockets(server);
 server.listen(3000, "0.0.0.0", () =>
