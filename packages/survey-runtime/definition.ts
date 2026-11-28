@@ -17,6 +17,7 @@ export type Question = {
 } & (
   | { type: "single_choice"; options: Option[] }
   | { type: "multiple_choice"; options: Option[] }
+  | { type: "ranking"; options: Option[] }
   | { type: "short_text" | "long_text" | "number" | "nps" | "rating" }
 );
 export type SurveyDefinition = {
@@ -129,6 +130,18 @@ export function choiceColumn(questionCode: string, optionCode: string) {
   return questionCode + "__" + optionCode;
 }
 
+export function questionExportColumns(question: Question): string[] {
+  if (question.type === "multiple_choice")
+    return question.options.map((option) =>
+      choiceColumn(question.code, option.code),
+    );
+  if (question.type === "ranking")
+    return question.options.map(
+      (_, index) => question.code + "__rank_" + (index + 1),
+    );
+  return [question.code];
+}
+
 export function parseDefinition(value: unknown): SurveyDefinition {
   const input = object(value, [
     "schemaVersion",
@@ -166,8 +179,16 @@ export function parseDefinition(value: unknown): SurveyDefinition {
             ? {}
             : { titleAnswerSourceId: code(q.titleAnswerSourceId, true) }),
         };
-        if (q.type === "single_choice" || q.type === "multiple_choice") {
-          const options = collection(q.options, 2, 20).map((option) => {
+        if (
+          q.type === "single_choice" ||
+          q.type === "multiple_choice" ||
+          q.type === "ranking"
+        ) {
+          const options = collection(
+            q.options,
+            2,
+            q.type === "ranking" ? 10 : 20,
+          ).map((option) => {
             const o = object(option, ["code", "label"]);
             return {
               code: code(o.code, q.type === "single_choice"),
@@ -214,13 +235,7 @@ export function parseDefinition(value: unknown): SurveyDefinition {
     questions.map((question) => question.code),
     "Question codes",
   );
-  const columns = questions.flatMap((question) =>
-    question.type === "multiple_choice"
-      ? question.options.map((option) =>
-          choiceColumn(question.code, option.code),
-        )
-      : [question.code],
-  );
+  const columns = questions.flatMap(questionExportColumns);
   unique(columns, "Export columns");
   if (columns.length > 1000)
     throw new InvalidInput("A survey can have at most 1000 export columns");

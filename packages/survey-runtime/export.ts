@@ -3,6 +3,7 @@ import { strToU8, zipSync } from "fflate";
 import type { Answer } from "./answers.ts";
 import {
   choiceColumn,
+  questionExportColumns,
   ratingOptions,
   type SurveyDefinition,
 } from "./definition.ts";
@@ -76,6 +77,24 @@ export function createExport(source: ExportSource, now: Date) {
           ]);
         }
       }
+    } else if (question.type === "ranking") {
+      for (const [index, column] of questionExportColumns(question).entries()) {
+        for (const option of question.options) {
+          codebook.push([
+            column,
+            question.id,
+            question.title,
+            "nominal",
+            option.code,
+            option.label,
+            "blank",
+            source.version_id,
+            source.version,
+            index + 1,
+            "rank position",
+          ]);
+        }
+      }
     } else if (question.type === "single_choice") {
       for (const option of question.options) {
         codebook.push([
@@ -120,13 +139,7 @@ export function createExport(source: ExportSource, now: Date) {
     }
   }
 
-  const columns = questions.flatMap((question) =>
-    question.type === "multiple_choice"
-      ? question.options.map((option) =>
-          choiceColumn(question.code, option.code),
-        )
-      : [question.code],
-  );
+  const columns = questions.flatMap(questionExportColumns);
   const records = source.answers.map((answers) => {
     const byQuestion = new Map(
       answers.map((answer) => [answer.questionId, answer.value]),
@@ -136,6 +149,10 @@ export function createExport(source: ExportSource, now: Date) {
       if (question.type === "multiple_choice")
         return question.options.map((option) =>
           Array.isArray(value) ? Number(value.includes(option.code)) : "",
+        );
+      if (question.type === "ranking")
+        return question.options.map((_, index) =>
+          Array.isArray(value) ? (value[index] ?? "") : "",
         );
       return typeof value === "string" || typeof value === "number"
         ? [value]
