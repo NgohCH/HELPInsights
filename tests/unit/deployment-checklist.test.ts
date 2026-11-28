@@ -3,11 +3,11 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-function runChecklist(lines: string[]) {
+function runChecklist(lines: string[], flags: string[] = []) {
   const script = fileURLToPath(
     new URL("../../scripts/deployment-checklist.ts", import.meta.url),
   );
-  const result = spawnSync(process.execPath, [script], {
+  const result = spawnSync(process.execPath, [script, ...flags], {
     encoding: "utf8",
     input: lines.join("\n") + "\n",
     timeout: 5_000,
@@ -107,4 +107,65 @@ test("a combined audience requires both public and University acceptance checks"
   assert.match(stdout, /without University sign-in/i);
   assert.match(stdout, /ineligible account/i);
   assert.match(stdout, /approved eligibility rule/i);
+});
+
+test("enabling public creators and Classroom adds two required readiness checks", () => {
+  const { receipt, status, stdout } = runChecklist(
+    ["both", "no", ...Array<string>(8).fill("pass")],
+    ["--public-creators", "--classroom"],
+  );
+  assert.equal(status, 0);
+  assert.deepEqual(receipt.components, {
+    publicCreators: true,
+    classroom: true,
+  });
+  assert.equal(
+    receipt.checks.find(({ id }: { id: string }) => id === "public-creators")
+      .status,
+    "passed",
+  );
+  assert.equal(
+    receipt.checks.find(({ id }: { id: string }) => id === "classroom").status,
+    "passed",
+  );
+  assert.match(stdout, /provider issuer.*redirect/i);
+  assert.match(stdout, /revok.*existing public creator session/i);
+  assert.match(stdout, /WebSocket/i);
+  assert.match(stdout, /private.*score/i);
+});
+
+test("a failed or unanswered enabled readiness check cannot be skipped", () => {
+  const { receipt, status } = runChecklist(
+    ["both", "no", "pass", "pass", "pass", "fail", "pass"],
+    ["--public-creators", "--classroom"],
+  );
+  assert.equal(status, 1);
+  assert.equal(receipt.status, "BLOCKED");
+  assert.equal(
+    receipt.checks.find(({ id }: { id: string }) => id === "public-creators")
+      .status,
+    "failed",
+  );
+  assert.equal(
+    receipt.checks.find(({ id }: { id: string }) => id === "classroom").status,
+    "pending",
+  );
+});
+
+test("a checklist without optional feature flags leaves their checks skipped", () => {
+  const { receipt, status } = runChecklist([
+    "public",
+    "no",
+    ...Array<string>(6).fill("pass"),
+  ]);
+  assert.equal(status, 0);
+  assert.deepEqual(receipt.components, {
+    publicCreators: false,
+    classroom: false,
+  });
+  for (const id of ["public-creators", "classroom"])
+    assert.equal(
+      receipt.checks.find((check: { id: string }) => check.id === id).status,
+      "skipped",
+    );
 });

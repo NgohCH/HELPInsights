@@ -1,5 +1,23 @@
 import { createInterface } from "node:readline";
 
+const flags = process.argv.slice(2);
+const usage =
+  "corepack pnpm deploy:checklist [--public-creators] [--classroom]";
+if (flags.includes("--help")) {
+  console.log(usage);
+  process.exit(0);
+}
+if (
+  flags.some((flag) => flag !== "--public-creators" && flag !== "--classroom")
+) {
+  console.error("Unknown checklist option. Use " + usage);
+  process.exit(2);
+}
+const components = {
+  publicCreators: flags.includes("--public-creators"),
+  classroom: flags.includes("--classroom"),
+};
+
 const terminal = createInterface({ input: process.stdin, crlfDelay: Infinity });
 const answers = terminal[Symbol.asyncIterator]();
 
@@ -60,10 +78,21 @@ const steps = [
     "identity",
     "Verify the approved Entra tenant and application, redirect URLs, MFA enforcement and the first administrator. Confirm an authorised creator can publish and a signed-in user without authoring authority is denied.",
   ],
+  [
+    "public-creators",
+    "Verify the approved public provider issuer, exact HTTPS redirect, protected credentials and an approved owner or editor in one workspace. Verify an unapproved identity stays out, revoke an existing public creator session, and confirm restricted tools are denied.",
+    components.publicCreators,
+  ],
   ["audience", audienceChecks],
+  [
+    "classroom",
+    "Verify HTTPS and WebSocket upgrade through the target proxy. Use a synthetic University presenter and two synthetic participants to prove the room survives reconnect, feedback stays private until the presenter reveals it and each participant sees only their own private score.",
+    components.classroom,
+  ],
   [
     "integrations",
     "For each enabled client, verify its owner, permissions, workspace scope, a permitted API call and an out-of-scope denial.",
+    integrations !== "no",
   ],
   [
     "recovery",
@@ -78,15 +107,15 @@ const steps = [
 const checks: {
   id: (typeof steps)[number][0];
   status: "pending" | "passed" | "failed" | "skipped";
-}[] = steps.map(([id]) => ({ id, status: "pending" }));
+}[] = steps.map(([id, , enabled]) => ({
+  id,
+  status: enabled === false ? "skipped" : "pending",
+}));
 
 try {
   if (integrations !== undefined) {
-    for (const [index, [id, prompt]] of steps.entries()) {
-      if (id === "integrations" && integrations === "no") {
-        checks[index].status = "skipped";
-        continue;
-      }
+    for (const [index, [, prompt]] of steps.entries()) {
+      if (checks[index].status === "skipped") continue;
       const answer = await ask(prompt + " (pass, fail)", ["pass", "fail"]);
       if (answer === undefined) break;
       checks[index].status = answer === "pass" ? "passed" : "failed";
@@ -108,6 +137,7 @@ console.log(
       status,
       audience: audience ?? null,
       integrations: integrations ?? null,
+      components,
       evidence: "operator-attestation",
       activation: "not-performed",
       checks,
