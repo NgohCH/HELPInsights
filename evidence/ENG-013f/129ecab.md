@@ -1,6 +1,6 @@
 # Ranking question focused verification
 
-Exact implementation commit `e19870e5e090108d1ecb8bfe6ec00cd4ecca8424`, tree `ba7f98c3428d4f03b4e9869267bccbdd88ecd037`. Exact application and browser repair source `129ecab` is recorded in the branch history. Ranking uses ordinary saved survey definitions and PostgreSQL response JSON. It requires no migration or provider.
+Exact implementation commit `e19870e5e090108d1ecb8bfe6ec00cd4ecca8424`, tree `ba7f98c3428d4f03b4e9869267bccbdd88ecd037`. Exact application and browser repair source `129ecabcb8161d3489758652ec8686bf16279c16` is recorded in the branch history. Ranking uses ordinary saved survey definitions and PostgreSQL response JSON. It requires no migration or provider.
 
 ## Test-first and passing results
 
@@ -12,3 +12,7 @@ Exact implementation commit `e19870e5e090108d1ecb8bfe6ec00cd4ecca8424`, tree `ba
 ## Review and limits
 
 Independent review found no blocker in the scoped validation, ordering or export contract. The older-version browser test now exercises changed option count and labels. Pending narrower checks include a conditional ranking hidden after entry, a ten-option narrow mobile layout with long labels, and a desktop JASP import. Hosted verification and the later combined gate are tracked separately.
+
+## Hosted verification
+
+The first hosted run repeated the combined Classroom and Live Poll join-budget fixture issue. The branch incorporated the independently verified join-window and completed sign-out fixture changes. Exact 06c4c4464e202c99eeb7845c4ad74905d69bbfbe then passed 55 unit, 97 PostgreSQL and HTTP, two security and 69 Chromium checks with confirmed cleanup helpinsights-test-ce4643d04174. [Hosted result](https://github.com/NgohCH/HELPInsights/actions/runs/46161276476)
