@@ -204,6 +204,8 @@ const liveQuiz =
         gameShowEnabled,
         universityProvider?.appOrigin(),
         process.env.LIVE_CLASSROOM_ENABLED === "true",
+        universityEligibility &&
+          process.env.LIVE_FORMAL_ASSESSMENT_ENABLED === "true",
       )
     : undefined;
 const [javascript, stylesheet, creatorHelp] = await Promise.all([

@@ -219,6 +219,10 @@ The disposable test stack enables `LIVE_CLASSROOM_ENABLED`. A University owner o
 
 An anonymous room requires an open distribution. The Registry and research consent integration must establish that a source version permits anonymous reuse before activation. See the [Game Show verification criteria](docs/GAME_SHOW_SCORING_TEST_CRITERIA.md).
 
+### Local Formal Assessment admission
+
+The disposable test stack enables `LIVE_FORMAL_ASSESSMENT_ENABLED` alongside University sign-in, University eligibility, and Live Quiz Arena. This API slice lets a University workspace owner or editor open a lobby from the current University-only publication with at least two unconditional single-choice questions. The room pins that publication's approved department policy version. A learner needs a current University browser session, an active grant for that exact policy, and the valid lobby PIN. The learner can recover the same attempt after the PIN expires by using the signed-in attempt endpoint. Classroom delivery, assessment answers and result release follow their own gates.
+
 ## Product governance
 
 - Publication is versioned and immutable once collecting responses.

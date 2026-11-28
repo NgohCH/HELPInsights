@@ -281,8 +281,11 @@ test("closed counts with a single nonvoter remain private", async () => {
 });
 
 test("published conditional survey questions cannot enter Live Poll", async () => {
-  const { api, owner, quizVersionId, sql } =
-    await liveQuizFixture(pollDefinition);
+  // The synchronous SQL patch can outlast the app's HTTP keep-alive window.
+  const { api, owner, quizVersionId, sql } = await liveQuizFixture(
+    pollDefinition,
+    { Connection: "close" },
+  );
   // Seed the published shape expected from the conditional survey publisher.
   sql(`
     UPDATE public.survey_versions

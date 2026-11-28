@@ -1631,6 +1631,9 @@ paths:
         Game Show accepts one question and keeps the private rule on the server.
         Classroom Learning requires a University browser session, a separately enabled mode,
         and at least two questions. It is untimed and private scoring is off by default.
+        Formal Assessment admission requires a University browser session and separate enablement.
+        The current University-only publication must have at least two questions and an approved
+        policy in the survey workspace. Its join and attempt endpoints require University sign-in.
       requestBody:
         required: true
         content:
@@ -1644,7 +1647,7 @@ paths:
                   type: string
                   format: uuid
                   description: When provided by a saved survey launch, quizVersionId must be the survey's current publication.
-                mode: { enum: [live_poll, game_show, classroom_learning] }
+                mode: { enum: [live_poll, game_show, classroom_learning, formal_assessment] }
                 scoring:
                   type: object
                   description: Required for opted-in Game Show and private to the scoring implementation.
@@ -1656,6 +1659,11 @@ paths:
                 classroom:
                   $ref: '#/components/schemas/LiveClassroomRules'
               allOf:
+              - if:
+                  properties:
+                    mode: { const: formal_assessment }
+                then:
+                  required: [surveyId]
               - if:
                   properties:
                     mode: { not: { const: classroom_learning } }
@@ -1678,7 +1686,9 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/LiveLobbySnapshot'
+                - oneOf:
+                  - $ref: '#/components/schemas/LiveLobbySnapshot'
+                  - $ref: '#/components/schemas/FormalAssessmentLobby'
                 - type: object
                   required: [quizVersionId, pin, pinExpiresAt]
                   properties:
@@ -1697,11 +1707,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /live-assessments/join:
+    post:
+      tags: [Live Quiz Arena]
+      operationId: joinFormalAssessment
+      summary: Admit a University learner to a Formal Assessment lobby
+      description: >
+        Requires the configured same origin and a current University browser session.
+        The learner must have an active grant for the exact policy pinned to the
+        room. Repeated admission while the PIN is valid returns the same attempt.
+      security:
+      - universitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                pin: { type: string, pattern: '^[0-9]{8}$' }
+              additionalProperties: false
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentAttempt'
+        '400': *id001
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '413': *id001
+        '429': *id001
+  /live-assessments/{roomId}/attempt:
+    get:
+      tags: [Live Quiz Arena]
+      operationId: readFormalAssessmentAttempt
+      summary: Recover the caller's existing Formal Assessment attempt
+      description: >
+        Requires a current University browser session and an active grant for the
+        room's pinned policy. An admitted learner can recover the same attempt
+        after the PIN expires or the lobby closes.
+      security:
+      - universitySession: []
+      parameters:
+      - name: roomId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentAttempt'
+        '401': *id001
+        '403': *id001
+        '404': *id001
   /live-sessions/join:
     post:
       tags: [Live Quiz Arena]
       operationId: joinLiveQuizSession
       summary: Exchange an expiring PIN for an eight-hour anonymous capability
+      description: Formal Assessment learners use the University-authenticated assessment join endpoint.
       security: []
       requestBody:
         required: true
@@ -1949,6 +2012,12 @@ components:
         type: string
         minLength: 16
   responses:
+    FormalAssessmentAttempt:
+      description: The caller's opaque attempt identifier and its room
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FormalAssessmentAttempt'
     Unauthorised:
       description: Authentication required
       content:
@@ -2136,6 +2205,21 @@ components:
       description: >
         Optional room setup. Question codes are unique and must belong to the published version.
         The complete room creation JSON request has a shared limit of 65,536 UTF-8 bytes.
+    FormalAssessmentLobby:
+      type: object
+      required: [id, mode, state, revision]
+      properties:
+        id: { type: string, format: uuid }
+        mode: { const: formal_assessment }
+        state: { const: lobby }
+        revision: { type: integer, minimum: 1 }
+    FormalAssessmentAttempt:
+      type: object
+      required: [roomId, attemptId]
+      properties:
+        roomId: { type: string, format: uuid }
+        attemptId: { type: string, format: uuid }
+      additionalProperties: false
     LiveLobbySnapshot:
       type: object
       required: [id, mode, state, revision]

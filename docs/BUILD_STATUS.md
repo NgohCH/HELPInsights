@@ -55,7 +55,8 @@
 | ENG-013c Multiple Choice | VERIFIED_INTEGRATION | Authoring, preview, collection, privacy and JASP export passed focused and combined verification. [Evidence](../evidence/ENG-013c/471b2ded6b17c1a25c346cce792ec1eca3a9bb9c.md). |
 | ENG-018c optional deployment checklist checks | VERIFIED_INTEGRATION | Deployment process tests and the exact local command verified the optional Classroom and public-creator attestations. Target environment and production approval remain separate. [Evidence](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md). |
 | Combined Classroom and public administration | VERIFIED_INTEGRATION | Exact 572f0a6f2f05 passed 40 unit, 76 real PostgreSQL integration, two security and 62 Chromium tests locally and on GitHub. [Evidence](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md). |
-| Remaining platform features | IN_PROGRESS | Recovery notices, Formal Assessment, remaining advanced authoring, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
+| WP-055 Formal Assessment admission | VERIFIED_LOCAL | Exact source 1ab3cd64a422 passed 14 focused PostgreSQL and HTTP tests, including the seeded migration and three expiry races, and three legacy Chromium journeys. Formal answering and results release remain open. [Evidence](../evidence/WP-055-formal-admission/1ab3cd64a422712b3f8e3577681dadd193aaec4c.md). |
+| Remaining platform features | IN_PROGRESS | Formal Assessment answering and release, synthetic Ticketing review, remaining advanced authoring, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
 See [the evidence ledger](EVIDENCE_LEDGER.md).
