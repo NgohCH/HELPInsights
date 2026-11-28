@@ -322,3 +322,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 - Independent review verified unchanged migrations, API and admission rules, plus both creator QR surfaces and the authored Game Show timing. Verification notes cover physical scanners, other QR modes and expiry display. [Exact evidence](../evidence/ENG-INTEGRATION/2f3e47ad6c1dd88c4d07d10e489596f82fe5111b.md)
 
 WP-053 expired lobby QR. Source 4d7efc2 passed three local browser journeys and the full hosted runtime. The expired join returned 403 with zero participant rows. [Evidence and independent review](../evidence/WP-053-live-lobby-expiry/4d7efc29efc0821347f8c1fc9e0dcefe99b23cb4.md)
+
+## WP-054 private Game Show score release
+
+- Exact source `e7184309f1a0387b7a280807b63a504a9005b60d` passed four local PostgreSQL and HTTP cases and one Chromium and WebSocket journey. GitHub passed 62 unit, 108 PostgreSQL and HTTP, two security and 73 Chromium cases.
+- Review identified stale presenter authority and an expiry fixture that exceeded the existing database timeout. The reworked authorization and fresh fixture prove expired and revoked requests leave scores sealed. Both disposable stacks were removed. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md)

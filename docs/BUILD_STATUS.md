@@ -75,6 +75,7 @@
 | Combined saved authoring, public QR and timed Game Show | VERIFIED_INTEGRATION | Exact 03616e48b65d passed 77 unit, 113 PostgreSQL and HTTP, two security, and 80 Chromium cases locally and on GitHub. [Exact evidence](../evidence/ENG-INTEGRATION/03616e48b65d5e441035dd59ec4705bee03fb05e.md) |
 | WP-053 synthetic live lobby QR | VERIFIED_LOCAL | Exact c2a5317b6c4d passed four focused PostgreSQL and Chromium journeys with real WebSockets and the full hosted runtime. Physical and deployed-origin scanning remain open. [Exact evidence](../evidence/WP-053-live-join-qr/c2a5317b6c4de6d35904f79b34fd04fb2627117b.md) |
 | Combined synthetic survey and live lobby QR | VERIFIED_INTEGRATION | Exact 2f3e47ad6c1d passed 77 unit, 113 PostgreSQL and HTTP, two security, and 81 Chromium tests locally and on GitHub. [Exact evidence](../evidence/ENG-INTEGRATION/2f3e47ad6c1dd88c4d07d10e489596f82fe5111b.md) |
+| WP-054 synthetic Game Show private scores | VERIFIED_LOCAL | Exact e7184309f1a0 passed four focused PostgreSQL and HTTP cases, Chromium and WebSockets, and full GitHub runtime. Presenter reload before release remains open. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md) |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
