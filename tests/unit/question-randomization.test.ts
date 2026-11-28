@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseDefinition } from "../../packages/survey-runtime/definition.ts";
+import { questionsForDisplay } from "../../packages/survey-runtime/survey-structure.ts";
 import { randomizationDraft } from "../fixtures/question-randomization.ts";
 
 test("draft definitions preserve optional page randomization without changing authored question order", () => {
@@ -28,4 +29,32 @@ test("draft definitions preserve optional page randomization without changing au
       /Question randomization must be a boolean/,
     );
   }
+});
+
+test("shuffling moves only independent items without mutating the published definition", () => {
+  const survey = parseDefinition(randomizationDraft);
+  const authored = survey.pages[0];
+  const randomized = { ...authored, randomizeQuestions: true };
+  const original = authored.questions.map(({ id }) => id);
+  const ids = (page: typeof authored, next: () => number) =>
+    questionsForDisplay(page, next).map(({ id }) => id);
+
+  assert.deepEqual(
+    ids(randomized, () => 0),
+    ["suggestion", "rating", "details", "sentence"],
+  );
+  assert.deepEqual(
+    ids(randomized, () => 0.99),
+    original,
+  );
+  assert.deepEqual(
+    authored.questions.map(({ id }) => id),
+    original,
+  );
+  assert.equal(
+    questionsForDisplay(authored, () =>
+      assert.fail("Disabled pages never shuffle"),
+    ),
+    authored.questions,
+  );
 });

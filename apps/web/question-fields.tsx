@@ -3,13 +3,15 @@ import {
   textAnswerLength,
   type Answer,
 } from "../../packages/survey-runtime/answers.ts";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   isQuestionVisible,
   ratingOptions,
   renderQuestionTitle,
   type SurveyDefinition,
 } from "../../packages/survey-runtime/definition.ts";
+
+import { questionsForDisplay } from "../../packages/survey-runtime/survey-structure.ts";
 
 const matrixRowName = (questionId: string, rowCode: string) =>
   questionId + "/" + rowCode;
@@ -77,8 +79,16 @@ export function QuestionFields({
       questions.map((question) => [question.id, question] as const),
     ),
   );
-  return definition.pages.map((page) => {
-    const visibleQuestions = page.questions.filter((question) =>
+  const displayOrder = useMemo(
+    () =>
+      definition.pages.map((page) => ({
+        page,
+        questions: questionsForDisplay(page),
+      })),
+    [definition.pages],
+  );
+  return displayOrder.map(({ page, questions }) => {
+    const visibleQuestions = questions.filter((question) =>
       isQuestionVisible(question, choices),
     );
     if (page.questions.length && !visibleQuestions.length) return null;

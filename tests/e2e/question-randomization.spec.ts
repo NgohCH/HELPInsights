@@ -63,6 +63,10 @@ test("saved page randomization preserves same-page logic, stable answers and aut
 
   await details.getByRole("button", { name: "Preview saved draft" }).click();
   const preview = page.getByRole("region", { name: "Draft preview" });
+  await expect(preview.getByRole("heading", { level: 3 })).toHaveText([
+    collectionPage,
+    "About the workshop",
+  ]);
   const previewPage = preview.getByRole("region", {
     name: collectionPage,
     exact: true,
