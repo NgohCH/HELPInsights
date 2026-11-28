@@ -33,10 +33,14 @@ function captureFormalTraffic(page: Page) {
     );
   });
   page.on("response", (response) => {
+    const path = new URL(response.url()).pathname;
+    const formalResponse =
+      path.startsWith("/api/v1/live-assessments/") ||
+      path.endsWith("/formal-assessment-launch") ||
+      (path === "/api/v1/live-sessions" &&
+        response.request().method() === "POST");
     if (
-      !new URL(response.url()).pathname.startsWith(
-        "/api/v1/live-assessments/",
-      ) ||
+      !formalResponse ||
       !response.headers()["content-type"]?.includes("application/json")
     )
       return;
@@ -184,13 +188,40 @@ test("a University presenter releases distinct private Formal scores and a signe
     expect(hostWire.messages).toContainEqual({ audience: "host" });
     await page.getByRole("button", { name: "Start assessment" }).click();
     await page.getByRole("button", { name: "Open first question" }).click();
-    const submit = async (learner: Page, choice: string) => {
-      await learner.getByRole("radio", { name: choice, exact: true }).check();
-      await learner.getByRole("button", { name: "Submit answer" }).click();
+    const resume = page.getByRole("button", {
+      name: "Resume Formal Assessment",
+      exact: true,
+    });
+    async function reloadPresenter() {
+      await Promise.all(hostWire.responses);
+      await page.reload();
+      await expect(resume).toBeVisible();
+    }
+    await expect(
+      page.getByRole("button", { name: "Close question", exact: true }),
+    ).toBeEnabled();
+    await reloadPresenter();
+    await resume.press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Close question", exact: true }),
+    ).toBeEnabled();
+    const submit = async (learner: Page, choice: string, keyboard = false) => {
+      const option = learner.getByRole("radio", { name: choice, exact: true });
+      const send = learner.getByRole("button", { name: "Submit answer" });
+      if (keyboard) {
+        await option.focus();
+        await expect(option).toBeFocused();
+        await option.press("Space");
+        await expect(option).toBeChecked();
+        await send.press("Enter");
+      } else {
+        await option.check();
+        await send.click();
+      }
       await expect(learner.getByText("Answer received")).toBeVisible();
       await expect(learner.getByText(/Your score/)).toHaveCount(0);
     };
-    await submit(first, "Useful");
+    await submit(first, "Useful", true);
     await submit(second, "Not useful");
     await expect(repeat.getByText("Answer received")).toBeVisible();
     await page.getByRole("button", { name: "Close question" }).click();
@@ -206,12 +237,7 @@ test("a University presenter releases distinct private Formal scores and a signe
     await expect(
       page.getByRole("button", { name: "Release results", exact: true }),
     ).toBeEnabled();
-    await page.reload();
-    const resume = page.getByRole("button", {
-      name: "Resume Formal Assessment",
-      exact: true,
-    });
-    await expect(resume).toBeVisible();
+    await reloadPresenter();
     const hostStorage = await page.evaluate(() => ({
       session: Object.entries(sessionStorage),
       local: Object.entries(localStorage),
@@ -275,6 +301,19 @@ test("a University presenter releases distinct private Formal scores and a signe
     );
     expect(releasedHostStorage.local).toEqual([]);
 
+    await Promise.all(firstWire.responses);
+    stack.compose("restart", "app");
+    stack.compose("up", "-d", "--wait", "--wait-timeout", "35", "app");
+    const reopening = first.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/live-assessments/" + id + "/attempt"),
+    );
+    await first.goto(stack.baseUrl() + roomPath);
+    const sameAttempt = await reopening;
+    expect(sameAttempt.status()).toBe(200);
+    expect(await sameAttempt.json()).toEqual(attempt);
+    await expect(
+      first.getByText("Your score: 2 of 2", { exact: true }),
+    ).toBeVisible();
     for (const [wire, points, peer] of [
       [firstWire, 2, secondAttempt.attemptId],
       [repeatWire, 2, secondAttempt.attemptId],
@@ -302,18 +341,6 @@ test("a University presenter releases distinct private Formal scores and a signe
       }
     }
 
-    stack.compose("restart", "app");
-    stack.compose("up", "-d", "--wait", "--wait-timeout", "35", "app");
-    const reopening = first.waitForResponse((response) =>
-      response.url().endsWith("/api/v1/live-assessments/" + id + "/attempt"),
-    );
-    await first.goto(stack.baseUrl() + roomPath);
-    const sameAttempt = await reopening;
-    expect(sameAttempt.status()).toBe(200);
-    expect(await sameAttempt.json()).toEqual(attempt);
-    await expect(
-      first.getByText("Your score: 2 of 2", { exact: true }),
-    ).toBeVisible();
     expect(
       await first.evaluate(() =>
         JSON.stringify({
