@@ -58,6 +58,12 @@ A receipt marked `modified` shows an advisory revision SHA. Run from a clean che
 
 Separate deployment work covers signed release setup, approved database provisioning, TLS, time-limited first administrator setup, MFA or SSO, and reviewed upgrade and rollback procedures.
 
+### Synthetic first-administrator rehearsal
+
+The isolated acceptance fixture pre-binds one synthetic University issuer and subject and seeds a proof that expires within five minutes. When additive migration 037 is installed, `corepack pnpm first-admin:setup --issuer http://oidc-simulator:3002 --subject <fixture-subject>` redeems that proof for the existing account. Use `NODE_ENV=test`, `HELPINSIGHTS_DEV_FIRST_ADMIN_SETUP=synthetic` and the disposable first-admin database. Supply the generated proof through piped stdin. The command prints a status-only receipt and grants system administrator access without workspace or operations membership.
+
+The normal installer and deployment checklist do not launch this rehearsal. Real operator proof issuance, protected production setup and University tenant approval follow the release process. [Synthetic acceptance criteria](../evidence/ENG-018-first-admin/test-criteria.md)
+
 ## Supported initial deployment
 
 - Linux x86_64/arm64 host capable of running a supported Docker Engine and Compose plugin; backed by persistent volumes; non-root application containers.
