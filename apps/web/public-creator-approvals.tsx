@@ -1,4 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { api } from "./api.ts";
 
 const endpoint = "/admin/public-creator-approvals";
@@ -20,6 +26,10 @@ export function PublicCreatorApprovals() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [focusedRevocation, setFocusedRevocation] = useState<string | null>(
+    null,
+  );
+  const revokedStatus = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -34,7 +44,16 @@ export function PublicCreatorApprovals() {
     return () => controller.abort();
   }, []);
 
-  async function change(body: ApprovalChange, message: string) {
+  useLayoutEffect(() => {
+    if (focusedRevocation) revokedStatus.current?.focus();
+  }, [focusedRevocation]);
+
+  async function change(
+    body: ApprovalChange,
+    message: string,
+    trigger?: HTMLButtonElement,
+  ) {
+    if (pending) return false;
     setPending(true);
     setError("");
     setStatus("");
@@ -46,6 +65,8 @@ export function PublicCreatorApprovals() {
         method: "POST",
         body,
       });
+      if (body.action === "revoke" && trigger === document.activeElement)
+        setFocusedRevocation(approval.id);
       setList((current) => {
         if (!current) return current;
         const approvals =
@@ -155,7 +176,16 @@ export function PublicCreatorApprovals() {
                     <td>{approval.userId}</td>
                     <td>{approval.workspaceId}</td>
                     <td>
-                      <span>{approval.revokedAt ? "Revoked" : "Active"}</span>{" "}
+                      <span
+                        ref={
+                          approval.id === focusedRevocation
+                            ? revokedStatus
+                            : undefined
+                        }
+                        tabIndex={approval.revokedAt ? -1 : undefined}
+                      >
+                        {approval.revokedAt ? "Revoked" : "Active"}
+                      </span>{" "}
                       <time
                         dateTime={approval.revokedAt ?? approval.approvedAt}
                       >
@@ -168,11 +198,12 @@ export function PublicCreatorApprovals() {
                       {!approval.revokedAt && (
                         <button
                           type="button"
-                          disabled={pending}
-                          onClick={() =>
+                          aria-disabled={pending}
+                          onClick={(event) =>
                             void change(
                               { action: "revoke", approvalId: approval.id },
                               "Public creator approval revoked",
+                              event.currentTarget,
                             )
                           }
                         >
