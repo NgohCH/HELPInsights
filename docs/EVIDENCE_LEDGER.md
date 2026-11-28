@@ -241,3 +241,5 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## WP-055 Formal Assessment answering and delayed release
 
 - Exact 6763f2421320 passed three real PostgreSQL and HTTP checks and one Chromium journey, with disposable volume cleanup. The red observations and repairs, seeded upgrade and review scope are recorded in the [exact report](../evidence/WP-055-formal-runtime/6763f2421320752e7e54ab4f474c2d771782588f.md).
+
+- Exact restart repair 641fb182aea0 preserved the same browser origin after a real app restart and passed 40 unit, 85 PostgreSQL/HTTP, two security and 63 Chromium checks. [Hosted verification](https://github.com/NgohCH/HELPInsights/actions/runs/46161178891)
