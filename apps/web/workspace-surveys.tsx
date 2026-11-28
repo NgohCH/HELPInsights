@@ -9,7 +9,7 @@ import { Results } from "./results.tsx";
 import { SavedDraftEditor } from "./saved-draft-editor.tsx";
 import { SavedPublication, type NewPublication } from "./saved-publication.tsx";
 import { SavedInvitation } from "./survey-invitation.tsx";
-import { SurveyQr } from "./survey-qr.tsx";
+import { ShareQr } from "./share-qr.tsx";
 
 type SurveySummary = {
   id: string;
@@ -550,7 +550,8 @@ function SavedSurvey({
             </a>
           )}
           {publicationNotice.path && publicationNotice.publicShare && (
-            <SurveyQr
+            <ShareQr
+              kind="survey"
               key={publicationNotice.path}
               path={publicationNotice.path}
               disabled={saving}

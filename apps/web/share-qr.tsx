@@ -1,11 +1,24 @@
 import { useEffect, useId, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 
-export function SurveyQr({
+const qrKind = {
+  survey: {
+    label: "QR code for the survey link",
+    fallback: "Share the respondent link.",
+  },
+  lobby: {
+    label: "QR code for the live lobby",
+    fallback: "Share the lobby PIN.",
+  },
+};
+
+export function ShareQr({
   path,
+  kind,
   disabled,
 }: {
   path: string;
+  kind: keyof typeof qrKind;
   disabled: boolean;
 }) {
   const panelId = useId();
@@ -51,7 +64,7 @@ export function SurveyQr({
   }, [open, path]);
 
   return (
-    <div className="survey-qr">
+    <div className="share-qr">
       <button
         className="secondary"
         type="button"
@@ -64,14 +77,14 @@ export function SurveyQr({
           setOpen(!open);
         }}
       >
-        {open ? "Hide survey QR code" : "Show survey QR code"}
+        {(open ? "Hide " : "Show ") + kind + " QR code"}
       </button>
       <div id={panelId} hidden={!open}>
         {open && (
           <canvas
             ref={canvas}
             role="img"
-            aria-label="QR code for the survey link"
+            aria-label={qrKind[kind].label}
             hidden={!png}
           />
         )}
@@ -80,13 +93,13 @@ export function SurveyQr({
             role="link"
             aria-disabled={disabled}
             href={disabled ? undefined : png}
-            download="survey-qr.png"
+            download={kind + "-qr.png"}
           >
-            Download survey QR code
+            Download {kind} QR code
           </a>
         )}
         {error && (
-          <p role="status">QR code unavailable. Share the respondent link.</p>
+          <p role="status">QR code unavailable. {qrKind[kind].fallback}</p>
         )}
       </div>
     </div>

@@ -12,7 +12,7 @@ import {
   type Workspace,
 } from "./api.ts";
 import { Results } from "./results.tsx";
-import { SurveyQr } from "./survey-qr.tsx";
+import { ShareQr } from "./share-qr.tsx";
 import { WorkspaceSurveys } from "./workspace-surveys.tsx";
 import {
   LivePresentationActions,
@@ -987,7 +987,8 @@ export function Creator({
                   Open respondent link
                 </a>
                 {draft?.id === publicQrSurvey && (
-                  <SurveyQr
+                  <ShareQr
+                    kind="survey"
                     key={publicLink}
                     path={publicLink}
                     disabled={pending || savedSurveyWriting}
