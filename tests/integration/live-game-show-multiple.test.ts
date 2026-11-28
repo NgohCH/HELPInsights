@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
 import { liveQuizFixture, twoQuestionGame } from "../fixtures/live-quiz.ts";
 
@@ -70,6 +70,7 @@ test("two Game Show questions freeze independent deadlines and keep both scores 
   }
   const firstGuest = await join();
   const secondGuest = await join();
+  const lateGuest = await join();
   const command = (name: string, revision: number) =>
     api(
       path + "/commands",
@@ -153,6 +154,24 @@ test("two Game Show questions freeze independent deadlines and keep both scores 
   assert.equal(expired.canCloseQuestion, true);
   assert.equal(expired.hasNextQuestion, false);
   assert.equal((await command("next_question", first.revision)).status, 409);
+  assert.equal((await read(lateGuest)).hasVoted, false);
+  assert.equal(
+    (await answer(lateGuest, "rating", first.revision, "useful")).status,
+    409,
+  );
+  const lateProof = createHash("sha256")
+    .update(lateGuest.slice("Participant ".length))
+    .digest("hex");
+  assert.equal(
+    sql(`
+    SELECT count(a.participant_id)
+    FROM public.live_participants p
+    LEFT JOIN public.live_game_attempts a ON a.session_id = p.session_id AND a.participant_id = p.id
+    WHERE p.session_id = '${id}' AND p.token_hash = decode('${lateProof}', 'hex')
+    GROUP BY p.id
+  `),
+    "0",
+  );
 
   const closed = await transition("close_question", first.revision);
   assert.equal(closed.question.open, false);
