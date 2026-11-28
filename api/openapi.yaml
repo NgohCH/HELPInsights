@@ -635,6 +635,42 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /case-handoffs/{eventId}:
+    get:
+      tags:
+      - Survey
+      operationId: readSyntheticCaseDelivery
+      description: A current appointed reviewer can read the delivery status for an approved event in their workspace. Available only when the disposable synthetic relay is enabled.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Redacted delivery status
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [eventId, state]
+                properties:
+                  eventId: { type: string, format: uuid }
+                  state: { enum: [queued, delivered, cancelled, failed] }
+                  ticketId: { type: string, format: uuid }
+                  ticketStatus: { enum: [open, acknowledged, resolved, closed] }
+                  statusRevision: { type: integer, minimum: 1, maximum: 4 }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /surveys/{surveyId}/versions/{surveyVersionId}/case-handoffs:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
@@ -648,7 +684,7 @@ paths:
       tags:
       - Survey
       operationId: approveSyntheticCaseHandoff
-      description: Available only in the disposable synthetic test runtime. Requires an appointed reviewer and an active synthetic basis for the exact published anonymous survey version. The outbox stores a redacted receipt without external delivery.
+      description: Available only in the disposable synthetic test runtime. Requires an appointed reviewer and an active synthetic basis for the exact published anonymous survey version. The outbox stores a redacted approval receipt. The optional synthetic relay tracks delivery separately.
       security:
       - bearerAuth: []
       parameters:
