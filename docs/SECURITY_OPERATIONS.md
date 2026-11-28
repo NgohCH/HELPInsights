@@ -59,6 +59,8 @@ compatible build or a coordinated, explicitly approved database restore.
 
 ## Export worker recovery
 
+With `HELPINSIGHTS_RECOVERY_NOTICES=1`, Operations shows one in-app notice for each recorded export worker recovery. An appointed operations operator can acknowledge it from a signed University session or a disposable development session. PostgreSQL stores a separate receipt for each operator. Repeat acknowledgements return the first timestamp. The browser requires a same-origin acknowledgement, and public creator sessions have no notice access. The inbox is disabled by default.
+
 ENG-017a keeps one episode in memory when the export worker observes an
 allowlisted PostgreSQL transport failure. The worker retries its polling cycle
 with a backoff capped at 2.4 seconds. A polling transaction must commit before

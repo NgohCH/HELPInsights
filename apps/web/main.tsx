@@ -28,7 +28,12 @@ else if (location.pathname === "/admin/settings")
     />,
   );
 else if (location.pathname === "/admin")
-  root.render(<Operations {...signInOptions} />);
+  root.render(
+    <Operations
+      {...signInOptions}
+      recoveryNotices={target.dataset.recoveryNotices === "true"}
+    />,
+  );
 else if (
   location.pathname === "/live/host" ||
   location.pathname === "/live/game-host" ||
