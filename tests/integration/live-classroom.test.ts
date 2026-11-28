@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import type { LiveSnapshot } from "../../apps/api/live-quiz-transport.ts";
+import { observeLiveRoom } from "../fixtures/live-room-socket.ts";
 import { pollDefinition } from "../fixtures/live-poll.ts";
 import { liveQuizFixture } from "../fixtures/live-quiz.ts";
 import { universityResearchAuthor } from "../fixtures/research-consent.ts";
@@ -302,3 +304,250 @@ test("an existing Classroom room keeps an expired survey out of disposal", async
     "classroom_learning",
   );
 });
+
+test(
+  "50 Classroom guests answer two questions and receive only their own durable scores",
+  { timeout: 60_000 },
+  async () => {
+    const { room, stack, sql, quizVersionId } = await setup();
+    const { id, join, answer, command } = await room({
+      privateScoring: true,
+      questions: rules,
+    });
+    const credentials = await Promise.all(Array.from({ length: 50 }, join));
+    assert.equal(new Set(credentials).size, 50);
+    const baseUrl = stack.baseUrl();
+    const frames: LiveSnapshot[][] = credentials.map(() => []);
+    const sockets = credentials.map((credential, index) =>
+      observeLiveRoom(baseUrl, id, credential, (snapshot) =>
+        frames[index].push(snapshot),
+      ),
+    );
+    try {
+      await Promise.all(
+        sockets.map((socket) => socket.until(({ state }) => state === "lobby")),
+      );
+      assert.equal((await command("start", 1)).status, 200);
+      const stages = [
+        {
+          question: "rating",
+          opening: 3,
+          current: 4,
+          command: 2,
+          hint: true,
+          correct: "useful",
+        },
+        {
+          question: "venue",
+          opening: 7,
+          current: 7,
+          command: 6,
+          hint: false,
+          correct: "not_useful",
+        },
+      ];
+      for (const stage of stages) {
+        assert.equal(
+          (await command("next_question", stage.command)).status,
+          200,
+        );
+        await Promise.all(
+          sockets.map((socket) =>
+            socket.until(
+              ({ question }) =>
+                question?.id === stage.question && question.open,
+            ),
+          ),
+        );
+        if (stage.hint)
+          assert.equal((await command("show_hint", stage.opening)).status, 200);
+        const keys = credentials.map(() => randomUUID());
+        const selected = (index: number) =>
+          index % 2 === 0
+            ? stage.correct
+            : stage.correct === "useful"
+              ? "not_useful"
+              : "useful";
+        const started = performance.now();
+        const receipts = await Promise.all(
+          credentials.map(async (credential, index) => {
+            const response = await answer(
+              credential,
+              keys[index],
+              stage.opening,
+              selected(index),
+              stage.question,
+            );
+            assert.equal(
+              response.status,
+              200,
+              stage.question + " guest " + index,
+            );
+            const receipt = await response.json();
+            assert.equal(Object.hasOwn(receipt, "points"), false);
+            assert.equal(Object.hasOwn(receipt, "yourScore"), false);
+            return receipt;
+          }),
+        );
+        const receiptMs = Math.round(performance.now() - started);
+        const unrevealed = await Promise.all(
+          sockets.map((socket) =>
+            socket.until(
+              ({ question, hasVoted }) =>
+                question?.id === stage.question &&
+                hasVoted === true &&
+                (!stage.hint || question.hint === rules[0].hint),
+            ),
+          ),
+        );
+        for (const snapshot of unrevealed) {
+          assert.equal(snapshot.question?.openedRevision, stage.opening);
+          assert.equal(snapshot.yourScore, undefined);
+          assert.equal(snapshot.question?.explanation, undefined);
+          assert.equal(snapshot.results, undefined);
+          assert.doesNotMatch(
+            JSON.stringify(snapshot),
+            /correctOptionCode|participantToken|leaderboard/,
+          );
+        }
+        const idempotent = await answer(
+          credentials[0],
+          keys[0],
+          stage.opening,
+          selected(0),
+          stage.question,
+        );
+        assert.equal(idempotent.status, 200);
+        assert.deepEqual(await idempotent.json(), receipts[0]);
+        assert.equal(
+          (await command("close_question", stage.current)).status,
+          200,
+        );
+        assert.equal(
+          (await command("reveal_explanation", stage.current + 1)).status,
+          200,
+        );
+        const revealed = await Promise.all(
+          sockets.map((socket) =>
+            socket.until(
+              ({ question, yourScore }) =>
+                question?.id === stage.question && yourScore !== undefined,
+            ),
+          ),
+        );
+        for (const [index, snapshot] of revealed.entries()) {
+          assert.equal(snapshot.yourScore, index % 2 === 0 ? 1 : 0);
+          assert.equal(snapshot.results, undefined);
+          assert.doesNotMatch(
+            JSON.stringify(snapshot),
+            /correctOptionCode|participantToken|leaderboard/,
+          );
+        }
+        console.log(
+          "Classroom " +
+            stage.question +
+            " 50 HTTP receipts " +
+            receiptMs +
+            " ms, through WebSocket reveal " +
+            Math.round(performance.now() - started) +
+            " ms",
+        );
+      }
+
+      assert.equal((await command("end", 9)).status, 200);
+      await Promise.all(
+        sockets.map((socket) => socket.until(({ state }) => state === "ended")),
+      );
+      for (const [index, snapshots] of frames.entries()) {
+        for (const snapshot of snapshots) {
+          assert.deepEqual(
+            Object.keys(snapshot).filter(
+              (key) =>
+                ![
+                  "id",
+                  "mode",
+                  "state",
+                  "revision",
+                  "question",
+                  "hasVoted",
+                  "yourScore",
+                ].includes(key),
+            ),
+            [],
+            "Classroom guest snapshot has an unexpected field",
+          );
+          const question = snapshot.question;
+          if (!question) {
+            assert.equal(snapshot.yourScore, undefined);
+            continue;
+          }
+          assert.deepEqual(
+            Object.keys(question).filter(
+              (key) =>
+                ![
+                  "id",
+                  "title",
+                  "options",
+                  "openedRevision",
+                  "open",
+                  "hint",
+                  "explanation",
+                ].includes(key),
+            ),
+            [],
+            "Classroom guest question has an unexpected field",
+          );
+          for (const option of question.options) {
+            assert.deepEqual(Object.keys(option).sort(), ["code", "label"]);
+          }
+          const stage = stages.find((stage) => stage.question === question.id);
+          assert.ok(
+            stage,
+            "Guest frame belongs to the active Classroom publication",
+          );
+          if (snapshot.revision < stage.current + 2) {
+            assert.equal(
+              snapshot.yourScore,
+              undefined,
+              "Score preceded reveal",
+            );
+            assert.equal(
+              question.explanation,
+              undefined,
+              "Explanation preceded reveal",
+            );
+          } else if (snapshot.yourScore !== undefined) {
+            assert.equal(
+              snapshot.yourScore,
+              index % 2 === 0 ? 1 : 0,
+              "Guest received another guest's score",
+            );
+          }
+        }
+      }
+
+      const stored = sql(`
+        SELECT question_id, points, rule_version, count(*), count(DISTINCT participant_id)
+        FROM public.live_poll_votes WHERE session_id = '${id}'
+        GROUP BY 1, 2, 3 ORDER BY 1, 2
+      `);
+      assert.equal(
+        stored,
+        [
+          "rating|0|classroom_accuracy_v1|25|25",
+          "rating|1|classroom_accuracy_v1|25|25",
+          "venue|0|classroom_accuracy_v1|25|25",
+          "venue|1|classroom_accuracy_v1|25|25",
+        ].join("\n"),
+      );
+      assert.equal(
+        sql(
+          `SELECT count(*) FROM public.responses WHERE survey_version_id = '${quizVersionId}'`,
+        ),
+        "0",
+      );
+    } finally {
+      for (const socket of sockets) socket.close();
+    }
+  },
+);

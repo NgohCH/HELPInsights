@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
-import WebSocket from "ws";
+import { observeLiveRoom } from "../fixtures/live-room-socket.ts";
 import { livePollFixture, pollDefinition } from "../fixtures/live-poll.ts";
 import { liveQuizFixture } from "../fixtures/live-quiz.ts";
 
@@ -129,34 +129,6 @@ test("scoped idempotent ballots target the current open immutable question", asy
   );
 });
 
-function observe(base: string, id: string, authorization: string) {
-  const url = new URL("/api/v1/live-sessions/" + id + "/socket", base);
-  url.protocol = "ws:";
-  const socket = new WebSocket(url, { origin: base, handshakeTimeout: 5000 });
-  let latest: {
-    state: string;
-    hasVoted?: boolean;
-    results?: { total: number } | null;
-    turnout?: number | null;
-  };
-  socket.on("error", () => socket.terminate());
-  socket.once("open", () => socket.send(JSON.stringify({ authorization })));
-  socket.on("message", (frame) => {
-    latest = JSON.parse(frame.toString()).snapshot;
-  });
-  return {
-    close: () => socket.terminate(),
-    async until(predicate: (current: NonNullable<typeof latest>) => boolean) {
-      const deadline = Date.now() + 10_000;
-      while (Date.now() < deadline && socket.readyState < WebSocket.CLOSING) {
-        if (latest && predicate(latest)) return;
-        await new Promise((resolve) => setTimeout(resolve, 25));
-      }
-      assert.fail("Expected WebSocket snapshot did not arrive");
-    },
-  };
-}
-
 test(
   "50 concurrent guest capabilities persist one poll vote each and converge over real WebSockets",
   { timeout: 60_000 },
@@ -168,8 +140,8 @@ test(
     );
     assert.equal(new Set(credentials).size, 50);
     const base = stack.baseUrl();
-    const host = observe(base, id, owner);
-    const guests = credentials.map((auth) => observe(base, id, auth));
+    const host = observeLiveRoom(base, id, owner);
+    const guests = credentials.map((auth) => observeLiveRoom(base, id, auth));
     try {
       await Promise.all(
         [host, ...guests].map((socket) =>
