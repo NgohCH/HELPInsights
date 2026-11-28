@@ -33,6 +33,14 @@ The development API verifies signed delegated OAuth access tokens on `GET /api/v
 
 `GET /api/v1/browser-session` returns the `public` or `university` session kind and that session’s authorised workspaces. Its response is private and non-cacheable. Public cookies work on profile and workspace reads, ordinary survey and reporting routes, and curated template routes. A published University-only, Registry-restricted or research-consent survey is outside the public creator's workspace view. Existing University respondent eligibility, research tool, operations and integration authority each retain their own credential checks.
 
+## Public creator approval administration
+
+`GET /api/v1/admin/public-creator-approvals` lists history for the configured public issuer in descending approval order. It is available when University and public browser sign-in are configured. An active University browser session and a current system administrator assignment are required. Subjects are visible to those administrators.
+
+Send an exact-origin `POST` with `action: "approve"`, the established provider `subject`, and the existing `userId` and `workspaceId`. The server supplies the configured issuer and acting administrator. The local user must be an owner or editor in that workspace. A successful grant returns 201. A second concurrent grant for the same issuer and subject returns 409.
+
+Send `action: "revoke"` and the listed `approvalId` to end the grant. The response returns the original revocation actor and time on a repeat. Existing public sessions fail their next authorisation check, and a subsequent approval creates a new record. Individual and group tool grants continue through Creator tool settings.
+
 ## Creator tool settings
 
 At `/admin/settings`, a signed-in University account with an explicit system administrator assignment can configure template copying. `GET /api/v1/admin/tools/template-copy` returns the current mode and scoped approvals. `POST` applies a mode change, an individual or group grant, or a revocation. Settings writes require the configured same-origin request. The administrator provides the workspace ID and the existing user or approved identity group ID. The database records the acting administrator and effective changes.

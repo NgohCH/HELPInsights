@@ -49,8 +49,19 @@ const accountSubjects = [
   "classroom-browser-host",
   "unbound",
   "dual-creator",
+  "approval-admin-api",
+  "approval-peer-api",
+  "approval-member-api",
+  "approval-admin-ui",
+  "approval-member-ui",
 ];
-const publicSubjects = ["public-approved", "public-unapproved"];
+const publicSubjects = [
+  "public-approved",
+  "public-unapproved",
+  "approval-existing-api",
+  "approval-new-api",
+  "approval-public-ui",
+];
 const creatorGroup = "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC";
 const creatorGroupClaims = new Map<string, Record<string, unknown>>([
   [

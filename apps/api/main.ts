@@ -15,6 +15,7 @@ import { reportRoutes } from "./reports.ts";
 import { templateRoutes } from "./templates.ts";
 import { operationsRoutes } from "./operations.ts";
 import { toolSettingsRoutes } from "./tool-settings.ts";
+import { publicCreatorApprovalRoutes } from "./public-creator-approvals.ts";
 import { integrationSettingsRoutes } from "./integration-settings.ts";
 import { retentionRoutes } from "./retention.ts";
 import { syntheticRegistry } from "./registry.ts";
@@ -158,6 +159,10 @@ const respondents = respondentRoutes(
   universityEligibility,
 );
 const toolSettings = toolSettingsRoutes(pool, syntheticResearchConsent);
+const publicCreatorApprovals =
+  universitySignIn && publicProvider
+    ? publicCreatorApprovalRoutes(pool, publicProvider.issuer)
+    : null;
 const configuredIntegrationEnvironment =
   process.env.HELPINSIGHTS_INTEGRATION_ENV;
 const integrationEnvironment =
@@ -240,6 +245,7 @@ const server = createApplication(
     (await reports(...args)) ||
     (await operations(...args)) ||
     (await toolSettings(...args)) ||
+    (publicCreatorApprovals ? await publicCreatorApprovals(...args) : false) ||
     (integrationSettings ? await integrationSettings(...args) : false) ||
     (await retention(...args)) ||
     (liveQuiz ? await liveQuiz.route(...args) : false),
