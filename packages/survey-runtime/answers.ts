@@ -6,7 +6,7 @@ import {
   type SurveyDefinition,
 } from "./definition.ts";
 
-export type Answer = { questionId: string; value: string | number };
+export type Answer = { questionId: string; value: string | number | string[] };
 
 export function parseAnswers(
   definition: SurveyDefinition,
@@ -50,6 +50,22 @@ export function parseAnswers(
         }
         answers.push({ questionId: question.id, value: input });
         break;
+      case "multiple_choice": {
+        if (!Array.isArray(input) || input.length > question.options.length)
+          throw new InvalidInput("Select one or more listed answers");
+        const selected = new Set(input);
+        const ordered = question.options
+          .map((option) => option.code)
+          .filter((code) => selected.has(code));
+        if (
+          ordered.length !== input.length ||
+          (ordered.length === 0 && question.required)
+        )
+          throw new InvalidInput("Select distinct listed answers");
+        if (ordered.length)
+          answers.push({ questionId: question.id, value: ordered });
+        break;
+      }
       case "short_text":
         answers.push({
           questionId: question.id,

@@ -19,7 +19,7 @@ import {
 } from "../../packages/survey-runtime/survey-structure.ts";
 
 type Page = SurveyDefinition["pages"][number];
-type QuestionType = Question["type"];
+type QuestionType = Exclude<Question["type"], "multiple_choice">;
 type MoveSelection = { pageId: string; beforeQuestionId: string };
 type DragSource =
   | { kind: "page"; pageId: string }

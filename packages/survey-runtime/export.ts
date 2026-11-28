@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import type { Answer } from "./answers.ts";
-import type { SurveyDefinition } from "./definition.ts";
+import { choiceColumn, type SurveyDefinition } from "./definition.ts";
 
 export type ExportSource = {
   version_id: string;
@@ -53,7 +53,26 @@ export function createExport(source: ExportSource, now: Date) {
   for (const question of questions) {
     const common = [question.code, question.id, question.title];
     const missingAndVersion = ["blank", source.version_id, source.version, ""];
-    if (question.type === "single_choice") {
+    if (question.type === "multiple_choice") {
+      for (const option of question.options) {
+        const column = choiceColumn(question.code, option.code);
+        for (const [code, label] of [
+          [0, "Not selected"],
+          [1, "Selected"],
+        ]) {
+          codebook.push([
+            column,
+            question.id,
+            question.title,
+            "nominal",
+            code,
+            label + ": " + option.label,
+            ...missingAndVersion,
+            "binary choice",
+          ]);
+        }
+      }
+    } else if (question.type === "single_choice") {
       for (const option of question.options) {
         codebook.push([
           ...common,
@@ -86,12 +105,27 @@ export function createExport(source: ExportSource, now: Date) {
     }
   }
 
-  const columns = questions.map((question) => question.code);
+  const columns = questions.flatMap((question) =>
+    question.type === "multiple_choice"
+      ? question.options.map((option) =>
+          choiceColumn(question.code, option.code),
+        )
+      : [question.code],
+  );
   const records = source.answers.map((answers) => {
     const byQuestion = new Map(
       answers.map((answer) => [answer.questionId, answer.value]),
     );
-    return questions.map((question) => byQuestion.get(question.id) ?? "");
+    return questions.flatMap<string | number>((question) => {
+      const value = byQuestion.get(question.id);
+      if (question.type === "multiple_choice")
+        return question.options.map((option) =>
+          Array.isArray(value) ? Number(value.includes(option.code)) : "",
+        );
+      return typeof value === "string" || typeof value === "number"
+        ? [value]
+        : [""];
+    });
   });
   const files = {
     "responses.csv": strToU8(csv([columns, ...records])),

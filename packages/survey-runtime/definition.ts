@@ -9,6 +9,7 @@ export type Question = {
   titleAnswerSourceId?: string;
 } & (
   | { type: "single_choice"; options: Option[] }
+  | { type: "multiple_choice"; options: Option[] }
   | { type: "short_text" | "number" | "nps" }
 );
 export type SurveyDefinition = {
@@ -117,6 +118,10 @@ export function renderQuestionTitle(
   return option ? question.title + " — " + option.label : question.title;
 }
 
+export function choiceColumn(questionCode: string, optionCode: string) {
+  return questionCode + "__" + optionCode;
+}
+
 export function parseDefinition(value: unknown): SurveyDefinition {
   const input = object(value, [
     "schemaVersion",
@@ -154,11 +159,11 @@ export function parseDefinition(value: unknown): SurveyDefinition {
             ? {}
             : { titleAnswerSourceId: code(q.titleAnswerSourceId, true) }),
         };
-        if (q.type === "single_choice") {
+        if (q.type === "single_choice" || q.type === "multiple_choice") {
           const options = collection(q.options, 2, 20).map((option) => {
             const o = object(option, ["code", "label"]);
             return {
-              code: code(o.code, true),
+              code: code(o.code, q.type === "single_choice"),
               label: label(o.label, "Option label", 160),
             };
           });
@@ -166,7 +171,7 @@ export function parseDefinition(value: unknown): SurveyDefinition {
             options.map((option) => option.code),
             "Option codes",
           );
-          return { ...base, type: "single_choice", options };
+          return { ...base, type: q.type, options };
         }
         if (
           (q.type === "short_text" ||
@@ -200,6 +205,16 @@ export function parseDefinition(value: unknown): SurveyDefinition {
     questions.map((question) => question.code),
     "Question codes",
   );
+  const columns = questions.flatMap((question) =>
+    question.type === "multiple_choice"
+      ? question.options.map((option) =>
+          choiceColumn(question.code, option.code),
+        )
+      : [question.code],
+  );
+  unique(columns, "Export columns");
+  if (columns.some((column) => column.length > 64))
+    throw new InvalidInput("Export columns must contain at most 64 characters");
   const controllers = new Map<string, Set<string>>();
   for (const question of questions) {
     if (question.visibleWhen) {
