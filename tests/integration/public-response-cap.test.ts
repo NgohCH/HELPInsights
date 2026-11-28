@@ -113,6 +113,21 @@ test("a public publication cap atomically admits two new responses and preserves
   assert.deepEqual(await replay.json(), receipt);
   await conflict(await submit(original, key, "not_useful"), mismatchMessage);
   await conflict(await submit(original), maxMessage);
+  // The unchanged ordinary database entry point must raise, not return a successful row to an older app.
+  sql(`
+    DO $cap_probe$
+    BEGIN
+      PERFORM accepted.outcome
+      FROM public.distributions d
+      CROSS JOIN LATERAL public.accept_response(
+        d.token_hash, d.survey_version_id, decode(repeat('a', 64), 'hex'),
+        decode(repeat('b', 64), 'hex'), '[{"questionId":"rating","value":"useful"}]'::jsonb, false
+      ) accepted
+      WHERE d.survey_version_id = '${original.id}';
+      RAISE EXCEPTION 'Full publication returned an outcome through the legacy entry point';
+    EXCEPTION WHEN SQLSTATE 'P0401' THEN NULL;
+    END $cap_probe$;
+  `);
 
   const newer = await publish({ eligibilityMode: "open", responseLimit: 1 });
   assert.equal(newer.status, 201);
@@ -186,4 +201,36 @@ test("invalid caps and incompatible audiences leave the saved draft unpublished"
     assert.equal((await publish(publication, university)).status, 201);
   }
   assert.equal((await publish({ responseLimit: 10_000 })).status, 201);
+});
+
+test("capped registration respects the app role's approved public creator workspace", async () => {
+  const { id, workspace, outside, sql } = await setup();
+  const actor = sql(`SELECT user_id FROM public.workspace_memberships
+    WHERE workspace_id = '${workspace}' AND role = 'owner'`);
+  assert.match(actor, /^[a-f0-9-]{36}$/);
+  const version = randomUUID();
+  const tokenHash = randomUUID().replaceAll("-", "").repeat(2);
+
+  assert.equal(
+    sql(`
+      BEGIN;
+      INSERT INTO public.workspace_memberships (workspace_id, user_id, role)
+      VALUES ('${outside}', '${actor}', 'editor');
+      SET LOCAL ROLE helpinsights_app;
+      SET LOCAL helpinsights.actor_id = '${actor}';
+      SET LOCAL helpinsights.public_creator_workspace = '${workspace}';
+      INSERT INTO public.survey_versions (id, survey_id, version, definition, hash)
+      SELECT '${version}', id, 1, draft, repeat('0', 64)
+      FROM public.surveys WHERE id = '${id}';
+      SET LOCAL helpinsights.public_creator_workspace = '${outside}';
+      SELECT public.register_capped_publication(decode('${tokenHash}', 'hex'), '${version}', 1);
+      SET LOCAL helpinsights.public_creator_workspace = '${workspace}';
+      SELECT public.register_capped_publication(decode('${tokenHash}', 'hex'), '${version}', 1);
+      SELECT public.register_capped_publication(decode('${tokenHash}', 'hex'), '${version}', 2);
+      ROLLBACK;
+    `)
+      .split(/\r?\n/)
+      .join("|"),
+    "f|t|f",
+  );
 });

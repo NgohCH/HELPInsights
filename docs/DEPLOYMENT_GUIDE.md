@@ -39,6 +39,8 @@ If a required acceptance check fails, stop activation and record the failure. If
 
 Before a migration rehearsal, seed a synthetic template approval, a published synthetic consent notice and an integration client. Drain and stop earlier application instances before migrating from schema 019. Schema readiness checks require the running image and migration ledger to match. Start the matching candidate after migrations; prove template settings, existing consent and scoped client access and review the recorded audit. The template settings SQL entry points remain compatible through the upgrade. Synthetic consent publication uses the new application's protected database entry point.
 
+Before applying migration 040, drain and stop earlier application instances. Start only the matching application version after migration and wait for readiness to confirm the exact ledger. PostgreSQL rejects a new submission to a full publication even if an older application reaches the database. The matching application translates that refusal to the documented conflict response.
+
 Keep integration endpoints disabled while restoring a database. A snapshot may contain credentials or grants that were replaced or revoked after that backup. Reconcile grants and client state against the approved change record. Revoke and re-register affected clients if their current authorization cannot be established. Verify revoked credentials fail, scoped credentials work, and audit records are available before re-enabling access. Use a matching database backup and image if a schema downgrade is required.
 
 ## Local development first run
