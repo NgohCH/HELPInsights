@@ -102,6 +102,7 @@ test("a University presenter releases distinct private Formal scores and a signe
   try {
     await page.goto("/");
     await signIn(page, subjects[0]);
+    const hostWire = captureFormalTraffic(page);
     const saved = page.getByRole("region", { name: "Workspace surveys" });
     await saved
       .getByRole("button", { name: "Open " + title, exact: true })
@@ -126,7 +127,6 @@ test("a University presenter releases distinct private Formal scores and a signe
       .getByRole("group", { name: "Which room should we use?" })
       .getByLabel("Correct answer")
       .selectOption({ label: "Not useful" });
-    const hostWire = captureFormalTraffic(page);
     const opening = page.waitForResponse(
       (response) =>
         response.url().endsWith("/api/v1/live-sessions") &&
