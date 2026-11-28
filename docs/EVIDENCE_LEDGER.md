@@ -292,3 +292,22 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb` passed 75 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests locally and on GitHub. The prior authoring and invitation code and migrations stayed intact. Both isolated stacks confirmed resource removal.
 - Independent integration review confirmed the role boundary and exact additive migration. The acceptance records the remaining same-database invitation upgrade and post-commit acknowledgement questions. [Exact evidence](../evidence/ENG-INTEGRATION/1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb.md)
+
+## ENG-013 public survey QR sharing
+
+- Exact source `37f01141d20bf8676050ea23448aae3917454584` passed five local Chromium journeys backed by PostgreSQL. GitHub passed 72 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests.
+- Independent review found a blocked PNG test image load and a stale editor QR. The corrected journey decodes the downloaded bytes within Chromium, observes network traffic across publication and generation, verifies the exact stored response, and checks republication and collection closure. [Exact evidence](../evidence/ENG-013-qr/37f01141d20bf8676050ea23448aae3917454584.md)
+
+## ENG-013 saved page question randomization
+
+- Exact source `b6572a304cca0495bac7f1a7610772075ecc39e4` passed 74 local units and five PostgreSQL and Chromium journeys. GitHub passed 74 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests.
+- Release evidence covered stable display and entered answers after an input change, separate dependency assertions, canonical SQL and JASP rows, and the previous publication after republishing. [Exact evidence](../evidence/ENG-013-randomization/b6572a304cca0495bac7f1a7610772075ecc39e4.md)
+## WP-054 synthetic multi-question Game Show
+
+- Exact source `638a21892d616b5f201ba4eac5179828420173a7` passed five local PostgreSQL and HTTP and four Chromium and WebSocket tests. GitHub passed 62 unit, 104 PostgreSQL and HTTP, two security and 73 Chromium tests.
+- Review challenged the timed cutoff, upgrade from an active earlier room, and legacy saved launch assertion. The recorded repairs verify the exact old deadline and receipt, late answer denial, current launch behavior and real reconnect. [Exact evidence](../evidence/WP-054-game-show-multiple/638a21892d616b5f201ba4eac5179828420173a7.md)
+
+## Combined saved authoring, public QR and timed Game Show
+
+- Exact source `03616e48b65d5e441035dd59ec4705bee03fb05e` passed 77 units, 113 real PostgreSQL and HTTP, two security, and 80 Chromium locally and on GitHub.
+- Independent review compared the three verified leaves and the prior migrations. Shuffling respects authored data and the Game Show schedule. The immediate editor shortcut and physical scans remain separate. [Exact evidence](../evidence/ENG-INTEGRATION/03616e48b65d5e441035dd59ec4705bee03fb05e.md)

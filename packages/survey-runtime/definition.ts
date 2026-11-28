@@ -24,11 +24,18 @@ export type Question = {
   | { type: "matrix"; rows: Option[]; options: Option[] }
   | { type: "short_text" | "long_text" | "number" | "nps" | "rating" | "date" }
 );
+export type SurveyPage = {
+  id: string;
+  title?: string;
+  randomizeQuestions?: boolean;
+  questions: Question[];
+};
+
 export type SurveyDefinition = {
   schemaVersion: "1";
   title: string;
   description?: string;
-  pages: Array<{ id: string; title?: string; questions: Question[] }>;
+  pages: SurveyPage[];
 };
 
 export class InvalidInput extends Error {}
@@ -158,7 +165,17 @@ export function parseDefinition(value: unknown): SurveyDefinition {
   if (input.schemaVersion !== "1")
     throw new InvalidInput("Unsupported definition schema version");
   const pages = collection(input.pages, 1, 20).map((page) => {
-    const item = object(page, ["id", "title", "questions"]);
+    const item = object(page, [
+      "id",
+      "title",
+      "questions",
+      "randomizeQuestions",
+    ]);
+    if (
+      item.randomizeQuestions !== undefined &&
+      typeof item.randomizeQuestions !== "boolean"
+    )
+      throw new InvalidInput("Question randomization must be a boolean");
     const questions = collection(item.questions, 0, 50).map(
       (question): Question => {
         const q = object(question, [
@@ -256,6 +273,7 @@ export function parseDefinition(value: unknown): SurveyDefinition {
       ...(item.title === undefined
         ? {}
         : { title: label(item.title, "Page title", 160) }),
+      ...(item.randomizeQuestions ? { randomizeQuestions: true } : {}),
       questions,
     };
   });

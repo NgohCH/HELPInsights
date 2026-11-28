@@ -261,4 +261,10 @@ test("a stale saved draft cannot replace a University-only publication", async (
         "'",
     ),
   ).toBe("university,university");
+  await expect(
+    details.getByRole("link", { name: "Open new respondent link" }),
+  ).toBeVisible();
+  await expect(
+    details.getByRole("button", { name: "Show survey QR code" }),
+  ).toHaveCount(0);
 });

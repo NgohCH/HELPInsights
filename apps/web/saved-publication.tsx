@@ -35,7 +35,7 @@ export function SavedPublication({
   acceptingResponses: boolean;
   saving: boolean;
   setSaving: (value: boolean) => void;
-  onPublished: (version: NewPublication) => void;
+  onPublished: (version: NewPublication, publicShare: boolean) => void;
   onEnded: () => void;
   onError: (message: string) => void;
 }) {
@@ -84,7 +84,7 @@ export function SavedPublication({
             : { eligibilityMode: mode },
       });
       setForm(null);
-      onPublished(data);
+      onPublished(data, mode === "open");
     } catch (failure) {
       if (audience.mode === "university") audience.refresh();
       onError(

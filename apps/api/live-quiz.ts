@@ -46,12 +46,14 @@ export type LiveLaunchPublication = {
   id: string;
   title: string;
   gameShowOptions?: Option[];
+  gameShowQuestions?: LiveLaunchQuestion[];
   classroomQuestions?: ClassroomLaunchQuestion[];
 };
-export type ClassroomLaunchQuestion = Pick<
+export type LiveLaunchQuestion = Pick<
   Extract<Question, { type: "single_choice" }>,
   "code" | "title" | "options"
 >;
+export type ClassroomLaunchQuestion = LiveLaunchQuestion;
 
 async function editableSurveyStatus(
   client: PoolClient,
@@ -162,6 +164,48 @@ function parseGameRule(value: unknown) {
       "Use a published option code and an answer time of 5 to 120 seconds",
     );
   return { correctOptionCode, durationSeconds };
+}
+
+type GameRule = ReturnType<typeof parseGameRule>;
+
+function parseGameScoring(
+  value: unknown,
+): GameRule | { questions: Record<string, GameRule> } {
+  const scoring = object(value, [
+    "correctOptionCode",
+    "durationSeconds",
+    "questions",
+  ]);
+  if (!Object.hasOwn(scoring, "questions")) return parseGameRule(value);
+  const { questions } = object(value, ["questions"]);
+  if (
+    !Array.isArray(questions) ||
+    questions.length < 2 ||
+    questions.length > 1000
+  )
+    throw new InvalidInput(
+      "Set timing and a correct answer for every published question",
+    );
+  const entries = questions.map((question) => {
+    const { questionCode, ...rule } = object(question, [
+      "questionCode",
+      "correctOptionCode",
+      "durationSeconds",
+    ]);
+    if (
+      typeof questionCode !== "string" ||
+      !/^[a-z][a-z0-9_]{0,63}$/.test(questionCode)
+    )
+      throw new InvalidInput(
+        "Use the published question codes in Game Show setup",
+      );
+    return [questionCode, parseGameRule(rule)] as const;
+  });
+  if (new Set(entries.map(([code]) => code)).size !== entries.length)
+    throw new InvalidInput(
+      "Set timing and a correct answer once per published question",
+    );
+  return { questions: Object.fromEntries(entries) };
 }
 
 export function createLiveQuiz(
@@ -454,6 +498,10 @@ export function createLiveQuiz(
             };
             if (gameShowEnabled && questions.length === 1)
               publication.gameShowOptions = questions[0].options;
+            if (gameShowEnabled && questions.length >= 2)
+              publication.gameShowQuestions = questions.map(
+                ({ code, title, options }) => ({ code, title, options }),
+              );
             if (
               classroomEnabled &&
               request.headers.authorization === undefined &&
@@ -563,7 +611,7 @@ export function createLiveQuiz(
       )
         throw denied();
       const scoring =
-        mode === "game_show" ? parseGameRule(body.scoring) : undefined;
+        mode === "game_show" ? parseGameScoring(body.scoring) : undefined;
       if (mode === "live_poll" && body.scoring !== undefined)
         throw new InvalidInput("Live Poll accepts ballot choices");
       if (mode === "classroom_learning" && body.scoring !== undefined)
@@ -595,10 +643,28 @@ export function createLiveQuiz(
         });
         if (!version) throw denied();
         const { questions } = publishedChoices(version);
-        if (scoring && questions.length !== 1)
-          throw new InvalidInput(
-            "Game Show requires one published choice question",
-          );
+        if (scoring) {
+          if ("questions" in scoring) {
+            const rules = scoring.questions;
+            if (
+              Object.keys(rules).length !== questions.length ||
+              !questions.every(
+                ({ code, options }) =>
+                  Object.hasOwn(rules, code) &&
+                  options.some(
+                    (option) => option.code === rules[code].correctOptionCode,
+                  ),
+              )
+            )
+              throw new InvalidInput(
+                "Choose one correct option and duration for every published question",
+              );
+          } else if (questions.length !== 1) {
+            throw new InvalidInput(
+              "Game Show requires one published choice question",
+            );
+          }
+        }
         if (mode === "classroom_learning" && questions.length < 2)
           throw new InvalidInput(
             "Classroom Learning requires at least two published choice questions",
@@ -621,15 +687,21 @@ export function createLiveQuiz(
           if (scoring) {
             const {
               rows: [rule],
-            } = await client.query<{ configured: boolean }>(
-              "SELECT public.configure_live_game($1, $2, $3, $4) AS configured",
-              [
-                lobby.id,
-                proof,
-                scoring.correctOptionCode,
-                scoring.durationSeconds,
-              ],
-            );
+            } =
+              "questions" in scoring
+                ? await client.query<{ configured: boolean }>(
+                    "SELECT public.configure_live_game_questions($1, $2, $3) AS configured",
+                    [lobby.id, proof, JSON.stringify(scoring.questions)],
+                  )
+                : await client.query<{ configured: boolean }>(
+                    "SELECT public.configure_live_game($1, $2, $3, $4) AS configured",
+                    [
+                      lobby.id,
+                      proof,
+                      scoring.correctOptionCode,
+                      scoring.durationSeconds,
+                    ],
+                  );
             if (!rule.configured)
               throw new InvalidInput(
                 "Choose an option from the published question for the private answer key",

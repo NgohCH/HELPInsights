@@ -21,6 +21,7 @@ export type LiveSnapshot = {
   };
   hasVoted?: boolean;
   hasNextQuestion?: boolean;
+  canCloseQuestion?: boolean;
   canShowHint?: boolean;
   canRevealExplanation?: boolean;
   yourScore?: 0 | 1;

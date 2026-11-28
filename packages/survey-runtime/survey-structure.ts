@@ -4,7 +4,43 @@ import {
   type Option,
   type Question,
   type SurveyDefinition,
+  type SurveyPage,
 } from "./definition.ts";
+
+export function questionsForDisplay(
+  page: SurveyPage,
+  random = Math.random,
+): Question[] {
+  if (!page.randomizeQuestions) return page.questions;
+
+  const pageIds = new Set(page.questions.map(({ id }) => id));
+  const fixed = new Set<string>();
+  for (const question of page.questions) {
+    for (const source of [
+      question.visibleWhen?.questionId,
+      question.titleAnswerSourceId,
+    ]) {
+      if (source && pageIds.has(source)) {
+        fixed.add(source);
+        fixed.add(question.id);
+      }
+    }
+  }
+
+  const independent = page.questions.filter(({ id }) => !fixed.has(id));
+  if (independent.length < 2) return page.questions;
+  for (let index = independent.length - 1; index > 0; index--) {
+    const other = Math.floor(random() * (index + 1));
+    [independent[index], independent[other]] = [
+      independent[other],
+      independent[index],
+    ];
+  }
+  let index = 0;
+  return page.questions.map((question) =>
+    fixed.has(question.id) ? question : independent[index++],
+  );
+}
 
 export type SurveyStructureChange =
   | { kind: "add-page"; pageId: string }

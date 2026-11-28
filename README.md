@@ -152,9 +152,13 @@ Add **Dropdown** to a saved draft to offer 2 to 25 options in a labelled select.
 
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
+After publishing a public survey, select **Show survey QR code** beside the respondent link. Display it for scanning or use **Download survey QR code** to save a PNG. Save the image while the initial publication link is visible. The browser creates it locally using the current site address. Ending response collection also closes the link embedded in saved or printed copies.
+
 The opted-in synthetic stack supports **Invitation link only** for an ordinary anonymous survey. The University or development creator publishes that audience, then generates one link for the current publication. Share the generated link with a synthetic test participant. Each link expires after 15 minutes and accepts one response. Opening it leaves the link available for submission. The results and JASP archive use the same publication as the accepted response.
 
 Open a saved survey and use **Reporting publication** to choose an earlier version. **View results** applies the publication's own question wording and privacy thresholds. **Export JASP CSV** uses the displayed publication and remains available after collection closes for authorised users.
+
+Select **Randomize independent questions** on a saved draft page to vary its display order for each preview or respondent visit. A visibility rule or answer-label link within the page keeps both linked questions in their authored positions. The setting preserves page order, answer choices, question IDs, and export columns. Live presenters follow the authored order.
 
 During authoring, **Show a follow-up when** lets you attach a required text question to one choice. The saved preview uses the same rule as the published form. Exported blanks can mean a question was hidden or was visible and unanswered. The analytics response count covers the entire published version.
 
@@ -221,9 +225,9 @@ The presenter can start, pause, resume, end and archive the poll. The presenter 
 
 ### Local timed Game Show
 
-The disposable test stack opts in to Game Show through LIVE_GAME_SHOW_ENABLED. Open /live/game-host and supply a published version with one unconditional single-choice question. The presenter enters its exact correct option code and sets an answer time of 5 to 120 seconds. Guests join at /live/join.
+The disposable test stack opts in to Game Show through `LIVE_GAME_SHOW_ENABLED`. From a saved public publication with unconditional single-choice questions, choose **Present a Game Show** and set a correct answer and a time of 5 to 120 seconds for each question. Use **Close question** before advancing to the next question. The standalone `/live/game-host` development form accepts one published question with its exact correct option code. Guests join at `/live/join`.
 
-Opening the question starts the PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private accuracy_v1 rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. Scores and the answer key stay private in this slice.
+Opening each question starts its PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private `accuracy_v1` rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. Scores and answer keys stay private throughout the room lifecycle.
 
 ### Local Classroom Learning
 

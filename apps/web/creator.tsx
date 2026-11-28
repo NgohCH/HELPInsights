@@ -12,6 +12,7 @@ import {
   type Workspace,
 } from "./api.ts";
 import { Results } from "./results.tsx";
+import { SurveyQr } from "./survey-qr.tsx";
 import { WorkspaceSurveys } from "./workspace-surveys.tsx";
 import {
   LivePresentationActions,
@@ -135,6 +136,7 @@ export function Creator({
     useState<SurveyDefinition | null>(null);
   const previewTrigger = useRef<HTMLButtonElement>(null);
   const [publicLink, setPublicLink] = useState("");
+  const [publicQrSurvey, setPublicQrSurvey] = useState("");
   const [liveVersion, setLiveVersion] = useState<LiveVersion>();
   const [liveMode, setLiveMode] = useState<LiveMode>();
   const [presentations, setPresentations] = useState<
@@ -524,6 +526,9 @@ export function Creator({
         throw error;
       });
       setPublicLink("/respond/" + data.publicToken);
+      setPublicQrSurvey(
+        audience.mode === "open" && !offerResearchConsent ? draft.id : "",
+      );
       const questions = savedDefinition?.pages.flatMap(
         (page) => page.questions,
       );
@@ -981,6 +986,13 @@ export function Creator({
                 >
                   Open respondent link
                 </a>
+                {draft?.id === publicQrSurvey && (
+                  <SurveyQr
+                    key={publicLink}
+                    path={publicLink}
+                    disabled={pending || savedSurveyWriting}
+                  />
+                )}
                 {canPresentLive && liveVersion && (
                   <LivePresentationActions
                     version={liveVersion}
@@ -1028,6 +1040,11 @@ export function Creator({
             saving={savedSurveyWriting}
             setSaving={setSavedSurveyWriting}
             onHelp={(button) => openGuide(button, "preview")}
+            onCollectionChanged={(surveyId) =>
+              setPublicQrSurvey((current) =>
+                current === surveyId ? "" : current,
+              )
+            }
             onPresent={canPresentLive ? showPresenter : undefined}
             onPresentFormal={
               institutionalSession && canPresentLive
@@ -1113,6 +1130,7 @@ export function Creator({
                   surveyId: version.surveyId,
                   title: version.title,
                   options: version.options,
+                  gameShowQuestions: version.gameShowQuestions,
                   classroomQuestions: version.classroomQuestions,
                   returnToSurvey: () => setLiveMode(undefined),
                   ...(institutionalSession &&
