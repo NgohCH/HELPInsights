@@ -232,3 +232,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `6ad373418813` passed 40 unit tests, 17 focused PostgreSQL and HTTP tests, and three real Chromium regression journeys. The synthetic learner's two sessions resolved to one durable attempt, still gated by the exact pinned policy. Confirmed disposable volume cleanup. [Exact source evidence](../evidence/WP-055-formal-admission/6ad3734188136352fa24158177bce658d6d1a73c.md).
 - Migration 030 keeps Formal Assessment admission separately disabled by default. Seeded upgrade, authenticated answering, delayed results, dedicated browser journeys, and cumulative acceptance remain open.
+
+
+## WP-055 Formal admission expiry during PostgreSQL waits
+
+- Exact source `1ab3cd64a422` passed 40 unit tests, 14 PostgreSQL and HTTP tests, and three real Chromium regressions. Migration 032 rechecks expiry after row locks and unique insert waits. The observed grant, PIN and session cases denied expired requests, left no new denied write, and preserved a competing committed attempt. The seeded 029-to-030 upgrade preserved prior rows and checksum history. [Exact source evidence](../evidence/WP-055-formal-admission/1ab3cd64a422712b3f8e3577681dadd193aaec4c.md).
