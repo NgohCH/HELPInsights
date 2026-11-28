@@ -14,6 +14,7 @@ test("saved Ranking uses explicit keyboard and mobile positions and exports the 
   browser,
   baseURL,
 }) => {
+  test.setTimeout(60_000);
   const { workspace, ownerToken, retentionPolicy, sql } = surveyFixture();
   const headers = { Authorization: "Bearer " + ownerToken };
   const title = "Synthetic facility priorities";
@@ -98,7 +99,7 @@ test("saved Ranking uses explicit keyboard and mobile positions and exports the 
   await details.getByRole("button", { name: "Preview saved draft" }).click();
   const preview = surveys.getByRole("region", { name: "Draft preview" });
   const positions = [1, 2, 3].map((rank) =>
-    preview.getByLabel("Rank " + rank, { exact: true }),
+    preview.getByRole("combobox", { name: "Rank " + rank, exact: true }),
   );
   await expect(preview.getByRole("combobox")).toHaveCount(3);
   for (const control of positions) await expect(control).toHaveValue("");
@@ -137,13 +138,13 @@ test("saved Ranking uses explicit keyboard and mobile positions and exports the 
     const responder = await mobile.newPage();
     await responder.goto((await link.getAttribute("href"))!);
     await responder
-      .getByLabel("Rank 1", { exact: true })
+      .getByRole("combobox", { name: "Rank 1", exact: true })
       .selectOption({ label: "Café" });
     await responder
-      .getByLabel("Rank 2", { exact: true })
+      .getByRole("combobox", { name: "Rank 2", exact: true })
       .selectOption({ label: "Gym" });
     await responder
-      .getByLabel("Rank 3", { exact: true })
+      .getByRole("combobox", { name: "Rank 3", exact: true })
       .selectOption({ label: "Quiet library" });
     await responder.getByRole("button", { name: "Submit response" }).tap();
     await expect(responder.getByRole("status")).toHaveText(
@@ -165,6 +166,32 @@ test("saved Ranking uses explicit keyboard and mobile positions and exports the 
     ),
   ).toEqual([{ questionId: saved.id, value: orderedCodes }]);
 
+  await edit.click();
+  await question.getByLabel("Option 2 wording").fill("Library study space");
+  await question
+    .getByRole("button", { name: "Add option", exact: true })
+    .click();
+  await question.getByLabel("Option 4 wording").fill("Outdoor courtyard");
+  await save.click();
+  await expect(edit).toBeVisible();
+
+  await details.getByRole("button", { name: "Publish saved draft" }).click();
+  await details
+    .getByRole("combobox", { name: "Audience", exact: true })
+    .selectOption("open");
+  const republishing = page.waitForResponse((reply) =>
+    reply.url().endsWith(endpoint + "/publish"),
+  );
+  await details.getByRole("button", { name: "Publish version" }).click();
+  const newer = await republishing;
+  expect(newer.status()).toBe(201);
+  const { id: newerId } = await newer.json();
+  expect(newerId).not.toBe(versionId);
+  const reportingVersion = details.getByRole("combobox", {
+    name: "Reporting publication",
+  });
+  await expect(reportingVersion).toHaveValue(newerId);
+  await reportingVersion.selectOption(versionId);
   await details.getByRole("button", { name: "View results" }).click();
   await expect(details.getByText("1 response", { exact: true })).toBeVisible();
   const exporting = page.waitForEvent("download");
