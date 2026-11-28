@@ -230,3 +230,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Combined Classroom and public administration
 
 - Exact source 572f0a6f2f05240f4741f7d9daa300909ae98f03 passed 40 unit, 76 real PostgreSQL integration, two security and 62 Chromium tests locally and on GitHub, with confirmed volume cleanup. [Verification, component records and review findings](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md).
+
+## ENG-013d Long text questions
+
+- Exact d197939ddcef4cf6f97362a98cb79a3c09f8509b passed focused local PostgreSQL and Chromium and full hosted verification. [Test-first results and review](../evidence/ENG-013d/d197939ddcef4cf6f97362a98cb79a3c09f8509b.md).
