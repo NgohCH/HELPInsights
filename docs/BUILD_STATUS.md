@@ -54,6 +54,7 @@
 | ENG-013c Multiple Choice | VERIFIED_INTEGRATION | Authoring, preview, collection, privacy and JASP export passed focused and combined verification. [Evidence](../evidence/ENG-013c/471b2ded6b17c1a25c346cce792ec1eca3a9bb9c.md). |
 | ENG-018c optional deployment checklist checks | VERIFIED_INTEGRATION | Deployment process tests and the exact local command verified the optional Classroom and public-creator attestations. Target environment and production approval remain separate. [Evidence](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md). |
 | Combined Classroom and public administration | VERIFIED_INTEGRATION | Exact 572f0a6f2f05 passed 40 unit, 76 real PostgreSQL integration, two security and 62 Chromium tests locally and on GitHub. [Evidence](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md). |
+| ENG-013d Long text questions | VERIFIED_LOCAL | Exact d197939ddcef passed real PostgreSQL and Chromium focused checks and full hosted runtime with 42 unit, 77 PostgreSQL integration, two security and 63 Chromium tests. The local combined gate remains open. [Evidence](../evidence/ENG-013d/d197939ddcef4cf6f97362a98cb79a3c09f8509b.md). |
 | Remaining platform features | IN_PROGRESS | Recovery notices, Formal Assessment, remaining advanced authoring, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 

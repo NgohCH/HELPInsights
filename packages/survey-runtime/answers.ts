@@ -8,6 +8,8 @@ import {
 
 export type Answer = { questionId: string; value: string | number | string[] };
 
+export const textAnswerLength = { short_text: 500, long_text: 5_000 } as const;
+
 export function parseAnswers(
   definition: SurveyDefinition,
   value: unknown,
@@ -67,9 +69,10 @@ export function parseAnswers(
         break;
       }
       case "short_text":
+      case "long_text":
         answers.push({
           questionId: question.id,
-          value: label(input, "Answer", 500),
+          value: label(input, "Answer", textAnswerLength[question.type]),
         });
         break;
       case "nps":

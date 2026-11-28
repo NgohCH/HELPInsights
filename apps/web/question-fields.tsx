@@ -1,4 +1,7 @@
-import type { Answer } from "../../packages/survey-runtime/answers.ts";
+import {
+  textAnswerLength,
+  type Answer,
+} from "../../packages/survey-runtime/answers.ts";
 import { useState } from "react";
 import {
   isQuestionVisible,
@@ -60,6 +63,20 @@ export function QuestionFields({
         {page.title && <PageHeading>{page.title}</PageHeading>}
         {visibleQuestions.map((question) => {
           const title = renderQuestionTitle(question, questionsById, choices);
+          if (question.type === "long_text") {
+            return (
+              <label key={question.id}>
+                {title}
+                <textarea
+                  className="long-answer"
+                  name={question.id}
+                  rows={5}
+                  maxLength={textAnswerLength.long_text}
+                  required={question.required}
+                />
+              </label>
+            );
+          }
           const single = question.type === "single_choice";
           return single || question.type === "multiple_choice" ? (
             <fieldset key={question.id}>
@@ -107,7 +124,11 @@ export function QuestionFields({
                 aria-describedby={
                   question.type === "nps" ? question.id + "-range" : undefined
                 }
-                maxLength={question.type === "short_text" ? 500 : undefined}
+                maxLength={
+                  question.type === "short_text"
+                    ? textAnswerLength.short_text
+                    : undefined
+                }
                 required={question.required}
               />
               {question.type === "nps" && (

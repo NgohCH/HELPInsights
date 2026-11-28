@@ -2578,6 +2578,7 @@ components:
           type: string
         type:
           type: string
+          description: Saved Long text questions accept up to 5,000 characters in one multiline value. Short text accepts up to 500 characters. The complete JSON request remains limited to 65,536 bytes.
           enum:
           - short_text
           - long_text
