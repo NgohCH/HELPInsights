@@ -101,11 +101,16 @@ test("one invitation admits one anonymous response to the pinned publication", a
 
   const answers = [{ questionId: "rating", value: "useful" }];
   const key = randomUUID();
-  const submit = (retryKey: string, id: string, values = answers) =>
+  const submit = (
+    retryKey: string,
+    id: string,
+    values = answers,
+    invitationToken = token,
+  ) =>
     fetch(resolver + "/responses", {
       method: "POST",
       headers: {
-        ...guest,
+        "X-Survey-Invitation": invitationToken,
         "Content-Type": "application/json",
         "Idempotency-Key": retryKey,
       },
@@ -113,11 +118,13 @@ test("one invitation admits one anonymous response to the pinned publication", a
     });
   assert.equal((await submit(key, previous.id)).status, 400);
   assert.equal((await submit(key, version.id, [])).status, 400);
-  const accepted = await submit(key, version.id);
-  assert.equal(accepted.status, 201);
-  const receipt = await accepted.json();
-  const replay = await submit(key, version.id);
-  assert.equal(replay.status, 200);
+  const concurrent = await Promise.all([
+    submit(key, version.id),
+    submit(key, version.id),
+  ]);
+  assert.deepEqual(concurrent.map(({ status }) => status).sort(), [200, 201]);
+  const receipt = await concurrent.find(({ status }) => status === 201)!.json();
+  const replay = concurrent.find(({ status }) => status === 200)!;
   assert.deepEqual(await replay.json(), receipt);
   assert.equal(
     (
@@ -159,4 +166,65 @@ test("one invitation admits one anonymous response to the pinned publication", a
       categories: [],
     },
   ]);
+
+  assert.equal(
+    sql(`
+      SELECT concat_ws(',',
+        has_any_column_privilege('helpinsights_app', 'public.survey_invitations', 'SELECT,INSERT,UPDATE'),
+        has_table_privilege('helpinsights_app', 'public.survey_invitations', 'DELETE,TRUNCATE'),
+        has_function_privilege('helpinsights_app', 'public.accept_response_internal(bytea,uuid,bytea,bytea,jsonb)', 'EXECUTE'),
+        has_function_privilege('helpinsights_app', 'public.resolve_distribution(bytea)', 'EXECUTE')
+      )
+    `),
+    "f,f,f,f",
+  );
+
+  const secondLink = await issue(version.id);
+  assert.equal(secondLink.status, 201);
+  const secondToken = (await secondLink.json()).path.slice("/invite#".length);
+  assert.equal(
+    (await submit(key, version.id, answers, secondToken)).status,
+    409,
+  );
+  const race = await Promise.all([
+    submit(randomUUID(), version.id, answers, secondToken),
+    submit(randomUUID(), version.id, answers, secondToken),
+  ]);
+  assert.deepEqual(race.map(({ status }) => status).sort(), [201, 404]);
+  assert.equal(
+    sql(
+      `SELECT count(*) FROM public.responses WHERE survey_version_id = '${version.id}'`,
+    ),
+    "2",
+  );
+
+  const outstanding = await issue(version.id);
+  assert.equal(outstanding.status, 201);
+  const outstandingToken = (await outstanding.json()).path.slice(
+    "/invite#".length,
+  );
+  const next = await publish("invitation");
+  assert.equal(next.status, 201);
+  const nextVersion = await next.json();
+  assert.equal((await issue(version.id)).status, 400);
+  assert.equal(
+    (await submit(randomUUID(), nextVersion.id, answers, outstandingToken))
+      .status,
+    400,
+  );
+  const oldLink = await fetch(resolver, {
+    headers: { "X-Survey-Invitation": outstandingToken },
+  });
+  assert.equal(oldLink.status, 200);
+  assert.equal((await oldLink.json()).surveyVersionId, version.id);
+  const closing = await fetch(survey + "/close", {
+    method: "POST",
+    headers: owner,
+  });
+  assert.equal(closing.status, 200);
+  assert.equal(
+    (await submit(randomUUID(), version.id, answers, outstandingToken)).status,
+    404,
+  );
+  assert.equal((await submit(key, version.id)).status, 404);
 });
