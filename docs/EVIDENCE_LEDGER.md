@@ -292,3 +292,5 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb` passed 75 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests locally and on GitHub. The prior authoring and invitation code and migrations stayed intact. Both isolated stacks confirmed resource removal.
 - Independent integration review confirmed the role boundary and exact additive migration. The acceptance records the remaining same-database invitation upgrade and post-commit acknowledgement questions. [Exact evidence](../evidence/ENG-INTEGRATION/1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb.md)
+
+ENG-013 public survey response limit. Revision 73accd4 passed concurrent submission, invalid input, migration and restore checks. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
