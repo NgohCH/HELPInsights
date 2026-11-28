@@ -34,6 +34,8 @@ services:
       timeout: 2s
       retries: 20
   app:
+    ports: !override
+      - "127.0.0.1:${HELPINSIGHTS_STACK_TEST_PORT:-}:3000"
     labels:
       org.helpinsights.test-run: ${HELPINSIGHTS_TEST_PROJECT:?Run pnpm test:stack}
     environment:
