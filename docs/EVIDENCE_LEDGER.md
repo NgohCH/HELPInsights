@@ -211,7 +211,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 ## ENG-017b worker recovery notices in cumulative Operations
 
-- The baseline reproduced the missing authenticated route and inbox under both development and University sign-in. Exact source `410214be21bea475ebe0308a9a794eb4d3a0b8b9` passed three focused real PostgreSQL and two Chromium tests, with confirmed disposable cleanup. The seeded upgrade preserved migration 028 and the existing worker incident. University viewers and public creator sessions received no notice access. Hosted and combined local verification remain open. [Verification report](../evidence/ENG-017b/410214be21bea475ebe0308a9a794eb4d3a0b8b9.md).
+- The baseline reproduced the missing authenticated route and inbox under both development and University sign-in. Exact source `410214be21bea475ebe0308a9a794eb4d3a0b8b9` passed three focused PostgreSQL tests and two Chromium journeys locally, and 40 unit, 79 PostgreSQL integration, two security and 64 Chromium tests on GitHub. The seeded upgrade preserved migration 028 and the existing worker incident. University viewers and public creator sessions received no notice access. [Hosted runtime](https://github.com/NgohCH/HELPInsights/actions/runs/46154422149) · [Verification report](../evidence/ENG-017b/410214be21bea475ebe0308a9a794eb4d3a0b8b9.md).
+- On 2026-11-28, the review regression reproduced focus loss after Enter and newer acknowledged history crowding the older unread notice out of the 100-item inbox. Exact repair `1c24a4d7e66908f2c17fbd0892f36f43b453f820` passed four PostgreSQL integration and two Chromium tests. Both follow-up stacks confirmed disposable cleanup. Hosted verification of the repair and full local cumulative verification remain open. [Review evidence](../evidence/ENG-017b/410214be21bea475ebe0308a9a794eb4d3a0b8b9.md#2026-11-28-keyboard-focus-and-unread-priority).
 
 ## Cumulative synthetic workspace
 
