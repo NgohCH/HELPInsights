@@ -14,6 +14,7 @@ const adminEndpoint = "/api/v1/admin/tools/template-copy";
 
 test("synthetic local setup grants one University administrator and survives app and PostgreSQL restart", async ({
   browser,
+  launchOptions,
 }) => {
   test.setTimeout(150_000);
   const stack = runningTestStack();
@@ -344,10 +345,18 @@ test("synthetic local setup grants one University administrator and survives app
       const context = await target.newContext({ baseURL: base });
       try {
         const page = await context.newPage();
-        await page.goto("/admin/settings");
-        await page
-          .getByRole("link", { name: "Sign in with University account" })
-          .click();
+        const [bundle] = await Promise.all([
+          page.waitForResponse(base + "/assets/main.js", { timeout: 10_000 }),
+          page.goto("/admin/settings"),
+        ]);
+        expect(bundle.status()).toBe(200);
+        expect(bundle.headers()["content-type"]).toContain("javascript");
+        expect((await bundle.body()).length).toBeGreaterThan(0);
+        const signIn = page.getByRole("link", {
+          name: "Sign in with University account",
+        });
+        await expect(signIn).toBeVisible();
+        await signIn.click();
         await expect(page).toHaveTitle("Synthetic University");
         await page.getByRole("button", { name: subject, exact: true }).click();
         await expect(page).toHaveURL(/\/admin\/settings$/);
@@ -377,8 +386,14 @@ test("synthetic local setup grants one University administrator and survives app
       sql("SELECT to_jsonb(s) FROM public.first_admin_setup s WHERE singleton"),
     ).toBe(marker);
     expect(await redeem(proof)).toEqual(denied);
-    await checkUniversity(browser, adminSubject, 200);
-    await checkUniversity(browser, memberSubject, 403);
+    // Start Chromium after the restart and the setup probe have finished changing the Docker network.
+    const recoveredBrowser = await browser.browserType().launch(launchOptions);
+    try {
+      await checkUniversity(recoveredBrowser, adminSubject, 200);
+      await checkUniversity(recoveredBrowser, memberSubject, 403);
+    } finally {
+      await recoveredBrowser.close();
+    }
   } finally {
     try {
       if (siblingStarted) stack.docker(["rm", "--force", sibling]);
