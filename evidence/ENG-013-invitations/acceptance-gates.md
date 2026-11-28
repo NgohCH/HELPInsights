@@ -1,0 +1,10 @@
+# Invitation acceptance beyond the first roundtrip
+
+The acceptance probes use exact backend and browser source at `3be6920a5f5a7601681559b3fccdce4c7895204d` in a separate worktree. They require a labelled disposable Compose stack and use synthetic answers, invitations and author accounts.
+
+- Start a disposable PostgreSQL database with migrations 001 through 034, seed an ordinary open publication and response receipt, then apply 035 twice. Independently pin the normalized Git checksum ledger and verify unchanged historical timestamps, exact old definition and response receipt, and runtime-role denial of direct ledger access and legacy access to invitation publications.
+- Hold the unchanged invitation row while the runtime admission call enters PostgreSQL's lock wait, verify blocking while the database clock is still before expiry, and release only after the database clock passes expiry. The original caller must observe no response or consumption. Repeat with a unique response key held by another uncommitted transaction to exercise the post-insert clock check and rollback.
+- Make PostgreSQL fail a response insert after validation using a disposable scoped fixture. Confirm the response and consumption both remain absent. Remove the fault and retry the same invitation and key successfully exactly once.
+- Exercise 20 simultaneous per-publication mints, workspace contention across multiple current publications, database-clock rollover, expired link denial and retry-after bounds. A fresh sibling app started without the test flag must fail closed even when running against migrated data with a valid invitation. Ordinary open collection keeps working.
+- Consume two links for one publication using distinct retry keys. A link and key can recover their own receipt. Crossing keys on spent links must return the generic 404, and a collision with an unused link must preserve that link and return 409.
+- Capture exact commands and actual numerical outcomes, verify labelled cleanup, and fold these proofs into the first PostgreSQL and Chromium roundtrip and independent review before promotion.
