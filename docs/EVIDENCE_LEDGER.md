@@ -209,6 +209,12 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Final verification revision `bf7e55c03766c98f7e8fa31b7f8ab4423d85e368` passed the full hosted runtime. Focused local evidence records the seeded upgrade, reviewer and basis checks, duplicate approval, redacted receipt and held-response UI repair. [Verification report](../evidence/ENG-012a/9534446e740e6858958cdff0b59a5559ff03397d.md).
 
+## ENG-017b worker recovery notices in cumulative Operations
+
+- The baseline reproduced the missing authenticated route and inbox under both development and University sign-in. Exact source `410214be21bea475ebe0308a9a794eb4d3a0b8b9` passed three focused PostgreSQL tests and two Chromium journeys locally, and 40 unit, 79 PostgreSQL integration, two security and 64 Chromium tests on GitHub. The seeded upgrade preserved migration 028 and the existing worker incident. University viewers and public creator sessions received no notice access. [Hosted runtime](https://github.com/NgohCH/HELPInsights/actions/runs/46154422149) · [Verification report](../evidence/ENG-017b/410214be21bea475ebe0308a9a794eb4d3a0b8b9.md).
+- On 2026-11-28, the review regression reproduced focus loss after Enter and newer acknowledged history crowding the older unread notice out of the 100-item inbox. Exact repair `1c24a4d7e66908f2c17fbd0892f36f43b453f820` passed four PostgreSQL integration and two Chromium tests. Both follow-up stacks confirmed disposable cleanup. The exact repaired hosted runtime passed 40 unit, 80 PostgreSQL integration, two security and 64 Chromium tests. Full local cumulative verification remains open. [Review evidence](../evidence/ENG-017b/410214be21bea475ebe0308a9a794eb4d3a0b8b9.md#2026-11-28-keyboard-focus-and-unread-priority).
+- The exact recovery-notice review repair 1c24a4d7e669 passed the full hosted suite and confirmed disposable volume cleanup. [Verification](../evidence/ENG-017b/410214be21bea475ebe0308a9a794eb4d3a0b8b9.md).
+
 ## Cumulative synthetic workspace
 
 - Exact application source `b6ac3e48c721c8aefb481177f25a686f86e896a5` passed ten focused Chromium workflows in one real PostgreSQL and WebSocket stack. [Cumulative verification report](../evidence/ENG-INTEGRATION/b6ac3e48c721c8aefb481177f25a686f86e896a5.md)
@@ -230,3 +236,23 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Combined Classroom and public administration
 
 - Exact source 572f0a6f2f05240f4741f7d9daa300909ae98f03 passed 40 unit, 76 real PostgreSQL integration, two security and 62 Chromium tests locally and on GitHub, with confirmed volume cleanup. [Verification, component records and review findings](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md).
+
+## WP-055 Formal Assessment admission
+
+- Exact source `6ad373418813` passed 40 unit tests, 17 focused PostgreSQL and HTTP tests, and three real Chromium regression journeys. The synthetic learner's two sessions resolved to one durable attempt, still gated by the exact pinned policy. Confirmed disposable volume cleanup. [Exact source evidence](../evidence/WP-055-formal-admission/6ad3734188136352fa24158177bce658d6d1a73c.md).
+- Migration 030 keeps Formal Assessment admission separately disabled by default. The seeded upgrade was pending at that revision. The next record covers the admission upgrade and expiry tests. Authenticated answering, delayed results, dedicated browser journeys, and cumulative acceptance remain open.
+
+
+## WP-055 Formal admission expiry during PostgreSQL waits
+
+- Exact source `1ab3cd64a422` passed 40 unit tests, 14 PostgreSQL and HTTP tests, and three real Chromium regressions. Migration 032 rechecks expiry after row locks and unique insert waits. The observed grant, PIN and session cases denied expired requests, left no new denied write, and preserved a competing committed attempt. The seeded 029-to-030 upgrade preserved prior rows and checksum history. [Exact source evidence](../evidence/WP-055-formal-admission/1ab3cd64a422712b3f8e3577681dadd193aaec4c.md).
+
+## Synthetic operations integration checkpoint
+
+- Exact d2db5b5d80b7 passed 50 unit, 96 PostgreSQL/HTTP, two security and 68 Chromium checks locally. Hosted timing failures, exact fixture repairs, and independent review findings are recorded in the [verification report](../evidence/ENG-INTEGRATION/d2db5b5d80b7f30f0c7a388ec9c627c42a13038a.md). Combined promotion is pending.
+
+## ENG-013g Date questions
+
+- Exact aeeaa6a280e9 passed 53 units and one real PostgreSQL/HTTP and one mobile Chromium workflow. Both disposable runs confirmed volume cleanup. [Exact verification](../evidence/ENG-013g/aeeaa6a280e990a643ff6b560168faaa16deb31f.md).
+
+- Exact Date evidence tip 45c95777dd10 passed 53 unit, 97 real PostgreSQL and HTTP, two security and 70 Chromium checks with confirmed disposable cleanup. [Hosted gate](https://github.com/NgohCH/HELPInsights/actions/runs/46161787497)

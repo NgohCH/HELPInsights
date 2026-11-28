@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parseAnswers } from "../../packages/survey-runtime/answers.ts";
+import { assertSurveyResponseSize } from "../../packages/survey-runtime/response-size.ts";
 import type { SurveyDefinition } from "../../packages/survey-runtime/definition.ts";
 import { QuestionFields, readAnswers } from "./question-fields.tsx";
 
@@ -25,10 +26,15 @@ export function DraftPreview({
     setChecked(false);
     setError("");
     try {
-      parseAnswers(
+      const answers = readAnswers(
+        new FormData(event.currentTarget),
         definition,
-        readAnswers(new FormData(event.currentTarget), definition),
       );
+      parseAnswers(definition, answers);
+      assertSurveyResponseSize({
+        surveyVersionId: "00000000-0000-0000-0000-000000000000",
+        answers,
+      });
       setChecked(true);
     } catch (failure) {
       setError(

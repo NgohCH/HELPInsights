@@ -1,14 +1,16 @@
 import { useRef, useState, type FormEvent } from "react";
 import { caseCategories, casePriorities } from "../case-handoff-policy.ts";
 import { api } from "./api.ts";
+import { CaseDeliveryStatus } from "./case-delivery-status.tsx";
 
 type Receipt = { eventId: string; sanitisedSummary: string };
 
-export function CaseHandoff() {
+export function CaseHandoff({ deliveryEnabled }: { deliveryEnabled: boolean }) {
   const [approved, setApproved] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<Receipt>();
+  const [reviewProof, setReviewProof] = useState("");
   const tokenInput = useRef<HTMLInputElement>(null);
   const approvalInput = useRef<HTMLInputElement>(null);
   const attempt = useRef<{ signature: string; key: string }>(null);
@@ -31,6 +33,7 @@ export function CaseHandoff() {
     }
 
     setReceipt(undefined);
+    setReviewProof("");
     setError("");
     setPending(true);
     try {
@@ -48,6 +51,7 @@ export function CaseHandoff() {
         },
       );
       setReceipt(result.data);
+      if (deliveryEnabled) setReviewProof(String(data.get("token")));
       if (tokenInput.current) tokenInput.current.value = "";
       setApproved(false);
     } catch (failure) {
@@ -162,6 +166,13 @@ export function CaseHandoff() {
           <p>{receipt.sanitisedSummary}</p>
           <p>Event ID {receipt.eventId}</p>
         </section>
+      )}
+      {receipt && reviewProof && (
+        <CaseDeliveryStatus
+          key={receipt.eventId}
+          eventId={receipt.eventId}
+          token={reviewProof}
+        />
       )}
     </main>
   );

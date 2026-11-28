@@ -3,10 +3,39 @@ import {
   isQuestionVisible,
   label,
   object,
+  ratingValues,
   type SurveyDefinition,
 } from "./definition.ts";
 
 export type Answer = { questionId: string; value: string | number | string[] };
+
+export const textAnswerLength = { short_text: 500, long_text: 5_000 } as const;
+
+export const calendarDateBounds = {
+  min: "0001-01-01",
+  max: "9999-12-31",
+} as const;
+
+function parseCalendarDate(value: unknown): string {
+  const invalid = "Enter a valid date from 0001-01-01 through 9999-12-31";
+  if (
+    typeof value !== "string" ||
+    value.length !== 10 ||
+    !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) ||
+    value < calendarDateBounds.min ||
+    value > calendarDateBounds.max
+  )
+    throw new InvalidInput(invalid);
+
+  const [year, month, day] = value.split("-").map(Number);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const maxDay = month === 2 && leapYear ? 29 : monthLengths[month - 1];
+  if (maxDay === undefined || day < 1 || day > maxDay)
+    throw new InvalidInput(invalid);
+
+  return value;
+}
 
 export function parseAnswers(
   definition: SurveyDefinition,
@@ -67,10 +96,25 @@ export function parseAnswers(
         break;
       }
       case "short_text":
+      case "long_text":
         answers.push({
           questionId: question.id,
-          value: label(input, "Answer", 500),
+          value: label(input, "Answer", textAnswerLength[question.type]),
         });
+        break;
+      case "date":
+        answers.push({
+          questionId: question.id,
+          value: parseCalendarDate(input),
+        });
+        break;
+      case "rating":
+        if (
+          typeof input !== "number" ||
+          !ratingValues.some((value) => value === input)
+        )
+          throw new InvalidInput("Select a whole number from 1 to 5");
+        answers.push({ questionId: question.id, value: input });
         break;
       case "nps":
         if (

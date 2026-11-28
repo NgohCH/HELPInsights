@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 
 export function localDockerContext(preferred?: string) {
   if (process.env.DOCKER_HOST)
@@ -23,6 +24,13 @@ export function localDockerContext(preferred?: string) {
 export function testDocker(context: string, project: string) {
   if (!/^helpinsights-test-[a-f0-9]{12}$/.test(project)) {
     throw new Error("Invalid disposable Compose project");
+  }
+  for (const key of [
+    "HELPINSIGHTS_TEST_TICKETING_RELAY_KEY",
+    "HELPINSIGHTS_TEST_TICKETING_CONTROL_KEY",
+    "HELPINSIGHTS_TEST_TICKETING_DB_KEY",
+  ]) {
+    process.env[key] ??= randomBytes(32).toString("hex");
   }
   const env = { ...process.env, HELPINSIGHTS_TEST_PROJECT: project };
   const docker = (args: string[]) =>

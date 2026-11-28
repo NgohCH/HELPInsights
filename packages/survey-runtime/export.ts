@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { strToU8, zipSync } from "fflate";
 import type { Answer } from "./answers.ts";
-import { choiceColumn, type SurveyDefinition } from "./definition.ts";
+import {
+  choiceColumn,
+  ratingOptions,
+  type SurveyDefinition,
+} from "./definition.ts";
 
 export type ExportSource = {
   version_id: string;
@@ -83,6 +87,17 @@ export function createExport(source: ExportSource, now: Date) {
           "coded option",
         ]);
       }
+    } else if (question.type === "rating") {
+      for (const option of ratingOptions) {
+        codebook.push([
+          ...common,
+          "ordinal",
+          option.code,
+          option.label,
+          ...missingAndVersion,
+          "",
+        ]);
+      }
     } else {
       const kind =
         question.type === "nps"
@@ -96,11 +111,13 @@ export function createExport(source: ExportSource, now: Date) {
         "",
         "",
         ...missingAndVersion,
-        kind === "text"
-          ? "spreadsheet formula escaping"
-          : question.type === "nps"
-            ? "recommendation score (0–10)"
-            : "",
+        question.type === "date"
+          ? "ISO calendar date (YYYY-MM-DD)"
+          : kind === "text"
+            ? "spreadsheet formula escaping"
+            : question.type === "nps"
+              ? "recommendation score (0–10)"
+              : "",
       ]);
     }
   }
