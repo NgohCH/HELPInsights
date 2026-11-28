@@ -12,9 +12,13 @@ In **Workspace surveys**, the saved survey details offer live presentation for t
 
 The University presenter can choose **Resume live presentation** after reloading the creator tab or leaving setup for a different publication in the same mode. The creator tab stores only the UUID of the most recently opened room. Opening a new lobby replaces the reference. The host-only snapshot authorises the current browser session before offering the action, and the WebSocket authenticates again when it connects. Connected participants stay in the room. Finished rooms and references rejected by the server are dropped. The PIN is displayed when the lobby is opened, and PostgreSQL keeps its hash. A resumed lobby uses any PIN already shared with guests until it expires.
 
-## Formal Assessment admission
+## Formal Assessment
 
-The opt-in API slice opens rooms from a current University-only publication with an approved workspace policy. The room pins that policy version. A University learner needs the current browser session, a grant for that exact policy and a valid lobby PIN to be admitted. Attempt lookup rechecks eligibility and returns the learner's own opaque identifiers, including after the PIN expires. The remaining Formal Assessment gates cover presenter controls, authenticated answers, delayed score release, retention, and real browser and WebSocket journeys.
+The opt-in synthetic workflow opens a room from a current University-only publication with at least two unconditional single-choice questions. The room pins its approved workspace eligibility policy and freezes the presenter's correct-option choices. Each signed learner needs an active grant for that policy and a valid lobby PIN. Direct room recovery verifies the same attempt after the PIN expires.
+
+The presenter can resume the same unreleased room after reloading the creator tab. The presenter opens and closes questions, ends the session, and explicitly releases results. Accepted answers store a durable receipt and earn one point for a correct choice. Each learner sees their own total after release. The dedicated authenticated browser journey and seeded upgrade passed in the disposable stack. [Exact runtime evidence](../evidence/WP-055-formal-runtime/6763f2421320752e7e54ab4f474c2d771782588f.md)
+
+Formal timed accommodations, classroom-scale testing, educator exports, retention acceptance and live University acceptance are separate gates.
 
 ## User journeys
 
