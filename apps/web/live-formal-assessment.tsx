@@ -275,7 +275,8 @@ export function FormalPresenter({
   );
 }
 
-export function FormalLearner({ roomId }: { roomId?: string }) {
+export function FormalLearner({ roomId: initialRoomId }: { roomId?: string }) {
+  const [roomId, setRoomId] = useState(initialRoomId);
   const [session, setSession] = useState<
     "checking" | "signed-out" | "signed-in"
   >("checking");
@@ -313,9 +314,12 @@ export function FormalLearner({ roomId }: { roomId?: string }) {
         if (!controller.signal.aborted) setSession("signed-out");
         return;
       }
-      if (!roomId) return;
+      if (!initialRoomId) return;
       try {
-        await api<FormalAttempt>(assessmentApi(roomId) + "/attempt", options);
+        await api<FormalAttempt>(
+          assessmentApi(initialRoomId) + "/attempt",
+          options,
+        );
         if (!controller.signal.aborted) setAdmitted(true);
       } catch {
         if (!controller.signal.aborted) setError("Assessment unavailable");
@@ -323,7 +327,7 @@ export function FormalLearner({ roomId }: { roomId?: string }) {
     }
     void check();
     return () => controller.abort();
-  }, [roomId]);
+  }, [initialRoomId]);
 
   async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -340,11 +344,14 @@ export function FormalLearner({ roomId }: { roomId?: string }) {
       const destination = "/live/assessment/" + data.roomId;
       if (!formalRoomPath.test(destination))
         throw new Error("Assessment unavailable");
-      window.location.replace(destination);
+      window.history.replaceState(window.history.state, "", destination);
+      setRoomId(data.roomId);
+      setAdmitted(true);
     } catch (failure) {
       setError(
         failure instanceof Error ? failure.message : "Assessment unavailable",
       );
+    } finally {
       setPending(false);
     }
   }
