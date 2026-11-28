@@ -1,21 +1,26 @@
 import { createInterface } from "node:readline";
 
 const flags = process.argv.slice(2);
+const optionalFlags = [
+  "--public-creators",
+  "--classroom",
+  "--formal-assessment",
+];
 const usage =
-  "corepack pnpm deploy:checklist [--public-creators] [--classroom]";
+  "corepack pnpm deploy:checklist " +
+  optionalFlags.map((flag) => "[" + flag + "]").join(" ");
 if (flags.includes("--help")) {
   console.log(usage);
   process.exit(0);
 }
-if (
-  flags.some((flag) => flag !== "--public-creators" && flag !== "--classroom")
-) {
+if (flags.some((flag) => !optionalFlags.includes(flag))) {
   console.error("Unknown checklist option. Use " + usage);
   process.exit(2);
 }
 const components = {
   publicCreators: flags.includes("--public-creators"),
   classroom: flags.includes("--classroom"),
+  formalAssessment: flags.includes("--formal-assessment"),
 };
 
 const terminal = createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -54,6 +59,14 @@ const integrations =
     "no",
   ]));
 
+const incompatibleFormalAudience =
+  components.formalAssessment && audience === "public";
+if (incompatibleFormalAudience) {
+  console.log(
+    "Formal Assessment requires a University audience. Select University or both for that target.",
+  );
+}
+
 const audienceChecks = [
   audience !== "university"
     ? "Submit to a public survey without University sign-in."
@@ -90,6 +103,11 @@ const steps = [
     components.classroom,
   ],
   [
+    "formal-assessment",
+    "Verify the approved University provider and pinned eligibility policy. Confirm an ineligible signed-in user cannot join. Verify HTTPS and WebSocket upgrades through the target proxy. Use synthetic participants to verify scores stay hidden until the presenter releases them after ending. Verify private score release and confirm each learner recovers the same attempt and only their own score after an app restart.",
+    components.formalAssessment,
+  ],
+  [
     "integrations",
     "For each enabled client, verify its owner, permissions, workspace scope, a permitted API call and an out-of-scope denial.",
     integrations !== "no",
@@ -109,13 +127,18 @@ const checks: {
   status: "pending" | "passed" | "failed" | "skipped";
 }[] = steps.map(([id, , enabled]) => ({
   id,
-  status: enabled === false ? "skipped" : "pending",
+  status:
+    enabled === false
+      ? "skipped"
+      : id === "formal-assessment" && incompatibleFormalAudience
+        ? "failed"
+        : "pending",
 }));
 
 try {
   if (integrations !== undefined) {
     for (const [index, [, prompt]] of steps.entries()) {
-      if (checks[index].status === "skipped") continue;
+      if (checks[index].status !== "pending") continue;
       const answer = await ask(prompt + " (pass, fail)", ["pass", "fail"]);
       if (answer === undefined) break;
       checks[index].status = answer === "pass" ? "passed" : "failed";
