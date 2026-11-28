@@ -313,7 +313,11 @@ test("a University presenter releases distinct private Formal scores and a signe
     const reopening = first.waitForResponse((response) =>
       response.url().endsWith("/api/v1/live-assessments/" + id + "/attempt"),
     );
-    await first.goto(stack.baseUrl() + roomPath);
+    const restartedOrigin = stack.baseUrl();
+    expect(restartedOrigin, "loopback origin after the real app restart").toBe(
+      baseURL,
+    );
+    await first.goto(restartedOrigin + roomPath);
     const sameAttempt = await reopening;
     expect(sameAttempt.status()).toBe(200);
     expect(await sameAttempt.json()).toEqual(attempt);
