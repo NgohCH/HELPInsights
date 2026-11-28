@@ -4,7 +4,7 @@ import { definition, surveyFixture } from "./survey.ts";
 export const eligibleRegistryProof = "registry_fixture_eligible";
 export const ineligibleRegistryProof = "registry_fixture_ineligible";
 
-export function registryFixture() {
+export function registryFixture(headers: Record<string, string> = {}) {
   const fixture = surveyFixture();
   const origin = fixture.stack.baseUrl();
   const request = (
@@ -15,6 +15,7 @@ export function registryFixture() {
     fetch(origin + "/api/v1" + path, {
       method,
       headers: {
+        ...headers,
         ...options.headers,
         ...(options.body ? { "Content-Type": "application/json" } : {}),
       },

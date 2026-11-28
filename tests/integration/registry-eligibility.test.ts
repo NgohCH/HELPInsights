@@ -124,7 +124,8 @@ test("Registry verification gates its exact distribution without changing open c
 });
 
 test("a stopped Registry simulator issues no capabilities and eligibility recovers after restart", async () => {
-  const { request, publish, stack } = registryFixture();
+  // Synchronous Docker operations can outlast an idle loopback connection.
+  const { request, publish, stack } = registryFixture({ Connection: "close" });
   const survey = await publish("registry-synthetic");
   const check = () =>
     request(survey.path + "/eligibility", "POST", {
