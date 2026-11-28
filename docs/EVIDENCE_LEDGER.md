@@ -258,3 +258,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## ENG-013f Ranking questions
 
 - Ranking passed five focused units and 55 full units. At 129ecab, one PostgreSQL/HTTP and one Chromium workflow passed, including querying the exact older publication after changing its options. [Review and runtime evidence](../evidence/ENG-013f/129ecab.md).
+
+## Date and Formal cohort verification
+
+- Exact aeeaa6a280e9 verified saved and mobile Date authoring, PostgreSQL and the version-bound JASP archive. [Date evidence](../evidence/ENG-013g/aeeaa6a280e990a643ff6b560168faaa16deb31f.md).
+- Exact 23bc2db passed a 50-learner Formal cohort, two rounds of durable receipts and selected recovery after restart. [Cohort evidence](../evidence/WP-055-formal-concurrency/23bc2dbb45c4986e4d2e6f0870608da4a9604cab.md).

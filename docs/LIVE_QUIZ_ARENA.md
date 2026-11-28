@@ -18,7 +18,7 @@ The opt-in synthetic workflow opens a room from a current University-only public
 
 The presenter can resume the same unreleased room after reloading the creator tab. The presenter opens and closes questions, ends the session, and explicitly releases results. Accepted answers store a durable receipt and earn one point for a correct choice. Each learner sees their own total after release. The dedicated authenticated browser journey and seeded upgrade passed in the disposable stack. [Exact runtime evidence](../evidence/WP-055-formal-runtime/6763f2421320752e7e54ab4f474c2d771782588f.md)
 
-Formal timed accommodations, classroom-scale testing, educator exports, retention acceptance and live University acceptance are separate gates.
+One synthetic cohort passed with 50 signed learners, 51 WebSocket connections and 100 durable receipts. Multiple app replicas, timed accommodations, educator exports, retention acceptance and live University acceptance remain separate gates. [Cohort evidence](../evidence/WP-055-formal-concurrency/23bc2dbb45c4986e4d2e6f0870608da4a9604cab.md)
 
 ## User journeys
 
