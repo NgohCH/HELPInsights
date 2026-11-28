@@ -191,10 +191,10 @@ legend {
 .link-row {
   margin-top: 1rem;
 }
-.survey-qr {
+.share-qr {
   margin-block: 0.75rem;
 }
-.survey-qr canvas:not([hidden]) {
+.share-qr canvas:not([hidden]) {
   display: block;
   height: auto;
   max-width: 100%;
