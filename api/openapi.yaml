@@ -581,7 +581,7 @@ paths:
         Available when Live Quiz is enabled. Requires the current workspace owner or editor.
         Only the latest immutable publication is considered. Live Poll requires an open,
         consent-free publication with unconditional single-choice questions. Game Show
-        additionally requires its feature mode to be enabled and exactly one question.
+        additionally requires its feature mode to be enabled.
         Classroom Learning requires its mode to be enabled, a University browser
         session, and at least two questions.
       security:
@@ -604,29 +604,24 @@ paths:
                       title: { type: string }
                       gameShowOptions:
                         type: array
+                        description: The option list for a compatible singleton Game Show publication.
                         items:
                           type: object
                           required: [code, label]
                           properties:
                             code: { type: string }
                             label: { type: string }
+                      gameShowQuestions:
+                        type: array
+                        minItems: 2
+                        description: The authored questions of a compatible multi-question Game Show publication. No answer keys are included.
+                        items:
+                          $ref: '#/components/schemas/LiveLaunchQuestion'
                       classroomQuestions:
                         type: array
                         minItems: 2
                         items:
-                          type: object
-                          required: [code, title, options]
-                          properties:
-                            code: { type: string }
-                            title: { type: string }
-                            options:
-                              type: array
-                              items:
-                                type: object
-                                required: [code, label]
-                                properties:
-                                  code: { type: string }
-                                  label: { type: string }
+                          $ref: '#/components/schemas/LiveLaunchQuestion'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1664,7 +1659,8 @@ paths:
       description: >
         Development-only and disabled by default. The workspace owner or editor
         who creates the lobby is its presenter. The join PIN is returned once.
-        Game Show accepts one question and keeps the private rule on the server.
+        Game Show keeps answer keys and durations on the server. Use the singleton rule
+        for one published question or supply a rule for every question of a multi-question version.
         Classroom Learning requires a University browser session, a separately enabled mode,
         and at least two questions. It is untimed and private scoring is off by default.
         Formal Assessment admission requires a University browser session and separate enablement.
@@ -1686,13 +1682,31 @@ paths:
                   description: When provided by a saved survey launch, quizVersionId must be the survey's current publication.
                 mode: { enum: [live_poll, game_show, classroom_learning, formal_assessment] }
                 scoring:
-                  type: object
                   description: Required for opted-in Game Show and private to the scoring implementation.
-                  required: [correctOptionCode, durationSeconds]
-                  properties:
-                    correctOptionCode: { type: string, maxLength: 64 }
-                    durationSeconds: { type: integer, minimum: 5, maximum: 120 }
-                  additionalProperties: false
+                  oneOf:
+                  - type: object
+                    required: [correctOptionCode, durationSeconds]
+                    properties:
+                      correctOptionCode: { type: string, maxLength: 64 }
+                      durationSeconds: { type: integer, minimum: 5, maximum: 120 }
+                    additionalProperties: false
+                  - type: object
+                    required: [questions]
+                    additionalProperties: false
+                    properties:
+                      questions:
+                        type: array
+                        minItems: 2
+                        maxItems: 1000
+                        description: Supply exactly the published question codes once each. The room opens them in publication order.
+                        items:
+                          type: object
+                          required: [questionCode, correctOptionCode, durationSeconds]
+                          additionalProperties: false
+                          properties:
+                            questionCode: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+                            correctOptionCode: { type: string, maxLength: 64 }
+                            durationSeconds: { type: integer, minimum: 5, maximum: 120 }
                 assessment:
                   $ref: '#/components/schemas/FormalAssessmentSetup'
                 classroom:
@@ -2382,6 +2396,20 @@ components:
       properties:
         client: { $ref: '#/components/schemas/IntegrationClient' }
         credential: { type: string, pattern: '^hi_client_[A-Za-z0-9_-]{43}$' }
+    LiveLaunchQuestion:
+      type: object
+      required: [code, title, options]
+      properties:
+        code: { type: string }
+        title: { type: string }
+        options:
+          type: array
+          items:
+            type: object
+            required: [code, label]
+            properties:
+              code: { type: string }
+              label: { type: string }
     LiveClassroomRules:
       type: object
       required: [questions]
@@ -2530,7 +2558,10 @@ components:
           description: Participant only. Whether the authenticated guest voted on this question.
         hasNextQuestion:
           type: boolean
-          description: Presenter only. Whether another published question follows the active one.
+          description: Presenter only. Whether another published question follows the active one. Multi-question Game Show requires closing the active question before this becomes true.
+        canCloseQuestion:
+          type: boolean
+          description: Multi-question Game Show presenter only. A question still needs closing, including when its answer time has elapsed.
         canShowHint:
           type: boolean
           description: Classroom Learning presenter only. The current hint can be shown.

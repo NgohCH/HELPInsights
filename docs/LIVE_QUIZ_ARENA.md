@@ -4,7 +4,7 @@
 
 ## Available creator workflow
 
-The disposable app launches Live Poll, Game Show and Classroom Learning from an authorised creator's public publication. Same-origin presenter connections reuse the creator's University browser session. The participant still uses a lobby PIN and room capability. Live tools use unconditional choice questions. Game Show uses one question and selects the private answer by label.
+The disposable app launches Live Poll, Game Show and Classroom Learning from an authorised creator's public publication. Same-origin presenter connections reuse the creator's University browser session. The participant still uses a lobby PIN and room capability. Live tools use unconditional choice questions. Game Show presenters choose a private answer and duration for each published question. Each question closes before the next opens.
 
 Classroom Learning requires a University presenter and at least two published choice questions. The presenter can write a hint and an explanation of up to 500 characters each per question. The complete room creation JSON has a shared limit of 65,536 UTF-8 bytes. During the untimed session, the presenter can show a hint while answers are open and reveal the explanation after closing. Private scoring is off by default. When enabled, each guest sees their own score after reveal.
 

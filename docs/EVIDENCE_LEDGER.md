@@ -267,3 +267,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Combined synthetic operations and Formal runtime
 
 - Exact abbe0aa55f19 passed 62 unit, 102 real PostgreSQL and HTTP, two security and 72 Chromium checks locally and on GitHub, with verified volume removal and independent review. [Evidence](../evidence/ENG-INTEGRATION/abbe0aa55f194fc1625cb8c8e853f03e88c38407.md).
+
+## WP-054 synthetic multi-question Game Show
+
+- Exact source `638a21892d616b5f201ba4eac5179828420173a7` passed five local PostgreSQL and HTTP and four Chromium and WebSocket tests. GitHub passed 62 unit, 104 PostgreSQL and HTTP, two security and 73 Chromium tests.
+- Review challenged the timed cutoff, upgrade from an active earlier room, and legacy saved launch assertion. The recorded repairs verify the exact old deadline and receipt, late answer denial, current launch behavior and real reconnect. [Exact evidence](../evidence/WP-054-game-show-multiple/638a21892d616b5f201ba4eac5179828420173a7.md)
