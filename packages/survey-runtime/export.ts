@@ -95,7 +95,10 @@ export function createExport(source: ExportSource, now: Date) {
           ]);
         }
       }
-    } else if (question.type === "single_choice") {
+    } else if (
+      question.type === "single_choice" ||
+      question.type === "dropdown"
+    ) {
       for (const option of question.options) {
         codebook.push([
           ...common,

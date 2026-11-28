@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import {
+  dropdownOptionLimit,
   isUnconditionalChoice,
   parseDefinition,
   type Option,
@@ -16,6 +17,8 @@ import {
 } from "../../packages/survey-runtime/definition.ts";
 import {
   editSurveyStructure,
+  hasEditableChoiceOptions,
+  type EditableChoiceQuestion,
   type SurveyStructureChange,
 } from "../../packages/survey-runtime/survey-structure.ts";
 
@@ -364,7 +367,7 @@ export function SavedDraftEditor({
 
   function updateQuestionOptions(
     pageId: string,
-    question: Extract<Question, { type: "multiple_choice" | "ranking" }>,
+    question: EditableChoiceQuestion,
     options: Option[],
     required: boolean,
     focus: string,
@@ -503,8 +506,7 @@ export function SavedDraftEditor({
                       />
                     </label>
                     {answerSourceControl(page, question)}
-                    {(question.type === "multiple_choice" ||
-                      question.type === "ranking") && (
+                    {hasEditableChoiceOptions(question) && (
                       <label className="choice">
                         <input
                           type="checkbox"
@@ -523,7 +525,9 @@ export function SavedDraftEditor({
                         />
                         {question.type === "ranking"
                           ? "Require ranking"
-                          : "Require at least one choice"}
+                          : question.type === "dropdown"
+                            ? "Require a choice"
+                            : "Require at least one choice"}
                       </label>
                     )}
                     {"options" in question &&
@@ -569,20 +573,23 @@ export function SavedDraftEditor({
                             )}
                         </Fragment>
                       ))}
-                    {(question.type === "multiple_choice" ||
-                      question.type === "ranking") && (
+                    {hasEditableChoiceOptions(question) && (
                       <button
                         type="button"
                         className="secondary"
                         disabled={
                           question.options.length >=
-                          (question.type === "ranking" ? 10 : 20)
+                          (question.type === "dropdown"
+                            ? dropdownOptionLimit
+                            : question.type === "ranking"
+                              ? 10
+                              : 20)
                         }
                         onClick={() => {
                           const optionCodeBudget =
-                            question.type === "ranking"
-                              ? 64
-                              : 64 - question.code.length - "__".length;
+                            question.type === "multiple_choice"
+                              ? 64 - question.code.length - "__".length
+                              : 64;
                           const suffix = crypto
                             .randomUUID()
                             .slice(0, Math.min(8, optionCodeBudget - 1));
@@ -855,6 +862,7 @@ function QuestionAdder({
           <option value="single_choice">Single choice</option>
           <option value="multiple_choice">Multiple Choice</option>
           <option value="ranking">Ranking</option>
+          <option value="dropdown">Dropdown</option>
           <option value="short_text">Short text</option>
           <option value="long_text">Long text</option>
           <option value="date">Date</option>
@@ -875,7 +883,8 @@ function QuestionAdder({
             required: true,
             ...(type === "single_choice" ||
             type === "multiple_choice" ||
-            type === "ranking"
+            type === "ranking" ||
+            type === "dropdown"
               ? {
                   type,
                   options: [

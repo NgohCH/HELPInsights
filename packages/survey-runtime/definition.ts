@@ -1,4 +1,5 @@
 export type Option = { code: string; label: string };
+export const dropdownOptionLimit = 25;
 export const ratingValues = [1, 2, 3, 4, 5] as const;
 export const ratingOptions: ReadonlyArray<Option> = ratingValues.map(
   (value) => ({
@@ -16,6 +17,7 @@ export type Question = {
   titleAnswerSourceId?: string;
 } & (
   | { type: "single_choice"; options: Option[] }
+  | { type: "dropdown"; options: Option[] }
   | { type: "multiple_choice"; options: Option[] }
   | { type: "ranking"; options: Option[] }
   | { type: "short_text" | "long_text" | "number" | "nps" | "rating" | "date" }
@@ -181,17 +183,25 @@ export function parseDefinition(value: unknown): SurveyDefinition {
         };
         if (
           q.type === "single_choice" ||
+          q.type === "dropdown" ||
           q.type === "multiple_choice" ||
           q.type === "ranking"
         ) {
           const options = collection(
             q.options,
             2,
-            q.type === "ranking" ? 10 : 20,
+            q.type === "dropdown"
+              ? dropdownOptionLimit
+              : q.type === "ranking"
+                ? 10
+                : 20,
           ).map((option) => {
             const o = object(option, ["code", "label"]);
             return {
-              code: code(o.code, q.type === "single_choice"),
+              code: code(
+                o.code,
+                q.type === "single_choice" || q.type === "dropdown",
+              ),
               label: label(o.label, "Option label", 160),
             };
           });

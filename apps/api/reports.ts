@@ -116,7 +116,12 @@ export function reportRoutes(pool: Pool) {
           }
           const scalarCategoryIds = version.definition.pages
             .flatMap(({ questions }) => questions)
-            .filter(({ type }) => type === "single_choice" || type === "rating")
+            .filter(
+              ({ type }) =>
+                type === "single_choice" ||
+                type === "dropdown" ||
+                type === "rating",
+            )
             .map((question) => question.id);
           const multipleChoiceIds = version.definition.pages
             .flatMap(({ questions }) => questions)
@@ -182,7 +187,9 @@ export function reportRoutes(pool: Pool) {
               const options =
                 question.type === "rating"
                   ? ratingOptions
-                  : question.type === "single_choice" || multiple
+                  : question.type === "single_choice" ||
+                      question.type === "dropdown" ||
+                      multiple
                     ? question.options
                     : [];
               const categories = !suppressed

@@ -71,6 +71,7 @@ export function parseAnswers(
     const input = byId.get(question.id);
     switch (question.type) {
       case "single_choice":
+      case "dropdown":
         if (
           typeof input !== "string" ||
           !question.options.some((option) => option.code === input)

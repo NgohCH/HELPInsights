@@ -2963,6 +2963,17 @@ components:
               items:
                 properties:
                   code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+      - if: { properties: { type: { const: dropdown } } }
+        then:
+          required: [options]
+          properties:
+            options:
+              minItems: 2
+              maxItems: 25
+              description: Distinct stable codes in presentation order. Dropdown is an ordinary survey answer and cannot control conditional visibility or supply a piped title label.
+              items:
+                properties:
+                  code: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$' }
       - if: { properties: { type: { const: date } } }
         then:
           description: A Date question accepts a Gregorian calendar date in YYYY-MM-DD format, from 0001-01-01 through 9999-12-31.
@@ -3121,7 +3132,7 @@ components:
               questionId:
                 type: string
               value:
-                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array. A Date value is a valid Gregorian YYYY-MM-DD string in years 0001 through 9999. Date values keep their original spelling with no timezone conversion. Omit an unanswered optional Date.
+                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array. A Date value is a valid Gregorian YYYY-MM-DD string in years 0001 through 9999. Date values keep their original spelling with no timezone conversion. Omit an unanswered optional Date. A Dropdown value is one exact string option code from the published definition. Omit an unanswered optional Dropdown.
                 oneOf:
                 - type: string
                 - type: number
