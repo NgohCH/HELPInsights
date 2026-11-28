@@ -67,6 +67,7 @@
 | ENG-013i Dropdown questions | VERIFIED_LOCAL | Exact d5a5441b7dd7 passed real PostgreSQL and Chromium, including canonical one-choice answers, versioned JASP and privacy-filtered reports. [Evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md). |
 | Combined Matrix and Dropdown authoring | VERIFIED_INTEGRATION | Exact f522b7b60765 passed 71 unit, 104 PostgreSQL/HTTP, two security and 75 Chromium checks locally and on GitHub. [Exact gate](../evidence/ENG-INTEGRATION/f522b7b60765d7e44edb70c2e7ed4b1244512ebc.md). |
 | ENG-013 synthetic invitation-only links | VERIFIED_LOCAL | Exact 59d8d99823b1 passed seven focused PostgreSQL/HTTP cases and Chromium, and the exact full hosted gate. Exact cumulative composition and wider production acceptance remain separate. [Evidence](../evidence/ENG-013-invitations/59d8d99823b160796b271c68dd3e009a25c28331.md). |
+| ENG-013 saved page question randomization | VERIFIED_LOCAL | Exact b6572a304cca passed five local real PostgreSQL and Chromium journeys and the full hosted runtime. Published answers and JASP exports preserve authored IDs and columns. [Exact evidence](../evidence/ENG-013-randomization/b6572a304cca0495bac7f1a7610772075ecc39e4.md) |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
