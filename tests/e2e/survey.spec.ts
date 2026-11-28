@@ -27,6 +27,15 @@ test("a survey survives PostgreSQL restart and its browser results match the dow
     name: "Open respondent link",
   });
   await expect(respondentLink).toBeVisible();
+  await page.getByRole("button", { name: "Show survey QR code" }).click();
+  await expect(
+    page.getByRole("img", { name: "QR code for the survey link" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Hide survey QR code" }).click();
+  await expect(
+    page.getByRole("img", { name: "QR code for the survey link" }),
+  ).toHaveCount(0);
+  await expect(respondentLink).toBeVisible();
   const href = await respondentLink.getAttribute("href");
   expect(href).toMatch(/^\/respond\/[A-Za-z0-9_-]{43}$/);
 
@@ -116,4 +125,25 @@ test("a survey survives PostgreSQL restart and its browser results match the dow
     path: exportPath,
     contentType: "application/zip",
   });
+
+  const showQr = page.getByRole("button", { name: "Show survey QR code" });
+  await showQr.click();
+  const editorQr = page.getByRole("button", { name: "Hide survey QR code" });
+  await expect(editorQr).toBeVisible();
+  await page
+    .getByRole("button", { name: "Open Campus workshop pulse" })
+    .click();
+  const details = page.getByRole("region", { name: "Saved survey details" });
+  await details.getByRole("button", { name: "Publish saved draft" }).click();
+  await details
+    .getByRole("combobox", { name: "Audience" })
+    .selectOption("open");
+  await details.getByRole("button", { name: "Publish version" }).click();
+  const newLink = details.getByRole("link", {
+    name: "Open new respondent link",
+  });
+  await expect(newLink).toBeVisible();
+  await expect(newLink).not.toHaveAttribute("href", href!);
+  await expect(editorQr).toHaveCount(0);
+  await expect(showQr).toHaveCount(1);
 });

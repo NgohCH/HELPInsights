@@ -292,3 +292,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb` passed 75 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests locally and on GitHub. The prior authoring and invitation code and migrations stayed intact. Both isolated stacks confirmed resource removal.
 - Independent integration review confirmed the role boundary and exact additive migration. The acceptance records the remaining same-database invitation upgrade and post-commit acknowledgement questions. [Exact evidence](../evidence/ENG-INTEGRATION/1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb.md)
+
+## ENG-013 public survey QR sharing
+
+- Exact source `37f01141d20bf8676050ea23448aae3917454584` passed five local Chromium journeys backed by PostgreSQL. GitHub passed 72 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests.
+- Independent review found a blocked PNG test image load and a stale editor QR. The corrected journey decodes the downloaded bytes within Chromium, observes network traffic across publication and generation, verifies the exact stored response, and checks republication and collection closure. [Exact evidence](../evidence/ENG-013-qr/37f01141d20bf8676050ea23448aae3917454584.md)
