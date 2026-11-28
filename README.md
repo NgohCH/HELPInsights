@@ -217,7 +217,7 @@ The presenter can start, pause, resume, end and archive the poll. The presenter 
 
 The disposable test stack opts in to Game Show through `LIVE_GAME_SHOW_ENABLED`. From a saved public publication with unconditional single-choice questions, choose **Present a Game Show** and set a correct answer and a time of 5 to 120 seconds for each question. Use **Close question** before advancing to the next question. The standalone `/live/game-host` development form accepts one published question with its exact correct option code. Guests join at `/live/join`.
 
-Opening each question starts its PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private `accuracy_v1` rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. Scores and answer keys stay private throughout the room lifecycle.
+Opening each question starts its PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private `accuracy_v1` rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. After ending the game, the presenter chooses **Release scores**. A guest who answered can then use **View my score** to read their own total. Keep the presenter page open between ending the game and releasing scores. Presenter page-reload recovery for that interval remains open. [Private score release criteria](docs/GAME_SHOW_SCORE_RELEASE_TEST_CRITERIA.md)
 
 ### Local Classroom Learning
 

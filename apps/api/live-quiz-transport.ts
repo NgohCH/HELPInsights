@@ -20,6 +20,7 @@ export type LiveSnapshot = {
     explanation?: string;
   };
   hasVoted?: boolean;
+  scoresReleased?: true;
   hasNextQuestion?: boolean;
   canCloseQuestion?: boolean;
   canShowHint?: boolean;

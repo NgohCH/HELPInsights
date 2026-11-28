@@ -31,7 +31,7 @@ import { digest, jsonBody, writeClientError } from "./surveys.ts";
 
 const collection = "/api/v1/live-sessions";
 const roomPath =
-  /^\/api\/v1\/live-sessions\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(socket|commands|answers))?$/i;
+  /^\/api\/v1\/live-sessions\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/(socket|commands|answers|results))?$/i;
 const savedLaunchPath = /^\/api\/v1\/surveys\/([^/]+)\/live-launch$/;
 const denied = () => new HttpError(403, "FORBIDDEN", "Live room unavailable");
 const snapshotColumns =
@@ -317,6 +317,7 @@ export function createLiveQuiz(
         "close_question",
         "show_hint",
         "reveal_explanation",
+        "release_scores",
       ].includes(body.command) ||
       typeof revision !== "string" ||
       !/^[1-9][0-9]{0,9}$/.test(revision) ||
@@ -325,17 +326,20 @@ export function createLiveQuiz(
       throw new InvalidInput("Choose a valid command and revision");
 
     const updated = await withActor(pool, proof.hash, async (client) => {
+      const releasing = body.command === "release_scores";
       const {
         rows: [outcome],
       } = await client.query<{ result: string }>(
-        "SELECT public.command_live_room($1, $2, $3, $4, $5, $6) AS result",
+        releasing
+          ? "SELECT public.release_live_game_scores($1, $2, $3, $4) AS result"
+          : "SELECT public.command_live_room($1, $2, $3, $4, $5, $6) AS result",
         [
           proof.hash,
           id,
           Number(revision),
-          body.command,
-          gameShowEnabled,
-          classroomEnabled,
+          ...(releasing
+            ? [gameShowEnabled]
+            : [body.command, gameShowEnabled, classroomEnabled]),
         ],
       );
       if (outcome.result === "unauthorised")
@@ -417,6 +421,23 @@ export function createLiveQuiz(
     return receipt;
   }
 
+  async function readOwnScore(id: string, request: IncomingMessage) {
+    const proof = credentials(request.headers.authorization);
+    if (proof.isHost) throw denied();
+    const {
+      rows: [score],
+    } = await pool.query<{ result: string; points: number | null }>(
+      "SELECT * FROM public.read_live_game_score($1, $2, $3)",
+      [id, proof.hash, gameShowEnabled],
+    );
+    if (score.result === "forbidden") throw denied();
+    if (score.result === "unreleased")
+      throw new HttpError(409, "CONFLICT", "Scores have not been released");
+    if (score.points === null)
+      throw new HttpError(404, "NOT_FOUND", "No score was recorded");
+    return { points: score.points };
+  }
+
   async function route(
     request: IncomingMessage,
     response: ServerResponse,
@@ -448,7 +469,7 @@ export function createLiveQuiz(
           (!assessment[2] ||
             assessment[2] === "attempt" ||
             assessment[2] === "host")) ||
-        (room && !room[2])
+        (room && (!room[2] || room[2] === "results"))
           ? "GET"
           : "POST";
       if (request.method !== expectedMethod) {
@@ -526,7 +547,9 @@ export function createLiveQuiz(
             ? await command(id, request)
             : room[2] === "answers"
               ? await vote(id, request)
-              : await snapshot(id, requestCredentials(request));
+              : room[2] === "results"
+                ? await readOwnScore(id, request)
+                : await snapshot(id, requestCredentials(request));
         sendJson(response, 200, body);
         return true;
       }
