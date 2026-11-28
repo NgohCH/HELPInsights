@@ -1,0 +1,9 @@
+# Synthetic first administrator rehearsal
+
+Reserve additive migration **037** for the installer-only bootstrap state. This is a local synthetic acceptance slice after the [deployment checklist](../../docs/DEPLOYMENT_GUIDE.md#wizard-checklist-and-readiness-evidence). The current installer and deployment guide defaults stay the same.
+
+- The explicit `first-admin:setup` CLI runs only with `NODE_ENV=test`, `HELPINSIGHTS_DEV_FIRST_ADMIN_SETUP=synthetic` and an approved localhost/disposable Compose database target. It receives one 32-byte base64url proof on stdin and the expected issuer and subject as explicit options. Its receipt contains only the status.
+- The synthetic fixture seeds a singleton `first_admin_setup` row for one existing University binding, with issuer, subject, hashed proof and short expiry. Proof issuance by a real operator and protected production setup are separate work. Never use real tenant credentials or production/admin data for this rehearsal.
+- Missing, invalid, wrong or expired proof, wrong bound identity, an already-initialised database and execution outside the synthetic boundary leave the database unchanged. A failed grant transaction leaves no administrator or completion marker and permits an unchanged valid proof to be retried.
+- Concurrent valid redemption grants one system administrator and commits one durable completion marker. The stored proof hash is cleared. Replay or a second setup invocation cannot change the granted user or completion time. The app and identity roles cannot read or mutate bootstrap state.
+- The fixture grants no workspace or operations role. Synthetic University browser sign-in is normal OIDC. The intended user reaches Admin Settings with 200, and another signed-in University user receives 403. Restart the isolated app and disposable PostgreSQL, sign in from fresh contexts, and confirm the same state and outcomes.
