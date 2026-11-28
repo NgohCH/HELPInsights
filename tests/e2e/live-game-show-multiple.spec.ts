@@ -85,16 +85,16 @@ test("a signed presenter times two questions while a mobile guest keeps the firs
       exact: true,
     });
     await firstSetup
-      .getByLabel("Correct answer", { exact: true })
+      .getByRole("combobox", { name: "Correct answer", exact: true })
       .selectOption({ label: "Useful" });
     await firstSetup
-      .getByLabel("Answer time in seconds", { exact: true })
+      .getByRole("spinbutton", { name: "Answer time in seconds", exact: true })
       .fill("90");
     await secondSetup
-      .getByLabel("Correct answer", { exact: true })
+      .getByRole("combobox", { name: "Correct answer", exact: true })
       .selectOption({ label: "Main room" });
     await secondSetup
-      .getByLabel("Answer time in seconds", { exact: true })
+      .getByRole("spinbutton", { name: "Answer time in seconds", exact: true })
       .fill("120");
     const hostFrames = gameFrames(page);
     const opening = page.waitForResponse(
