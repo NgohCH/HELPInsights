@@ -277,3 +277,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `e7184309f1a0387b7a280807b63a504a9005b60d` passed four local PostgreSQL and HTTP cases and one Chromium and WebSocket journey. GitHub passed 62 unit, 108 PostgreSQL and HTTP, two security and 73 Chromium cases.
 - Review identified stale presenter authority and an expiry fixture that exceeded the existing database timeout. The reworked authorization and fresh fixture prove expired and revoked requests leave scores sealed. Both disposable stacks were removed. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md)
+
+WP-054 presenter recovery. Source 7a6ec78 passed four PostgreSQL/HTTP cases and the real two-question Chromium journey. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
+
+WP-054 presenter keyboard recovery. Revised keyboard handoff and private-score restart passed alongside four database tests. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)

@@ -69,3 +69,7 @@
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
 See [the evidence ledger](EVIDENCE_LEDGER.md).
+
+WP-054 presenter reload is VERIFIED_LOCAL for ended Game Shows awaiting score release. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
+
+WP-054 presenter keyboard recovery is VERIFIED_LOCAL on 6be03d9. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
