@@ -3,10 +3,13 @@ import {
   isQuestionVisible,
   label,
   object,
+  ratingValues,
   type SurveyDefinition,
 } from "./definition.ts";
 
 export type Answer = { questionId: string; value: string | number | string[] };
+
+export const textAnswerLength = { short_text: 500, long_text: 5_000 } as const;
 
 export function parseAnswers(
   definition: SurveyDefinition,
@@ -66,11 +69,34 @@ export function parseAnswers(
           answers.push({ questionId: question.id, value: ordered });
         break;
       }
+      case "ranking": {
+        if (Array.isArray(input) && input.length === 0 && !question.required)
+          break;
+        const allowed = new Set(question.options.map(({ code }) => code));
+        if (
+          !Array.isArray(input) ||
+          input.length !== allowed.size ||
+          new Set(input).size !== allowed.size ||
+          !input.every((code) => typeof code === "string" && allowed.has(code))
+        )
+          throw new InvalidInput("Rank every option exactly once");
+        answers.push({ questionId: question.id, value: [...input] });
+        break;
+      }
       case "short_text":
+      case "long_text":
         answers.push({
           questionId: question.id,
-          value: label(input, "Answer", 500),
+          value: label(input, "Answer", textAnswerLength[question.type]),
         });
+        break;
+      case "rating":
+        if (
+          typeof input !== "number" ||
+          !ratingValues.some((value) => value === input)
+        )
+          throw new InvalidInput("Select a whole number from 1 to 5");
+        answers.push({ questionId: question.id, value: input });
         break;
       case "nps":
         if (

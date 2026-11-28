@@ -45,6 +45,8 @@ export function createApplication(
   developmentSignIn = true,
   syntheticCaseHandoff = false,
   publicCreatorSignIn = false,
+  recoveryNotices = false,
+  syntheticTicketingDelivery = false,
 ) {
   return createServer(
     { requestTimeout: 15000, headersTimeout: 10000 },
@@ -149,6 +151,10 @@ export function createApplication(
               gameShow +
               '" data-synthetic-case-handoff="' +
               syntheticCaseHandoff +
+              '" data-recovery-notices="' +
+              recoveryNotices +
+              '" data-synthetic-ticketing-delivery="' +
+              syntheticTicketingDelivery +
               '"',
           ),
         );

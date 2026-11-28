@@ -12,6 +12,10 @@ In **Workspace surveys**, the saved survey details offer live presentation for t
 
 The University presenter can choose **Resume live presentation** after reloading the creator tab or leaving setup for a different publication in the same mode. The creator tab stores only the UUID of the most recently opened room. Opening a new lobby replaces the reference. The host-only snapshot authorises the current browser session before offering the action, and the WebSocket authenticates again when it connects. Connected participants stay in the room. Finished rooms and references rejected by the server are dropped. The PIN is displayed when the lobby is opened, and PostgreSQL keeps its hash. A resumed lobby uses any PIN already shared with guests until it expires.
 
+## Formal Assessment admission
+
+The opt-in API slice opens rooms from a current University-only publication with an approved workspace policy. The room pins that policy version. A University learner needs the current browser session, a grant for that exact policy and a valid lobby PIN to be admitted. Attempt lookup rechecks eligibility and returns the learner's own opaque identifiers, including after the PIN expires. The remaining Formal Assessment gates cover presenter controls, authenticated answers, delayed score release, retention, and real browser and WebSocket journeys.
+
 ## User journeys
 
 **Lecturer/host:** Smart Wizard → Pop Quiz → author/clone questions → choose Live delivery → Game Show / Classroom Learning / Live Poll / Formal Assessment → set timing, audience, access, score, leaderboard and results release → readiness check → publish immutable quiz → start live session → share PIN/QR or sanctioned in-app link → admit/join participants → start/pause/advance/reveal/end → review results and export. A host may abandon and restart a *session* without altering the published quiz definition.

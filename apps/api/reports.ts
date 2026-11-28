@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import {
   InvalidInput,
   object,
+  ratingOptions,
   type SurveyDefinition,
   uuid,
 } from "../../packages/survey-runtime/definition.ts";
@@ -113,9 +114,9 @@ export function reportRoutes(pool: Pool) {
             );
             return rows[0];
           }
-          const choiceIds = version.definition.pages
+          const scalarCategoryIds = version.definition.pages
             .flatMap(({ questions }) => questions)
-            .filter((question) => question.type === "single_choice")
+            .filter(({ type }) => type === "single_choice" || type === "rating")
             .map((question) => question.id);
           const multipleChoiceIds = version.definition.pages
             .flatMap(({ questions }) => questions)
@@ -154,7 +155,7 @@ export function reportRoutes(pool: Pool) {
             SELECT (SELECT count(*)::integer FROM scoped) AS total,
               coalesce((SELECT jsonb_agg(to_jsonb(cells)) FROM cells), '[]'::jsonb) AS cells
           `,
-            [version.id, choiceIds, multipleChoiceIds],
+            [version.id, scalarCategoryIds, multipleChoiceIds],
           );
           const questions = version.definition.pages
             .flatMap(({ questions }) => questions)
@@ -178,15 +179,20 @@ export function reportRoutes(pool: Pool) {
                       cell.option_code !== null &&
                       small(count - cell.count)),
                 );
-              const categories =
-                !suppressed && (question.type === "single_choice" || multiple)
-                  ? question.options.map((option) => ({
-                      ...option,
-                      count:
-                        values.find((cell) => cell.option_code === option.code)
-                          ?.count ?? 0,
-                    }))
-                  : [];
+              const options =
+                question.type === "rating"
+                  ? ratingOptions
+                  : question.type === "single_choice" || multiple
+                    ? question.options
+                    : [];
+              const categories = !suppressed
+                ? options.map((option) => ({
+                    ...option,
+                    count:
+                      values.find((cell) => cell.option_code === option.code)
+                        ?.count ?? 0,
+                  }))
+                : [];
               return {
                 questionId: question.id,
                 title: question.title,

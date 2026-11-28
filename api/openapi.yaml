@@ -635,6 +635,42 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /case-handoffs/{eventId}:
+    get:
+      tags:
+      - Survey
+      operationId: readSyntheticCaseDelivery
+      description: A current appointed reviewer can read the delivery status for an approved event in their workspace. Available only when the disposable synthetic relay is enabled.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Redacted delivery status
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [eventId, state]
+                properties:
+                  eventId: { type: string, format: uuid }
+                  state: { enum: [queued, delivered, cancelled, failed] }
+                  ticketId: { type: string, format: uuid }
+                  ticketStatus: { enum: [open, acknowledged, resolved, closed] }
+                  statusRevision: { type: integer, minimum: 1, maximum: 4 }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /surveys/{surveyId}/versions/{surveyVersionId}/case-handoffs:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
@@ -648,7 +684,7 @@ paths:
       tags:
       - Survey
       operationId: approveSyntheticCaseHandoff
-      description: Available only in the disposable synthetic test runtime. Requires an appointed reviewer and an active synthetic basis for the exact published anonymous survey version. The outbox stores a redacted receipt without external delivery.
+      description: Available only in the disposable synthetic test runtime. Requires an appointed reviewer and an active synthetic basis for the exact published anonymous survey version. The outbox stores a redacted approval receipt. The optional synthetic relay tracks delivery separately.
       security:
       - bearerAuth: []
       parameters:
@@ -1055,6 +1091,12 @@ paths:
       tags:
       - Notices
       operationId: listMyNotices
+      description: >
+        Returns up to 100 export worker recovery notices when the inbox is enabled.
+        For the current operations operator, unread notices come first and each group is newest first.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Notices visible to caller
@@ -1064,6 +1106,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Notice'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /me/notices/{noticeId}/acknowledge:
     parameters:
     - name: noticeId
@@ -1076,6 +1124,10 @@ paths:
       tags:
       - Notices
       operationId: acknowledgeNotice
+      description: A bodyless request that creates or returns the current operator's first acknowledgement. University browser sessions require the configured origin.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Acknowledged notice
@@ -1083,8 +1135,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Notice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/tools/template-copy:
     get:
       operationId: readTemplateCopySettings
@@ -1546,6 +1604,10 @@ paths:
       tags:
       - Administration
       operationId: listAdminNotices
+      description: Alias for the same private recovery inbox, with unread notices first within the 100-item cap.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Authorised operational notices
@@ -1555,8 +1617,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Notice'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/retention:
     get:
       tags:
@@ -1601,6 +1667,9 @@ paths:
         Game Show accepts one question and keeps the private rule on the server.
         Classroom Learning requires a University browser session, a separately enabled mode,
         and at least two questions. It is untimed and private scoring is off by default.
+        Formal Assessment admission requires a University browser session and separate enablement.
+        The current University-only publication must have at least two questions and an approved
+        policy in the survey workspace. Its join and attempt endpoints require University sign-in.
       requestBody:
         required: true
         content:
@@ -1614,7 +1683,7 @@ paths:
                   type: string
                   format: uuid
                   description: When provided by a saved survey launch, quizVersionId must be the survey's current publication.
-                mode: { enum: [live_poll, game_show, classroom_learning] }
+                mode: { enum: [live_poll, game_show, classroom_learning, formal_assessment] }
                 scoring:
                   type: object
                   description: Required for opted-in Game Show and private to the scoring implementation.
@@ -1626,6 +1695,11 @@ paths:
                 classroom:
                   $ref: '#/components/schemas/LiveClassroomRules'
               allOf:
+              - if:
+                  properties:
+                    mode: { const: formal_assessment }
+                then:
+                  required: [surveyId]
               - if:
                   properties:
                     mode: { not: { const: classroom_learning } }
@@ -1648,7 +1722,9 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/LiveLobbySnapshot'
+                - oneOf:
+                  - $ref: '#/components/schemas/LiveLobbySnapshot'
+                  - $ref: '#/components/schemas/FormalAssessmentLobby'
                 - type: object
                   required: [quizVersionId, pin, pinExpiresAt]
                   properties:
@@ -1667,11 +1743,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /live-assessments/join:
+    post:
+      tags: [Live Quiz Arena]
+      operationId: joinFormalAssessment
+      summary: Admit a University learner to a Formal Assessment lobby
+      description: >
+        Requires the configured same origin and a current University browser session.
+        The learner must have an active grant for the exact policy pinned to the
+        room. Repeated admission while the PIN is valid returns the same attempt.
+      security:
+      - universitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                pin: { type: string, pattern: '^[0-9]{8}$' }
+              additionalProperties: false
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentAttempt'
+        '400': *id001
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '413': *id001
+        '429': *id001
+  /live-assessments/{roomId}/attempt:
+    get:
+      tags: [Live Quiz Arena]
+      operationId: readFormalAssessmentAttempt
+      summary: Recover the caller's existing Formal Assessment attempt
+      description: >
+        Requires a current University browser session and an active grant for the
+        room's pinned policy. An admitted learner can recover the same attempt
+        after the PIN expires or the lobby closes.
+      security:
+      - universitySession: []
+      parameters:
+      - name: roomId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentAttempt'
+        '401': *id001
+        '403': *id001
+        '404': *id001
   /live-sessions/join:
     post:
       tags: [Live Quiz Arena]
       operationId: joinLiveQuizSession
       summary: Exchange an expiring PIN for an eight-hour anonymous capability
+      description: Formal Assessment learners use the University-authenticated assessment join endpoint.
       security: []
       requestBody:
         required: true
@@ -1919,6 +2048,12 @@ components:
         type: string
         minLength: 16
   responses:
+    FormalAssessmentAttempt:
+      description: The caller's opaque attempt identifier and its room
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FormalAssessmentAttempt'
     Unauthorised:
       description: Authentication required
       content:
@@ -2106,6 +2241,21 @@ components:
       description: >
         Optional room setup. Question codes are unique and must belong to the published version.
         The complete room creation JSON request has a shared limit of 65,536 UTF-8 bytes.
+    FormalAssessmentLobby:
+      type: object
+      required: [id, mode, state, revision]
+      properties:
+        id: { type: string, format: uuid }
+        mode: { const: formal_assessment }
+        state: { const: lobby }
+        revision: { type: integer, minimum: 1 }
+    FormalAssessmentAttempt:
+      type: object
+      required: [roomId, attemptId]
+      properties:
+        roomId: { type: string, format: uuid }
+        attemptId: { type: string, format: uuid }
+      additionalProperties: false
     LiveLobbySnapshot:
       type: object
       required: [id, mode, state, revision]
@@ -2565,6 +2715,21 @@ components:
               items:
                 properties:
                   code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+      - if: { properties: { type: { const: ranking } } }
+        then:
+          required: [options]
+          properties:
+            options:
+              minItems: 2
+              maxItems: 10
+              description: Options have distinct stable codes. Each option occupies one rank in a complete answer.
+              items:
+                properties:
+                  code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+      - if: { properties: { type: { const: rating } } }
+        then:
+          description: A Rating question has a fixed scale of 1 to 5.
+          not: { required: [options] }
       required:
       - id
       - code
@@ -2578,11 +2743,13 @@ components:
           type: string
         type:
           type: string
+          description: Saved Long text questions accept up to 5,000 characters in one multiline value. Short text accepts up to 500 characters. The complete JSON request remains limited to 65,536 bytes.
           enum:
           - short_text
           - long_text
           - single_choice
           - multiple_choice
+          - ranking
           - number
           - nps
           - rating
@@ -2713,7 +2880,7 @@ components:
               questionId:
                 type: string
               value:
-                description: A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty selections in published option order.
+                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array.
                 oneOf:
                 - type: string
                 - type: number
@@ -2859,6 +3026,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+          description: The current operator's first acknowledgement time for this notice.
     AdminHealth:
       type: object
       additionalProperties: false

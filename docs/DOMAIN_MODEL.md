@@ -20,6 +20,8 @@
 | Response | A submission against a single version, with idempotency and server validation. |
 | Attempt | Quiz/self-paced attempt governed by attempt policy, distinct from Response. |
 | LiveSession | Ephemeral hosted game referencing a published quiz version; server authoritative transitions. |
+| FormalAssessmentRoom | A durable live room whose published University survey version pins one approved workspace eligibility policy. |
+| FormalAssessmentAttempt | One logical attempt per room and institutional user. Current University authentication and an active grant for the pinned policy govern admission and lookup. |
 | LiveAnswer | Participant/session/question attempt with unique constraints; server timestamp and scoring. |
 | ResearchStudy | Study consent, governance and approved retention settings; may have waves. |
 | SyntheticConsentVersion | A fixed test notice snapshot bound to one published distribution. Its revision follows the survey version. |

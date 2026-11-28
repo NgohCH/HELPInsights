@@ -28,7 +28,7 @@ test("live poll admission binds host, quiz version and participant capability to
       await api(
         "/live-sessions",
         "POST",
-        { ...body, mode: "formal_assessment" },
+        { ...body, mode: "unknown_mode" },
         owner,
       )
     ).status,

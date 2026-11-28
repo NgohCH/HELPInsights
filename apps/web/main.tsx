@@ -19,7 +19,11 @@ const syntheticCaseHandoff = target.dataset.syntheticCaseHandoff === "true";
 const publicCreatorSignIn = target.dataset.publicCreatorSignIn === "true";
 if (token) root.render(<Respondent token={token} />);
 else if (syntheticCaseHandoff && location.pathname === "/case-handoff")
-  root.render(<CaseHandoff />);
+  root.render(
+    <CaseHandoff
+      deliveryEnabled={target.dataset.syntheticTicketingDelivery === "true"}
+    />,
+  );
 else if (location.pathname === "/admin/settings")
   root.render(
     <ToolSettings
@@ -28,7 +32,12 @@ else if (location.pathname === "/admin/settings")
     />,
   );
 else if (location.pathname === "/admin")
-  root.render(<Operations {...signInOptions} />);
+  root.render(
+    <Operations
+      {...signInOptions}
+      recoveryNotices={target.dataset.recoveryNotices === "true"}
+    />,
+  );
 else if (
   location.pathname === "/live/host" ||
   location.pathname === "/live/game-host" ||

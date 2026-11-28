@@ -13,6 +13,7 @@ RUN corepack pnpm install --prod --frozen-lockfile
 COPY --chown=node:node apps ./apps
 COPY --chown=node:node packages ./packages
 COPY --from=web --chown=node:node /app/dist/web ./dist/web
+RUN install -d -o node -g node /var/lib/helpinsights-ticketing
 USER node
 EXPOSE 3000
 CMD ["node", "apps/api/main.ts"]
