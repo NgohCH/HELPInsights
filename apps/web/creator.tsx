@@ -25,6 +25,7 @@ import type { LiveLaunchPublication } from "../api/live-quiz.ts";
 import {
   FormalPresenter,
   type FormalPublication,
+  type FormalSnapshot,
 } from "./live-formal-assessment.tsx";
 import { FeatureCatalogue } from "./features.tsx";
 import { DraftPreview } from "./draft-preview.tsx";
@@ -40,19 +41,20 @@ import type {
 type Draft = { id: string; etag: string };
 
 const roomStorageKey = "helpinsights.live-presentation";
+const formalRoomStorageKey = "helpinsights.formal-presentation";
 
-function rememberedRoom() {
+function rememberedRoom(key = roomStorageKey) {
   try {
-    return window.sessionStorage.getItem(roomStorageKey);
+    return window.sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function rememberRoom(id: string | null) {
+function rememberRoom(id: string | null, key = roomStorageKey) {
   try {
-    if (id) window.sessionStorage.setItem(roomStorageKey, id);
-    else window.sessionStorage.removeItem(roomStorageKey);
+    if (id) window.sessionStorage.setItem(key, id);
+    else window.sessionStorage.removeItem(key);
   } catch {
     // Presenting still works when browser storage is unavailable.
   }
@@ -150,13 +152,30 @@ export function Creator({
   const [formalPresentation, setFormalPresentation] = useState<{
     publication: FormalPublication;
     surveyId: string;
+    instance: number;
   }>();
   const [presentingFormal, setPresentingFormal] = useState(false);
-  const presenting = Boolean(liveMode || resumedRoom || presentingFormal);
+  const [recoverableFormalRoom, setRecoverableFormalRoom] = useState<string>();
+  const [resumedFormalRoom, setResumedFormalRoom] = useState<string>();
+  const [formalRoomInstance, setFormalRoomInstance] = useState<number>();
+  const formalRoomIsMounted =
+    formalRoomInstance !== undefined &&
+    formalPresentation?.instance === formalRoomInstance;
+  const presenting = Boolean(
+    liveMode || resumedRoom || presentingFormal || resumedFormalRoom,
+  );
 
   const forgetRoom = useCallback((id: string) => {
     if (rememberedRoom() === id) rememberRoom(null);
     setRecoverableRoom((current) => (current === id ? undefined : current));
+  }, []);
+
+  const forgetFormalRoom = useCallback((id: string) => {
+    if (rememberedRoom(formalRoomStorageKey) === id)
+      rememberRoom(null, formalRoomStorageKey);
+    setRecoverableFormalRoom((current) =>
+      current === id ? undefined : current,
+    );
   }, []);
 
   function onRoomOpened(id: string, mode: LiveMode, instance: number) {
@@ -209,6 +228,56 @@ export function Creator({
     roomPresentation,
     roomIsMounted,
     forgetRoom,
+  ]);
+
+  useEffect(() => {
+    if (!institutionalSession || !liveQuizEnabled || formalRoomIsMounted)
+      return;
+    const id = rememberedRoom(formalRoomStorageKey);
+    if (!id) return;
+    if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
+      forgetFormalRoom(id);
+      return;
+    }
+    const controller = new AbortController();
+    async function verifyFormalRoom(id: string) {
+      const isCurrent = () =>
+        !controller.signal.aborted &&
+        rememberedRoom(formalRoomStorageKey) === id;
+      try {
+        const response = await fetch(
+          "/api/v1/live-assessments/" + id + "/host",
+          {
+            credentials: "same-origin",
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+        if (!isCurrent()) return;
+        if ([401, 403, 404].includes(response.status)) forgetFormalRoom(id);
+        if (!response.ok) return;
+        const room = (await response.json()) as FormalSnapshot;
+        if (!isCurrent()) return;
+        if (
+          room.id === id &&
+          room.mode === "formal_assessment" &&
+          !room.resultsReleased
+        ) {
+          setRecoverableFormalRoom(id);
+        } else {
+          forgetFormalRoom(id);
+        }
+      } catch {
+        // Keep the reference after a temporary failure so reload can retry.
+      }
+    }
+    void verifyFormalRoom(id);
+    return () => controller.abort();
+  }, [
+    institutionalSession,
+    liveQuizEnabled,
+    formalRoomIsMounted,
+    forgetFormalRoom,
   ]);
 
   const showPresenter: ShowPresenter = (mode, version, trigger) => {
@@ -563,6 +632,21 @@ export function Creator({
                 Resume live presentation
               </button>
             )}
+            {liveQuizEnabled &&
+              institutionalSession &&
+              recoverableFormalRoom && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={savedSurveyWriting}
+                  onClick={(event) => {
+                    liveTrigger.current = event.currentTarget;
+                    setResumedFormalRoom(recoverableFormalRoom);
+                  }}
+                >
+                  Resume Formal Assessment
+                </button>
+              )}
             {syntheticCaseHandoff && !publicCreator && (
               <a
                 role="link"
@@ -946,7 +1030,14 @@ export function Creator({
               institutionalSession && canPresentLive
                 ? (publication, surveyId, trigger) => {
                     liveTrigger.current = trigger;
-                    setFormalPresentation({ publication, surveyId });
+                    setFormalPresentation((current) => ({
+                      publication,
+                      surveyId,
+                      instance:
+                        current?.publication.id === publication.id
+                          ? current.instance
+                          : (current?.instance ?? 0) + 1,
+                    }));
                     setPresentingFormal(true);
                   }
                 : undefined
@@ -969,10 +1060,27 @@ export function Creator({
       </main>
       {formalPresentation && (
         <FormalPresenter
-          key={formalPresentation.publication.id}
-          {...formalPresentation}
+          key={formalPresentation.instance}
+          presentation={{
+            publication: formalPresentation.publication,
+            surveyId: formalPresentation.surveyId,
+            onRoomOpened: (id) => {
+              rememberRoom(id, formalRoomStorageKey);
+              setFormalRoomInstance(formalPresentation.instance);
+              setRecoverableFormalRoom(undefined);
+            },
+          }}
           hidden={!presentingFormal}
           onReturn={() => setPresentingFormal(false)}
+          onRoomUnavailable={forgetFormalRoom}
+        />
+      )}
+      {resumedFormalRoom && (
+        <FormalPresenter
+          key={resumedFormalRoom}
+          presentation={{ roomId: resumedFormalRoom }}
+          onReturn={() => setResumedFormalRoom(undefined)}
+          onRoomUnavailable={forgetFormalRoom}
         />
       )}
       {resumedRoom && (

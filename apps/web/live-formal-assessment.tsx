@@ -16,7 +16,7 @@ type FormalQuestion = {
   openedRevision: number;
   open: boolean;
 };
-type FormalSnapshot = {
+export type FormalSnapshot = {
   id: string;
   mode: "formal_assessment";
   state: "lobby" | "running" | "ended";
@@ -31,6 +31,11 @@ type FormalLobby = { id: string; pin: string; pinExpiresAt: string };
 type FormalAttempt = { roomId: string };
 type HostCommand =
   "start" | "next_question" | "close_question" | "end" | "release_results";
+type FormalPreparation = {
+  publication: FormalPublication;
+  surveyId: string;
+  onRoomOpened: (id: string) => void;
+};
 
 export const formalRoomPath =
   /^\/live\/assessment\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
@@ -40,15 +45,15 @@ function assessmentApi(roomId: string) {
 }
 
 export function FormalPresenter({
-  publication,
-  surveyId,
-  hidden,
+  presentation,
+  hidden = false,
   onReturn,
+  onRoomUnavailable,
 }: {
-  publication: FormalPublication;
-  surveyId: string;
-  hidden: boolean;
+  presentation: FormalPreparation | { roomId: string };
+  hidden?: boolean;
   onReturn: () => void;
+  onRoomUnavailable: (id: string) => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const controls = useRef<HTMLDivElement>(null);
@@ -57,16 +62,24 @@ export function FormalPresenter({
   const [lobby, setLobby] = useState<FormalLobby>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const preparation = "publication" in presentation ? presentation : undefined;
+  const roomId =
+    lobby?.id ?? ("roomId" in presentation ? presentation.roomId : undefined);
   const access = useMemo(
-    () => lobby && { id: lobby.id, audience: "host" as const },
-    [lobby],
+    () => (roomId ? { id: roomId, audience: "host" as const } : undefined),
+    [roomId],
   );
   const { snapshot, connection, acceptSnapshot } =
     useLiveConnection<FormalSnapshot>(access, 0);
 
   useEffect(() => {
     if (!hidden) heading.current?.focus();
-  }, [hidden, lobby?.id]);
+  }, [hidden, roomId]);
+
+  useEffect(() => {
+    if (roomId && (connection === "forbidden" || snapshot?.resultsReleased))
+      onRoomUnavailable(roomId);
+  }, [roomId, connection, snapshot?.resultsReleased, onRoomUnavailable]);
 
   useEffect(() => {
     if (pending || hidden || !restoreCommandFocus.current) return;
@@ -81,7 +94,8 @@ export function FormalPresenter({
 
   async function open(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (pending || !preparation) return;
+    const { publication, surveyId, onRoomOpened } = preparation;
     const fields = new FormData(event.currentTarget);
     const questions = publication.questions.map(({ code }) => ({
       questionCode: code,
@@ -101,6 +115,7 @@ export function FormalPresenter({
         },
       });
       setLobby(data);
+      onRoomOpened(data.id);
     } catch (failure) {
       setError(
         failure instanceof Error
@@ -113,12 +128,12 @@ export function FormalPresenter({
   }
 
   async function send(command: HostCommand) {
-    if (!lobby || !snapshot || pending || connection !== "connected") return;
+    if (!roomId || !snapshot || pending || connection !== "connected") return;
     setPending(true);
     setError("");
     try {
       const { data } = await api<FormalSnapshot>(
-        assessmentApi(lobby.id) + "/commands",
+        assessmentApi(roomId) + "/commands",
         {
           token: "",
           method: "POST",
@@ -144,7 +159,7 @@ export function FormalPresenter({
     <main className="shell" hidden={hidden}>
       <header className="brand">
         <h1 ref={heading} tabIndex={-1}>
-          {lobby ? "Formal Assessment" : "Formal Assessment setup"}
+          {roomId ? "Formal Assessment" : "Formal Assessment setup"}
         </h1>
         <button
           type="button"
@@ -157,34 +172,36 @@ export function FormalPresenter({
       </header>
       <section className="panel" aria-label="Formal Assessment presenter">
         <h2 ref={title} tabIndex={-1}>
-          {publication.title}
+          {preparation?.publication.title ?? "Assessment controls"}
         </h2>
-        {!lobby ? (
+        {!roomId && preparation ? (
           <form onSubmit={(event) => void open(event)}>
             <p>
               Choose one correct answer for every question before opening the
               lobby.
             </p>
-            {publication.questions.map(({ code, title, options }) => (
-              <fieldset
-                className="formal-question-setup"
-                key={code}
-                disabled={pending}
-              >
-                <legend>{title}</legend>
-                <label>
-                  Correct answer
-                  <select name={code} required defaultValue="">
-                    <option value="">Choose an answer</option>
-                    {options.map(({ code, label }) => (
-                      <option key={code} value={code}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </fieldset>
-            ))}
+            {preparation.publication.questions.map(
+              ({ code, title, options }) => (
+                <fieldset
+                  className="formal-question-setup"
+                  key={code}
+                  disabled={pending}
+                >
+                  <legend>{title}</legend>
+                  <label>
+                    Correct answer
+                    <select name={code} required defaultValue="">
+                      <option value="">Choose an answer</option>
+                      {options.map(({ code, label }) => (
+                        <option key={code} value={code}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </fieldset>
+              ),
+            )}
             <button disabled={pending}>Open live lobby</button>
           </form>
         ) : connection === "forbidden" ? (
@@ -196,9 +213,19 @@ export function FormalPresenter({
             )}
             {state === "lobby" && connection === "connected" && (
               <>
-                <p>
-                  Join PIN <strong>{lobby.pin}</strong>
-                </p>
+                {lobby ? (
+                  <>
+                    <p>
+                      Join PIN <strong>{lobby.pin}</strong>
+                    </p>
+                    <p>
+                      PIN expires at{" "}
+                      {new Date(lobby.pinExpiresAt).toLocaleTimeString()}.
+                    </p>
+                  </>
+                ) : (
+                  <p>Learners can use the PIN shared when the lobby opened.</p>
+                )}
                 <a
                   href="/live/assessment/join"
                   target="_blank"
@@ -206,10 +233,6 @@ export function FormalPresenter({
                 >
                   Open learner join page
                 </a>
-                <p>
-                  PIN expires at{" "}
-                  {new Date(lobby.pinExpiresAt).toLocaleTimeString()}.
-                </p>
               </>
             )}
             {question && state === "running" && <h3>{question.title}</h3>}
