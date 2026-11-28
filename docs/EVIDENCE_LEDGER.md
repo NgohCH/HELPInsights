@@ -262,3 +262,5 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## ENG-013h Matrix questions
 
 - Exact dc97f74f5dc6 passed 60 units, one real PostgreSQL and HTTP case and two Chromium journeys, with verified volume cleanup. The optional clear defect and remedy are documented. [Exact evidence](../evidence/ENG-013h/dc97f74f5dc66dd128731f09e807e8487bc7c328.md).
+
+- Exact hosted Matrix evidence tip e4b5e345a853 passed 60 unit, 101 PostgreSQL and HTTP, two security and 73 Chromium checks. [Hosted verification](https://github.com/NgohCH/HELPInsights/actions/runs/46164147803)
