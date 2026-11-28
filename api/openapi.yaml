@@ -2971,6 +2971,21 @@ components:
         then:
           description: A Rating question has a fixed scale of 1 to 5.
           not: { required: [options] }
+      - if: { properties: { type: { const: matrix } } }
+        then:
+          required: [rows, options]
+          properties:
+            options:
+              minItems: 2
+              maxItems: 8
+              description: Shared choices for every row. Codes are unique within the options.
+              items:
+                additionalProperties: false
+                properties:
+                  code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+                  label: { type: string, minLength: 1, maxLength: 160 }
+        else:
+          not: { required: [rows] }
       required:
       - id
       - code
@@ -3025,6 +3040,18 @@ components:
                 type: string
               label:
                 type: string
+        rows:
+          type: array
+          minItems: 2
+          maxItems: 8
+          description: Matrix rows in authored display and export order. Row codes are unique. A generated export column joins the question and row code with two underscores.
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, label]
+            properties:
+              code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+              label: { type: string, minLength: 1, maxLength: 160 }
         validation:
           type: object
           additionalProperties: true
@@ -3121,7 +3148,7 @@ components:
               questionId:
                 type: string
               value:
-                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array. A Date value is a valid Gregorian YYYY-MM-DD string in years 0001 through 9999. Date values keep their original spelling with no timezone conversion. Omit an unanswered optional Date.
+                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array. A Date value is a valid Gregorian YYYY-MM-DD string in years 0001 through 9999. Date values keep their original spelling with no timezone conversion. Omit an unanswered optional Date. A Matrix value is an object mapping every published row code to one shared option code. An unanswered optional Matrix can be omitted or supplied as an empty object.
                 oneOf:
                 - type: string
                 - type: number
@@ -3129,6 +3156,10 @@ components:
                   maxItems: 20
                   uniqueItems: true
                   items: { type: string }
+                - type: object
+                  maxProperties: 8
+                  propertyNames: { pattern: '^[a-z][a-z0-9_]{0,63}$' }
+                  additionalProperties: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
     ResponseReceipt:
       type: object
       required:

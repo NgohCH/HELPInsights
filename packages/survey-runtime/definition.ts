@@ -1,4 +1,5 @@
 export type Option = { code: string; label: string };
+export const matrixDimensionLimit = 8;
 export const ratingValues = [1, 2, 3, 4, 5] as const;
 export const ratingOptions: ReadonlyArray<Option> = ratingValues.map(
   (value) => ({
@@ -18,6 +19,7 @@ export type Question = {
   | { type: "single_choice"; options: Option[] }
   | { type: "multiple_choice"; options: Option[] }
   | { type: "ranking"; options: Option[] }
+  | { type: "matrix"; rows: Option[]; options: Option[] }
   | { type: "short_text" | "long_text" | "number" | "nps" | "rating" | "date" }
 );
 export type SurveyDefinition = {
@@ -139,6 +141,8 @@ export function questionExportColumns(question: Question): string[] {
     return question.options.map(
       (_, index) => question.code + "__rank_" + (index + 1),
     );
+  if (question.type === "matrix")
+    return question.rows.map(({ code }) => choiceColumn(question.code, code));
   return [question.code];
 }
 
@@ -162,11 +166,14 @@ export function parseDefinition(value: unknown): SurveyDefinition {
           "title",
           "required",
           "options",
+          "rows",
           "visibleWhen",
           "titleAnswerSourceId",
         ]);
         if (typeof q.required !== "boolean")
           throw new InvalidInput("Question required must be a boolean");
+        if (q.type !== "matrix" && q.rows !== undefined)
+          throw new InvalidInput("Rows belong to Matrix questions");
         const base = {
           id: code(q.id, true),
           code: code(q.code),
@@ -182,12 +189,17 @@ export function parseDefinition(value: unknown): SurveyDefinition {
         if (
           q.type === "single_choice" ||
           q.type === "multiple_choice" ||
-          q.type === "ranking"
+          q.type === "ranking" ||
+          q.type === "matrix"
         ) {
           const options = collection(
             q.options,
             2,
-            q.type === "ranking" ? 10 : 20,
+            q.type === "matrix"
+              ? matrixDimensionLimit
+              : q.type === "ranking"
+                ? 10
+                : 20,
           ).map((option) => {
             const o = object(option, ["code", "label"]);
             return {
@@ -199,6 +211,22 @@ export function parseDefinition(value: unknown): SurveyDefinition {
             options.map((option) => option.code),
             "Option codes",
           );
+          if (q.type === "matrix") {
+            const rows = collection(q.rows, 2, matrixDimensionLimit).map(
+              (row) => {
+                const item = object(row, ["code", "label"]);
+                return {
+                  code: code(item.code),
+                  label: label(item.label, "Row label", 160),
+                };
+              },
+            );
+            unique(
+              rows.map(({ code }) => code),
+              "Row codes",
+            );
+            return { ...base, type: q.type, rows, options };
+          }
           return { ...base, type: q.type, options };
         }
         if (

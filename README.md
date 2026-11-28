@@ -146,6 +146,8 @@ Add **Ranking** to a saved draft to let respondents order 2 to 10 options. Each 
 
 Add **Date** to a saved draft to collect a calendar date. Preview and the published form use the browser's date control. The saved answer and JASP export keep the ISO date as `YYYY-MM-DD` text without timezone conversion. Optional blank dates stay absent, and reports show privacy-filtered counts.
 
+Add **Matrix** to a saved draft for 2 to 8 rows that share 2 to 8 choices. Respondents choose one answer per row or leave an optional matrix blank. Reports show the answered count subject to small-cell suppression. The JASP bundle contains a nominal column per row with the question wording, row wording, and choice labels from the selected publication.
+
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
 Open a saved survey and use **Reporting publication** to choose an earlier version. **View results** applies the publication's own question wording and privacy thresholds. **Export JASP CSV** uses the displayed publication and remains available after collection closes for authorised users.

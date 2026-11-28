@@ -7,7 +7,10 @@ import {
   type SurveyDefinition,
 } from "./definition.ts";
 
-export type Answer = { questionId: string; value: string | number | string[] };
+export type Answer = {
+  questionId: string;
+  value: string | number | string[] | Record<string, string>;
+};
 
 export const textAnswerLength = { short_text: 500, long_text: 5_000 } as const;
 
@@ -107,6 +110,29 @@ export function parseAnswers(
         )
           throw new InvalidInput("Rank every option exactly once");
         answers.push({ questionId: question.id, value: [...input] });
+        break;
+      }
+      case "matrix": {
+        const rowCodes = question.rows.map(({ code }) => code);
+        const selected = object(input, rowCodes);
+        if (!question.required && Object.keys(selected).length === 0) break;
+        const allowed = new Set(question.options.map(({ code }) => code));
+        const entries = rowCodes.map((code) => {
+          const option = selected[code];
+          if (
+            !Object.hasOwn(selected, code) ||
+            typeof option !== "string" ||
+            !allowed.has(option)
+          )
+            throw new InvalidInput(
+              "Choose one listed answer for every matrix row",
+            );
+          return [code, option] as const;
+        });
+        answers.push({
+          questionId: question.id,
+          value: Object.fromEntries(entries),
+        });
         break;
       }
       case "short_text":
