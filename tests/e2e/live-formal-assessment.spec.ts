@@ -203,6 +203,56 @@ test("a University presenter releases distinct private Formal scores and a signe
         learner.getByText("Results have not been released"),
       ).toBeVisible();
 
+    await expect(
+      page.getByRole("button", { name: "Release results", exact: true }),
+    ).toBeEnabled();
+    await page.reload();
+    const resume = page.getByRole("button", {
+      name: "Resume Formal Assessment",
+      exact: true,
+    });
+    await expect(resume).toBeVisible();
+    const hostStorage = await page.evaluate(() => ({
+      session: Object.entries(sessionStorage),
+      local: Object.entries(localStorage),
+    }));
+    expect(hostStorage.session.map(([, value]) => value)).toEqual([id]);
+    expect(hostStorage.local).toEqual([]);
+
+    const learnerWorkspace = await contexts[1].newPage();
+    try {
+      await learnerWorkspace.addInitScript(([key, value]) => {
+        sessionStorage.setItem(key, value);
+      }, hostStorage.session[0]);
+      const learnerProbe = learnerWorkspace.waitForResponse((response) =>
+        new URL(response.url()).pathname.startsWith(
+          "/api/v1/live-assessments/" + id,
+        ),
+      );
+      await learnerWorkspace.goto("/");
+      expect([403, 404]).toContain((await learnerProbe).status());
+      await expect(
+        learnerWorkspace.getByRole("button", {
+          name: "Resume Formal Assessment",
+          exact: true,
+        }),
+      ).toHaveCount(0);
+    } finally {
+      await learnerWorkspace.close();
+    }
+
+    const resuming = page.waitForEvent("websocket", (socket) =>
+      new URL(socket.url()).pathname.endsWith(
+        "/live-assessments/" + id + "/socket",
+      ),
+    );
+    await resume.press("Enter");
+    await resuming;
+    await expect(
+      page.getByRole("button", { name: "Release results", exact: true }),
+    ).toBeEnabled();
+    await expect(page.getByText(pin, { exact: true })).toHaveCount(0);
+
     for (const wire of [firstWire, secondWire, repeatWire, otherWire])
       wire.release();
     await page.getByRole("button", { name: "Release results" }).click();
@@ -216,6 +266,14 @@ test("a University presenter releases distinct private Formal scores and a signe
       second.getByText("Your score: 0 of 2", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/Your score|Leaderboard/)).toHaveCount(0);
+    const releasedHostStorage = await page.evaluate(() => ({
+      session: Object.values(sessionStorage),
+      local: Object.entries(localStorage),
+    }));
+    expect(releasedHostStorage.session.every((value) => value === id)).toBe(
+      true,
+    );
+    expect(releasedHostStorage.local).toEqual([]);
 
     for (const [wire, points, peer] of [
       [firstWire, 2, secondAttempt.attemptId],
