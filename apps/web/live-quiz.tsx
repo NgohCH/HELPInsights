@@ -342,7 +342,7 @@ export function LiveQuiz({
                     {new Date(lobbyExpiry).toLocaleTimeString()}
                   </>
                 ) : hasExpiredPin ? (
-                  "This lobby PIN has expired."
+                  <span role="status">This lobby PIN has expired.</span>
                 ) : (
                   "Guests can use the PIN you shared until it expires"
                 )}
