@@ -95,7 +95,28 @@ export function createExport(source: ExportSource, now: Date) {
           ]);
         }
       }
-    } else if (question.type === "single_choice") {
+    } else if (question.type === "matrix") {
+      for (const [index, row] of question.rows.entries()) {
+        for (const option of question.options) {
+          codebook.push([
+            choiceColumn(question.code, row.code),
+            question.id,
+            question.title + " — " + row.label,
+            "nominal",
+            option.code,
+            option.label,
+            "blank",
+            source.version_id,
+            source.version,
+            index + 1,
+            "matrix row",
+          ]);
+        }
+      }
+    } else if (
+      question.type === "single_choice" ||
+      question.type === "dropdown"
+    ) {
       for (const option of question.options) {
         codebook.push([
           ...common,
@@ -156,6 +177,17 @@ export function createExport(source: ExportSource, now: Date) {
         return question.options.map((_, index) =>
           Array.isArray(value) ? (value[index] ?? "") : "",
         );
+      if (question.type === "matrix")
+        return question.rows.map(({ code }) => {
+          const selected =
+            value &&
+            typeof value === "object" &&
+            !Array.isArray(value) &&
+            Object.hasOwn(value, code)
+              ? value[code]
+              : undefined;
+          return selected ?? "";
+        });
       return typeof value === "string" || typeof value === "number"
         ? [value]
         : [""];

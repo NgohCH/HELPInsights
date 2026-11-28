@@ -8,7 +8,9 @@ import {
   type FormEvent,
 } from "react";
 import {
+  dropdownOptionLimit,
   isUnconditionalChoice,
+  matrixDimensionLimit,
   parseDefinition,
   type Option,
   type Question,
@@ -16,6 +18,8 @@ import {
 } from "../../packages/survey-runtime/definition.ts";
 import {
   editSurveyStructure,
+  hasEditableChoiceOptions,
+  type EditableChoiceQuestion,
   type SurveyStructureChange,
 } from "../../packages/survey-runtime/survey-structure.ts";
 
@@ -38,10 +42,20 @@ const pageTitle = (id: string) => "page-title-" + id;
 const questionTitle = (id: string) => "question-title-" + id;
 const optionLabel = (id: string, code: string) =>
   "option-" + id.length + "-" + id + "-" + code;
+const rowLabel = (id: string, code: string) =>
+  "row-" + id.length + "-" + id + "-" + code;
 const requiredChoice = (id: string) => "required-" + id;
 const answerSourceField = (id: string) => "answer-source-" + id;
 const newId = (prefix: string) =>
   prefix + crypto.randomUUID().replaceAll("-", "");
+
+function nextChoiceCode(items: Option[], budget: number) {
+  const suffix = crypto.randomUUID().slice(0, Math.min(8, budget - 1));
+  const used = new Set(items.map(({ code }) => code));
+  return [..."abcdefghijklmnopqrstuvwxyz"]
+    .map((prefix) => prefix + suffix)
+    .find((candidate) => !used.has(candidate));
+}
 
 export function SavedDraftEditor({
   initial,
@@ -364,7 +378,7 @@ export function SavedDraftEditor({
 
   function updateQuestionOptions(
     pageId: string,
-    question: Extract<Question, { type: "multiple_choice" | "ranking" }>,
+    question: EditableChoiceQuestion,
     options: Option[],
     required: boolean,
     focus: string,
@@ -378,6 +392,20 @@ export function SavedDraftEditor({
         options,
         required,
       },
+      focus,
+      message,
+    );
+  }
+
+  function updateMatrixRows(
+    pageId: string,
+    questionId: string,
+    rows: Option[],
+    focus: string,
+    message: string,
+  ) {
+    change(
+      { kind: "update-matrix-rows", pageId, questionId, rows },
       focus,
       message,
     );
@@ -409,6 +437,12 @@ export function SavedDraftEditor({
                     })),
                   }
                 : {}),
+              ...(question.type === "matrix" && {
+                rows: question.rows.map((row) => ({
+                  ...row,
+                  label: value(rowLabel(question.id, row.code), row.label),
+                })),
+              }),
             })),
           };
         }),
@@ -503,8 +537,7 @@ export function SavedDraftEditor({
                       />
                     </label>
                     {answerSourceControl(page, question)}
-                    {(question.type === "multiple_choice" ||
-                      question.type === "ranking") && (
+                    {hasEditableChoiceOptions(question) && (
                       <label className="choice">
                         <input
                           type="checkbox"
@@ -523,8 +556,90 @@ export function SavedDraftEditor({
                         />
                         {question.type === "ranking"
                           ? "Require ranking"
-                          : "Require at least one choice"}
+                          : question.type === "matrix"
+                            ? "Require an answer"
+                            : question.type === "dropdown"
+                              ? "Require a choice"
+                              : "Require at least one choice"}
                       </label>
+                    )}
+                    {question.type === "matrix" && (
+                      <>
+                        {question.rows.map((row, index) => (
+                          <Fragment key={row.code}>
+                            <label>
+                              Row {index + 1} wording
+                              <input
+                                {...textField(
+                                  rowLabel(question.id, row.code),
+                                  row.label,
+                                )}
+                                maxLength={160}
+                                required
+                              />
+                            </label>
+                            {question.rows.length > 2 && (
+                              <button
+                                type="button"
+                                className="secondary"
+                                onClick={() =>
+                                  updateMatrixRows(
+                                    page.id,
+                                    question.id,
+                                    question.rows.filter(
+                                      ({ code }) => code !== row.code,
+                                    ),
+                                    rowLabel(
+                                      question.id,
+                                      (
+                                        question.rows[index + 1] ??
+                                        question.rows[index - 1]
+                                      ).code,
+                                    ),
+                                    "Row removed.",
+                                  )
+                                }
+                              >
+                                Remove row {index + 1}
+                              </button>
+                            )}
+                          </Fragment>
+                        ))}
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={
+                            question.rows.length >= matrixDimensionLimit
+                          }
+                          onClick={() => {
+                            const code = nextChoiceCode(
+                              question.rows,
+                              64 - question.code.length - "__".length,
+                            );
+                            if (!code) {
+                              setError(
+                                "No unused row code fits this question.",
+                              );
+                              return;
+                            }
+                            const row = { code, label: "New row" };
+                            const field = rowLabel(question.id, code);
+                            setWording((current) => ({
+                              ...current,
+                              [field]: row.label,
+                            }));
+                            updateMatrixRows(
+                              page.id,
+                              question.id,
+                              [...question.rows, row],
+                              field,
+                              "Row added.",
+                            );
+                          }}
+                        >
+                          Add row
+                        </button>
+                      </>
                     )}
                     {"options" in question &&
                       question.options.map((option, optionIndex) => (
@@ -569,29 +684,29 @@ export function SavedDraftEditor({
                             )}
                         </Fragment>
                       ))}
-                    {(question.type === "multiple_choice" ||
-                      question.type === "ranking") && (
+                    {hasEditableChoiceOptions(question) && (
                       <button
                         type="button"
                         className="secondary"
                         disabled={
                           question.options.length >=
-                          (question.type === "ranking" ? 10 : 20)
+                          (question.type === "matrix"
+                            ? matrixDimensionLimit
+                            : question.type === "dropdown"
+                              ? dropdownOptionLimit
+                              : question.type === "ranking"
+                                ? 10
+                                : 20)
                         }
                         onClick={() => {
                           const optionCodeBudget =
-                            question.type === "ranking"
-                              ? 64
-                              : 64 - question.code.length - "__".length;
-                          const suffix = crypto
-                            .randomUUID()
-                            .slice(0, Math.min(8, optionCodeBudget - 1));
-                          const used = new Set(
-                            question.options.map(({ code }) => code),
+                            question.type === "multiple_choice"
+                              ? 64 - question.code.length - "__".length
+                              : 64;
+                          const code = nextChoiceCode(
+                            question.options,
+                            optionCodeBudget,
                           );
-                          const code = [..."abcdefghijklmnopqrstuvwxyz"]
-                            .map((prefix) => prefix + suffix)
-                            .find((candidate) => !used.has(candidate));
                           if (!code) {
                             setError(
                               "No unused option code fits this question.",
@@ -855,6 +970,8 @@ function QuestionAdder({
           <option value="single_choice">Single choice</option>
           <option value="multiple_choice">Multiple Choice</option>
           <option value="ranking">Ranking</option>
+          <option value="matrix">Matrix</option>
+          <option value="dropdown">Dropdown</option>
           <option value="short_text">Short text</option>
           <option value="long_text">Long text</option>
           <option value="date">Date</option>
@@ -868,6 +985,10 @@ function QuestionAdder({
         className="secondary"
         onClick={() => {
           const id = newId("question_");
+          const options = [
+            { code: "option_1", label: "Option 1" },
+            { code: "option_2", label: "Option 2" },
+          ];
           add({
             id,
             code: id,
@@ -875,15 +996,19 @@ function QuestionAdder({
             required: true,
             ...(type === "single_choice" ||
             type === "multiple_choice" ||
-            type === "ranking"
-              ? {
-                  type,
-                  options: [
-                    { code: "option_1", label: "Option 1" },
-                    { code: "option_2", label: "Option 2" },
-                  ],
-                }
-              : { type }),
+            type === "ranking" ||
+            type === "dropdown"
+              ? { type, options }
+              : type === "matrix"
+                ? {
+                    type,
+                    options,
+                    rows: [
+                      { code: "row_1", label: "Row 1" },
+                      { code: "row_2", label: "Row 2" },
+                    ],
+                  }
+                : { type }),
           });
         }}
       >
