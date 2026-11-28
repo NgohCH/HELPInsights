@@ -56,7 +56,7 @@ test("a University presenter teaches an untimed classroom with private response 
 }) => {
   test.setTimeout(75_000);
   const title = "Synthetic workshop classroom";
-  const { sql, workspace, quizVersionId } = await liveQuizFixture({
+  const { sql, workspace, outside, quizVersionId } = await liveQuizFixture({
     ...definition,
     title,
     pages: [
@@ -92,8 +92,12 @@ test("a University presenter teaches an untimed classroom with private response 
   const surveyId = sql(
     `SELECT survey_id FROM public.survey_versions WHERE id = '${quizVersionId}'`,
   );
-  sql(`INSERT INTO public.public_creator_approvals (issuer, subject, user_id, workspace_id, approved_by)
-    SELECT 'http://public-oidc-simulator:3002', 'public-approved', user_id, workspace_id, user_id
+  const approver = sql(
+    `SELECT user_id FROM public.workspace_memberships WHERE workspace_id = '${outside}' AND role = 'owner'`,
+  );
+  sql(`INSERT INTO public.system_administrators (user_id) VALUES ('${approver}');
+    INSERT INTO public.public_creator_approvals (issuer, subject, user_id, workspace_id, approved_by)
+    SELECT 'http://public-oidc-simulator:3002', 'public-approved', user_id, workspace_id, '${approver}'
     FROM public.workspace_memberships WHERE workspace_id = '${workspace}' AND role = 'owner'`);
   const publicCreator = await browser.newPage({ baseURL });
   try {
@@ -128,9 +132,8 @@ test("a University presenter teaches an untimed classroom with private response 
     ).toBe(401);
   } finally {
     await publicCreator.close();
-    sql(
-      `DELETE FROM public.public_creator_approvals WHERE workspace_id = '${workspace}'`,
-    );
+    sql(`DELETE FROM public.public_creator_approvals WHERE workspace_id = '${workspace}';
+      DELETE FROM public.system_administrators WHERE user_id = '${approver}'`);
   }
   await signInClassroomHost(page, sql, workspace);
   const list = page.getByRole("region", { name: "Workspace surveys" });
