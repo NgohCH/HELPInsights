@@ -263,3 +263,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact aeeaa6a280e9 verified saved and mobile Date authoring, PostgreSQL and the version-bound JASP archive. [Date evidence](../evidence/ENG-013g/aeeaa6a280e990a643ff6b560168faaa16deb31f.md).
 - Exact 23bc2db passed a 50-learner Formal cohort, two rounds of durable receipts and selected recovery after restart. [Cohort evidence](../evidence/WP-055-formal-concurrency/23bc2dbb45c4986e4d2e6f0870608da4a9604cab.md).
+
+## ENG-013i Dropdown questions
+
+- Exact d5a5441b7dd7 passed 66 units, one real PostgreSQL and HTTP case and one Chromium journey, with responsive published collection and older label preservation. [Exact evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md).
