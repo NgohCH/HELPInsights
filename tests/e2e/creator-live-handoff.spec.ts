@@ -248,7 +248,24 @@ test("a University creator presents a published survey without pasting a credent
     await expect(
       page.getByRole("heading", { name: "Game Show ended" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Return to survey" }).click();
+    const returnToSurvey = page.getByRole("button", {
+      name: "Return to survey",
+    });
+    await returnToSurvey.press("Enter");
+    await expect(resume).toBeFocused();
+    expect(await page.evaluate(() => Object.entries(sessionStorage))).toEqual(
+      stored,
+    );
+    await resume.press("Enter");
+    const release = page.getByRole("button", {
+      name: "Release scores",
+      exact: true,
+    });
+    await release.press("Enter");
+    await expect(
+      page.getByText("Scores released", { exact: true }),
+    ).toBeVisible();
+    await returnToSurvey.press("Enter");
     await expect(
       page.getByRole("heading", { name: "HELPInsights" }),
     ).toBeFocused();
