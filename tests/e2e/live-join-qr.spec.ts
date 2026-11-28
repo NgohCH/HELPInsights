@@ -116,7 +116,7 @@ test("a live presenter shares a QR and a mobile guest confirms the same real roo
       entry.url().endsWith("/live-sessions/join"),
     );
     await late.getByRole("button", { name: "Join live lobby" }).tap();
-    expect((await rejected).ok()).toBe(false);
+    expect((await rejected).status()).toBe(403);
     await expect(late.getByRole("alert")).toBeVisible();
     await late.goto("/live/join#pin=1e7");
     await expect(late).toHaveURL(new URL("/live/join", baseURL).href);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "./api.ts";
+import { ShareQr } from "./share-qr.tsx";
 
 import { LivePollQuestion } from "./live-poll-question.tsx";
 import { ClassroomSetup, readClassroomSetup } from "./live-classroom-setup.tsx";
@@ -156,11 +157,31 @@ export function LiveQuiz({
   const [refresh, setRefresh] = useState(0);
   const { snapshot, connection } = useLiveConnection(access, refresh);
   const [hostLobby, setHostLobby] = useState<HostLobby>();
+  const [guestPin, setGuestPin] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const activeMode = snapshot?.mode ?? mode;
   const labels = modeLabels[activeMode];
   const onRoomUnavailable = prepared?.onRoomUnavailable;
+
+  useEffect(() => {
+    if (isHost) return;
+
+    function readJoinFragment() {
+      if (!location.hash.startsWith("#pin=")) return;
+      const pin = /^#pin=([0-9]{8})$/.exec(location.hash)?.[1] ?? "";
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
+      setGuestPin(pin);
+    }
+
+    readJoinFragment();
+    window.addEventListener("hashchange", readJoinFragment);
+    return () => window.removeEventListener("hashchange", readJoinFragment);
+  }, [isHost]);
 
   useEffect(() => {
     if (
@@ -311,6 +332,16 @@ export function LiveQuiz({
                 <a href="/live/join">Open guest join page</a>
               </p>
             )}
+            {isHost &&
+              hostLobby &&
+              snapshot?.state === "lobby" &&
+              connection === "connected" && (
+                <ShareQr
+                  kind="lobby"
+                  path={"/live/join#pin=" + hostLobby.pin}
+                  disabled={pending}
+                />
+              )}
             {isHost && snapshot && actions[snapshot.state].length > 0 && (
               <div>
                 {actions[snapshot.state].map((command) => (
@@ -446,6 +477,8 @@ export function LiveQuiz({
                 <input
                   autoComplete="off"
                   name="pin"
+                  value={guestPin}
+                  onChange={(event) => setGuestPin(event.currentTarget.value)}
                   inputMode="numeric"
                   pattern="[0-9]{8}"
                   maxLength={8}
