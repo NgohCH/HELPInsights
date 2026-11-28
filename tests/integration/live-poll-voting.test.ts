@@ -135,6 +135,10 @@ test(
   async () => {
     const { api, id, path, owner, join, command, stack, sql } =
       await livePollFixture();
+    // Place this synthetic cohort in its own normal rate-limit window.
+    sql(
+      "UPDATE public.live_join_budget SET started_at = now() - interval '1 minute'",
+    );
     const credentials = await Promise.all(
       Array.from({ length: 50 }, () => join()),
     );

@@ -314,6 +314,10 @@ test(
       privateScoring: true,
       questions: rules,
     });
+    // Place this synthetic cohort in its own normal rate-limit window.
+    sql(
+      "UPDATE public.live_join_budget SET started_at = now() - interval '1 minute'",
+    );
     const credentials = await Promise.all(Array.from({ length: 50 }, join));
     assert.equal(new Set(credentials).size, 50);
     const baseUrl = stack.baseUrl();
