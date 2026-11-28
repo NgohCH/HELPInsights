@@ -45,6 +45,7 @@
 | ENG-017a export worker recovery in cumulative operations | VERIFIED_LOCAL | Focused PostgreSQL, restore and Chromium passed. Exact hosted source 13f1bd467e08 passed 27 unit, 64 PostgreSQL integration, two security and 39 Chromium tests. [Evidence](../evidence/ENG-017a/7e455f94fe8baad7c3a5f5851e87cd29a869c068.md). |
 | Cumulative synthetic workspace | VERIFIED_INTEGRATION | Exact revision 3c7303e9d82a passed 32 unit, 65 real PostgreSQL integration, two security and 43 Chromium tests locally and on GitHub. [Evidence](../evidence/ENG-INTEGRATION/b6ac3e48c721c8aefb481177f25a686f86e896a5.md). |
 | ENG-006h pointer and exact accessible placement | VERIFIED_INTEGRATION | Exact repaired revision fb2ebaf06ecc passed 32 unit, 65 real PostgreSQL integration, two security and 48 Chromium tests locally and on GitHub. [Evidence](../evidence/ENG-006h/7b677e66ccfea09d2cefb3599a5d857f2c37e749.md). |
+| ENG-013c Multiple Choice questions | VERIFIED_LOCAL | Exact 471b2de passed PostgreSQL and three Chromium checks locally, plus 37 unit, 69 PostgreSQL integration, two security and 59 Chromium tests on GitHub. The full local combined gate remains open. [Evidence](../evidence/ENG-013c/471b2ded6b17c1a25c346cce792ec1eca3a9bb9c.md). |
 | Remaining platform features | NOT_STARTED | See the uncompleted features and prerequisites in [the task graph](TASK_GRAPH.md). |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
