@@ -10,6 +10,10 @@ import { withTransaction } from "../../packages/database/transaction.ts";
 import { institutionalOAuth } from "./institutional-oauth.ts";
 import { surveyRoutes } from "./surveys.ts";
 import { respondentRoutes } from "./respond.ts";
+import {
+  surveyInvitationRoutes,
+  syntheticInvitationLinksEnabled,
+} from "./survey-invitations.ts";
 import { featureRoutes } from "./features.ts";
 import { reportRoutes } from "./reports.ts";
 import { templateRoutes } from "./templates.ts";
@@ -153,11 +157,16 @@ const publicCreatorSignIn =
     : null;
 const registryGate = syntheticRegistry(process.env);
 const syntheticResearchConsent = syntheticConsentEnabled(process.env);
+const syntheticInvitationLinks = syntheticInvitationLinksEnabled(process.env);
+const invitations = syntheticInvitationLinks
+  ? surveyInvitationRoutes(pool)
+  : null;
 const surveys = surveyRoutes(
   pool,
   registryGate !== null,
   syntheticResearchConsent,
   universityEligibility,
+  syntheticInvitationLinks,
 );
 const respondents = respondentRoutes(
   pool,
@@ -257,6 +266,7 @@ const server = createApplication(
     (caseHandoffs ? await caseHandoffs(...args) : false) ||
     (await templates(...args)) ||
     (await respondents(...args)) ||
+    (invitations ? await invitations(...args) : false) ||
     (await reports(...args)) ||
     (await operations(...args)) ||
     (recoveryNotices ? await recoveryNotices(...args) : false) ||
@@ -276,6 +286,7 @@ const server = createApplication(
   Boolean(recoveryNotices),
   syntheticTicketingDelivery,
   formalAssessmentEnabled,
+  syntheticInvitationLinks,
 );
 const closeLiveSockets = liveQuiz?.attachSockets(server);
 server.listen(3000, "0.0.0.0", () =>

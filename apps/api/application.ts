@@ -57,6 +57,7 @@ export function createApplication(
   recoveryNotices = false,
   syntheticTicketingDelivery = false,
   formalAssessment = false,
+  syntheticInvitationLinks = false,
 ) {
   return createServer(
     { requestTimeout: 15000, headersTimeout: 10000 },
@@ -74,6 +75,7 @@ export function createApplication(
       const publicPage =
         /^\/respond\/[A-Za-z0-9_-]{43}$/.test(path) ||
         (syntheticCaseHandoff && path === "/case-handoff") ||
+        (syntheticInvitationLinks && path === "/invite") ||
         (formalAssessment && isFormalAssessmentPage(path)) ||
         (liveQuiz &&
           (path === "/live/host" ||
@@ -166,6 +168,8 @@ export function createApplication(
               recoveryNotices +
               '" data-synthetic-ticketing-delivery="' +
               syntheticTicketingDelivery +
+              '" data-synthetic-invitation-links="' +
+              syntheticInvitationLinks +
               '"',
           ),
         );

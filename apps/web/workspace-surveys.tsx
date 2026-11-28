@@ -7,7 +7,8 @@ import type { FormalPublication } from "./live-formal-assessment.tsx";
 import { LivePresentationActions, type ShowPresenter } from "./live-quiz.tsx";
 import { Results } from "./results.tsx";
 import { SavedDraftEditor } from "./saved-draft-editor.tsx";
-import { SavedPublication } from "./saved-publication.tsx";
+import { SavedPublication, type NewPublication } from "./saved-publication.tsx";
+import { SavedInvitation } from "./survey-invitation.tsx";
 
 type SurveySummary = {
   id: string;
@@ -21,7 +22,7 @@ type SurveyDetails = SurveySummary & {
   canViewResults: boolean;
 };
 type SurveyList = { items: SurveySummary[]; nextCursor: string | null };
-type Version = { id: string; version: number; publishedAt: string };
+type Version = Omit<NewPublication, "publicToken">;
 type ShowFormalPresenter = (
   publication: FormalPublication,
   surveyId: string,
@@ -38,6 +39,7 @@ export function WorkspaceSurveys({
   token,
   refreshKey,
   publicCreator,
+  syntheticInvitationLinks,
   canAuthorNps,
   saving,
   setSaving,
@@ -49,6 +51,7 @@ export function WorkspaceSurveys({
   token: string;
   refreshKey?: string;
   publicCreator: boolean;
+  syntheticInvitationLinks: boolean;
   canAuthorNps: boolean;
   saving: boolean;
   setSaving: (value: boolean) => void;
@@ -173,6 +176,7 @@ export function WorkspaceSurveys({
           editing={editing}
           setEditing={setEditing}
           publicCreator={publicCreator}
+          syntheticInvitationLinks={syntheticInvitationLinks}
           canAuthorNps={canAuthorNps}
           saving={saving}
           setSaving={setSaving}
@@ -210,6 +214,7 @@ function SavedSurvey({
   editing,
   setEditing,
   publicCreator,
+  syntheticInvitationLinks,
   canAuthorNps,
   saving,
   setSaving,
@@ -225,6 +230,7 @@ function SavedSurvey({
   editing: boolean;
   setEditing: (editing: boolean) => void;
   publicCreator: boolean;
+  syntheticInvitationLinks: boolean;
   canAuthorNps: boolean;
   saving: boolean;
   setSaving: (value: boolean) => void;
@@ -259,6 +265,11 @@ function SavedSurvey({
     record?.survey.canEdit && record.survey.status === "published"
       ? record.versions[0]?.id
       : undefined;
+  const canIssueInvitation =
+    syntheticInvitationLinks &&
+    !publicCreator &&
+    latestVersion &&
+    record?.versions[0]?.eligibilityMode === "invitation";
   const latestLiveVersion = onPresent ? latestVersion : undefined;
   const latestFormalVersion = onPresentFormal ? latestVersion : undefined;
 
@@ -429,6 +440,7 @@ function SavedSurvey({
           workspaceId={workspaceId}
           token={token}
           publicCreator={publicCreator}
+          syntheticInvitations={syntheticInvitationLinks}
           etag={etag}
           hasQuestions={draft.pages.some((page) => page.questions.length > 0)}
           acceptingResponses={record.survey.status === "published"}
@@ -443,7 +455,7 @@ function SavedSurvey({
             });
             setPublicationNotice({
               message: "Saved survey published",
-              path: "/respond/" + publicToken,
+              path: publicToken ? "/respond/" + publicToken : undefined,
             });
             onSave(survey);
             heading.current?.focus();
@@ -459,6 +471,17 @@ function SavedSurvey({
             onSave(survey);
             heading.current?.focus();
           }}
+          onError={setError}
+        />
+      )}
+      {!editing && !preview && canIssueInvitation && (
+        <SavedInvitation
+          key={latestVersion}
+          endpoint={endpoint}
+          versionId={latestVersion}
+          token={token}
+          saving={saving}
+          setSaving={setSaving}
           onError={setError}
         />
       )}

@@ -164,6 +164,7 @@ export function surveyRoutes(
   syntheticRegistryEnabled = false,
   syntheticResearchConsent = false,
   universityEligibility = false,
+  syntheticInvitationLinks = false,
 ) {
   return async (
     request: IncomingMessage,
@@ -172,7 +173,7 @@ export function surveyRoutes(
     requestId: string,
   ) => {
     const route =
-      /^\/api\/v1\/surveys(?:\/([^/]+)(?:\/(draft|publish|versions|close))?)?$/.exec(
+      /^\/api\/v1\/surveys(?:\/([^/]+)(?:\/(draft|publish|versions|close|invitations))?)?$/.exec(
         path,
       );
     const universityPolicies =
@@ -204,11 +205,14 @@ export function surveyRoutes(
         sendJson(response, 200, { enabled: universityEligibility, items });
         return true;
       }
-      const proof = readCreatorProof(request);
       const [, surveyId, action] = route!;
+      if (action === "invitations" && !syntheticInvitationLinks)
+        throw missing();
+      const proof = readCreatorProof(request);
       const readsBody =
         (!surveyId && method === "POST") ||
         (action === "draft" && method === "PUT") ||
+        (action === "invitations" && method === "POST") ||
         (action === "publish" &&
           method === "POST" &&
           (request.headers["transfer-encoding"] !== undefined ||
@@ -315,7 +319,23 @@ export function surveyRoutes(
             `SELECT ${versionColumns} FROM public.survey_versions WHERE survey_id = $1 ORDER BY version DESC`,
             [id],
           );
-          return { status: 200, body: rows };
+          if (!syntheticInvitationLinks || proof.kind === "public")
+            return { status: 200, body: rows };
+          const { rows: invitations } = await client.query<{ id: string }>(
+            "SELECT id FROM public.survey_invitation_publications($1)",
+            [id],
+          );
+          const inviteVersions = new Set(
+            invitations.map((version) => version.id),
+          );
+          return {
+            status: 200,
+            body: rows.map((version) =>
+              inviteVersions.has(version.id)
+                ? { ...version, eligibilityMode: "invitation" }
+                : version,
+            ),
+          };
         }
 
         if (action === "draft" && method === "PUT") {
@@ -364,7 +384,8 @@ export function surveyRoutes(
           if (
             eligibilityMode !== "open" &&
             eligibilityMode !== "registry-synthetic" &&
-            eligibilityMode !== "university"
+            eligibilityMode !== "university" &&
+            (eligibilityMode !== "invitation" || !syntheticInvitationLinks)
           )
             throw new InvalidInput("Choose a supported eligibility mode");
           if (
@@ -484,7 +505,46 @@ export function surveyRoutes(
             "UPDATE public.surveys SET status = 'published' WHERE id = $1",
             [id],
           );
-          return { status: 201, body: { ...version, publicToken } };
+          return {
+            status: 201,
+            body:
+              eligibilityMode === "invitation"
+                ? { ...version, eligibilityMode }
+                : { ...version, publicToken },
+          };
+        }
+        if (action === "invitations" && method === "POST") {
+          if (proof.kind === "public") throw denied();
+          const body = object(submitted, ["surveyVersionId"]);
+          const version = uuid(body.surveyVersionId, "Survey version");
+          const token = randomBytes(32).toString("base64url");
+          const {
+            rows: [invitation],
+          } = await client.query<{
+            outcome:
+              "issued" | "unavailable" | "wrong_version" | "rate_limited";
+            expiresAt: Date | null;
+          }>(
+            'SELECT outcome, expires_at AS "expiresAt" FROM public.issue_survey_invitation($1, $2, $3)',
+            [id, version, digest(token)],
+          );
+          if (invitation.outcome === "unavailable") throw missing();
+          if (invitation.outcome === "wrong_version")
+            throw new InvalidInput(
+              "Use the current invitation-only publication",
+            );
+          if (invitation.outcome === "rate_limited") {
+            response.setHeader("Retry-After", "3600");
+            throw new HttpError(
+              429,
+              "RATE_LIMITED",
+              "Invitation limit reached",
+            );
+          }
+          return {
+            status: 201,
+            body: { path: "/invite#" + token, expiresAt: invitation.expiresAt },
+          };
         }
         if (action === "close" && method === "POST") {
           if (survey.status !== "published") throw conflict();

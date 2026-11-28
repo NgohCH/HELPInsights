@@ -16,7 +16,12 @@ type SurveyView =
   | { eligibilityRequired: true; eligibilityMode?: "university" };
 type VerifiedAccess = { capability: string; expiresAt: string };
 
-export function Respondent({ token }: { token: string }) {
+type RespondentLink =
+  { token: string; invitation?: never } | { invitation: string; token?: never };
+
+export function Respondent({ token, invitation }: RespondentLink) {
+  const basePath =
+    invitation === undefined ? "/public/s/" + token : "/public/invitation";
   const [survey, setSurvey] = useState<PublishedSurvey | null>(null);
   const [decision, setDecision] = useState<{
     versionId: string;
@@ -31,18 +36,34 @@ export function Respondent({ token }: { token: string }) {
   const submissionKey = useRef<string>(null);
 
   useEffect(() => {
+    if (invitation === "") {
+      setError("Survey not found");
+      return;
+    }
     let active = true;
-    const path = "/public/s/" + token;
     async function load() {
       try {
-        const { data } = await api<SurveyView>(path);
+        const { data } = await api<SurveyView>(
+          basePath,
+          invitation
+            ? { headers: { "X-Survey-Invitation": invitation } }
+            : undefined,
+        );
         if (!active) return;
+        if (invitation) {
+          if ("eligibilityRequired" in data || data.researchConsent)
+            throw new Error("Survey not found");
+          setSurvey(data);
+          return;
+        }
         if (
           "eligibilityRequired" in data &&
           data.eligibilityMode === "university"
         ) {
           setUniversity(true);
-          const { data: signedIn } = await api<SurveyView>(path, { token: "" });
+          const { data: signedIn } = await api<SurveyView>(basePath, {
+            token: "",
+          });
           if (active && !("eligibilityRequired" in signedIn))
             setSurvey(signedIn);
         } else if ("eligibilityRequired" in data) setEligibilityRequired(true);
@@ -58,7 +79,7 @@ export function Respondent({ token }: { token: string }) {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [basePath, invitation]);
 
   async function checkEligibility(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,15 +87,14 @@ export function Respondent({ token }: { token: string }) {
     setPending(true);
     setError("");
     try {
-      const path = "/public/s/" + token;
       const { data: verified } = await api<VerifiedAccess>(
-        path + "/eligibility",
+        basePath + "/eligibility",
         {
           method: "POST",
           body: { proof },
         },
       );
-      const { data } = await api<SurveyView>(path, {
+      const { data } = await api<SurveyView>(basePath, {
         headers: { "X-Survey-Capability": verified.capability },
       });
       if ("eligibilityRequired" in data)
@@ -121,12 +141,13 @@ export function Respondent({ token }: { token: string }) {
         ...(researchConsent ? { consent: decision } : {}),
       };
       assertSurveyResponseSize(body);
-      await api("/public/s/" + token + "/responses", {
+      await api(basePath + "/responses", {
         method: "POST",
-        token: university ? "" : undefined,
+        token: invitation === undefined && university ? "" : undefined,
         headers: {
           "Idempotency-Key": submissionKey.current,
           ...(access ? { "X-Survey-Capability": access.capability } : {}),
+          ...(invitation ? { "X-Survey-Invitation": invitation } : {}),
         },
         body,
       });

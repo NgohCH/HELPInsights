@@ -279,3 +279,16 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Combined Matrix and Dropdown authoring
 
 - Exact f522b7b60765 passed 71 unit, 104 PostgreSQL and HTTP, two security and 75 Chromium checks locally and on GitHub with confirmed volume cleanup. [Exact evidence](../evidence/ENG-INTEGRATION/f522b7b60765d7e44edb70c2e7ed4b1244512ebc.md).
+
+## Synthetic invitation-only collection
+
+- Exact 59d8d99823b1 passed local seven PostgreSQL/HTTP and one Chromium, and full hosted 63 unit, 109 PostgreSQL/HTTP, two security and 73 Chromium. [Review and exact test evidence](../evidence/ENG-013-invitations/59d8d99823b160796b271c68dd3e009a25c28331.md).
+## ENG-018 synthetic first administrator
+
+- Exact source `04d30180d6d1eb12ffacf4377526404243e3c641` passed three focused unit checks and one real PostgreSQL and Chromium synthetic setup rehearsal. The full GitHub runtime passed 65 unit, 102 PostgreSQL and HTTP, two security and 73 Chromium checks.
+- Independent challenge identified a weak denial fixture and missing runtime-role function checks. The verified revision observes SQL attempts, asserts function privileges and rolls back after a fault on the completion marker. Concurrent outcome, pre-existing data, actual restart and resource cleanup passed. [Exact evidence](../evidence/ENG-018-first-admin/04d30180d6d1eb12ffacf4377526404243e3c641.md)
+
+## Combined synthetic invitations and first administrator
+
+- Exact source `1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb` passed 75 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests locally and on GitHub. The prior authoring and invitation code and migrations stayed intact. Both isolated stacks confirmed resource removal.
+- Independent integration review confirmed the role boundary and exact additive migration. The acceptance records the remaining same-database invitation upgrade and post-commit acknowledgement questions. [Exact evidence](../evidence/ENG-INTEGRATION/1d88d4bc92a6f113bbb1bb08b6b39a075b5cbdeb.md)

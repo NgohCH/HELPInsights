@@ -488,7 +488,7 @@ paths:
       tags:
       - Survey
       operationId: publishSurvey
-      description: Validate and snapshot an immutable survey version. NPS authoring requires an active workspace approval. Supply the saved draft ETag to require the same revision. Disposable test environments support optional synthetic Registry eligibility and versioned consent. University-only publication requires an enabled deployment and an approved policy version from the survey workspace.
+      description: Validate and snapshot an immutable survey version. NPS authoring requires an active workspace approval. Supply the saved draft ETag to require the same revision. Disposable test environments support optional synthetic Registry eligibility and versioned consent. University-only publication requires an enabled deployment and an approved policy version from the survey workspace. Invitation-only publication is an opt-in synthetic audience for ordinary anonymous surveys and requires a University or development creator session.
       requestBody:
         required: false
         content:
@@ -499,7 +499,7 @@ paths:
               properties:
                 eligibilityMode:
                   type: string
-                  enum: [open, registry-synthetic, university]
+                  enum: [open, registry-synthetic, university, invitation]
                   default: open
                 researchConsent:
                   const: synthetic
@@ -521,7 +521,7 @@ paths:
                 required: [eligibilityMode, researchConsent]
                 properties:
                   eligibilityMode:
-                    enum: [registry-synthetic, university]
+                    enum: [registry-synthetic, university, invitation]
       parameters:
       - name: If-Match
         in: header
@@ -844,6 +844,126 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /surveys/{surveyId}/invitations:
+    parameters:
+    - $ref: '#/components/parameters/SurveyId'
+    post:
+      tags: [Survey]
+      operationId: issueSurveyInvitation
+      summary: Issue one expiring link for a current invitation-only publication
+      description: >
+        Available in the opted-in synthetic runtime. Requires workspace owner
+        or editor access. The raw token is returned once in the link fragment.
+        Each link expires after 15 minutes. Issuance is limited to 20 links per
+        publication and 100 per workspace in an hour.
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [surveyVersionId]
+              additionalProperties: false
+              properties:
+                surveyVersionId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: New invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [path, expiresAt]
+                additionalProperties: false
+                properties:
+                  path: { type: string, pattern: '^/invite#[A-Za-z0-9_-]{43}$' }
+                  expiresAt: { type: string, format: date-time }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /public/invitation:
+    get:
+      tags: [Respondent]
+      operationId: getInvitationSurvey
+      summary: Read the exact publication for an unused invitation
+      description: >
+        A read does not consume the invitation. The request needs the invitation
+        token in its own header and requires no browser account or cookies.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/SurveyInvitation'
+      responses:
+        '200':
+          description: Published questionnaire
+          headers:
+            Cache-Control:
+              schema: { const: no-store }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSurvey'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /public/invitation/responses:
+    post:
+      tags: [Respondent]
+      operationId: submitInvitationResponse
+      summary: Commit one response to the exact invitation publication
+      description: >
+        An accepted response consumes the invitation in the same transaction.
+        Invalid answers leave it usable. An identical retry with the original
+        invitation and its independent key gets the same receipt while the link
+        is unexpired and the publication remains collectible. A different
+        invitation cannot recover that receipt.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/SurveyInvitation'
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: Independent submission retry key.
+        schema: { type: string, minLength: 16, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+              - $ref: '#/components/schemas/SubmitResponseRequest'
+              - not: { required: [consent] }
+      responses:
+        '201':
+          description: New response accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseReceipt'
+        '200':
+          description: Identical accepted retry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /public/s/{publicToken}:
     parameters:
     - $ref: '#/components/parameters/PublicToken'
@@ -2165,6 +2285,12 @@ components:
       in: header
       description: Use the Participant prefix followed by the capability from the join response.
   parameters:
+    SurveyInvitation:
+      name: X-Survey-Invitation
+      in: header
+      required: true
+      description: Opaque invitation token from the manually shared link fragment.
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
     FormalAssessmentRoomId:
       name: roomId
       in: path
@@ -3092,7 +3218,10 @@ components:
           format: date-time
         publicToken:
           type: string
-          description: Opaque public link token returned at publication.
+          description: Opaque public link token returned for eligible published audiences. An invitation-only publication omits it.
+        eligibilityMode:
+          const: invitation
+          description: Present only for invitation-only versions in the synthetic runtime.
     PublicSurvey:
       type: object
       required:
