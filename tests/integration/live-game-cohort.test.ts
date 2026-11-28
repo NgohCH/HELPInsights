@@ -1,16 +1,30 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import { setTimeout as wait } from "node:timers/promises";
 import type { LiveSnapshot } from "../../apps/api/live-quiz-transport.ts";
 import { liveQuizFixture, twoQuestionGame } from "../fixtures/live-quiz.ts";
 import { observeLiveRoom } from "../fixtures/live-room-socket.ts";
 
 test(
   "50 Game Show players answer two timed questions and read their own released total",
-  { timeout: 120_000 },
-  async () => {
+  { timeout: 180_000 },
+  async (context) => {
     const { api, owner, quizVersionId, stack, sql } =
       await liveQuizFixture(twoQuestionGame);
+    // The ordinary admission window is shared by every room in this isolated stack.
+    // Keep both this cohort and the next independent workflow in their own window.
+    async function waitForAdmissionWindow() {
+      const remaining = Number(
+        sql(`SELECT coalesce(max(ceil(extract(epoch FROM
+        started_at + interval '1 minute' - clock_timestamp()) * 1000)), 0)
+        FROM public.live_join_budget WHERE singleton`),
+      );
+      assert.ok(Number.isFinite(remaining));
+      if (remaining > 0) await wait(remaining + 1);
+    }
+    await waitForAdmissionWindow();
+    context.after(waitForAdmissionWindow);
     const rules = [
       {
         questionCode: "workshop_rating",
