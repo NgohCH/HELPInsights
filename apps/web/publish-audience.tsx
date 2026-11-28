@@ -11,6 +11,7 @@ export function usePublishAudience(
   workspaceId: string,
   token: string,
   initialMode: AudienceMode = "open",
+  allowUniversity = true,
 ) {
   const [mode, setMode] = useState<AudienceMode>(initialMode);
   const [selectedId, setSelectedId] = useState("");
@@ -18,7 +19,7 @@ export function usePublishAudience(
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
-    if (!workspaceId) return;
+    if (!workspaceId || !allowUniversity) return;
     const controller = new AbortController();
     api<PolicyList>(
       "/workspaces/" + workspaceId + "/university-eligibility-policies",
@@ -32,7 +33,7 @@ export function usePublishAudience(
       },
     );
     return () => controller.abort();
-  }, [workspaceId, token, revision]);
+  }, [workspaceId, token, revision, allowUniversity]);
 
   const current = load?.workspaceId === workspaceId ? load : null;
   const policyId = current?.list?.items.some(({ id }) => id === selectedId)
@@ -42,6 +43,7 @@ export function usePublishAudience(
   return {
     mode,
     setMode,
+    allowUniversity,
     policyId,
     setSelectedId,
     current,
@@ -61,7 +63,15 @@ export function PublishAudience({
   disabled: boolean;
   requiresSelection?: boolean;
 }) {
-  const { mode, setMode, policyId, setSelectedId, current, refresh } = audience;
+  const {
+    mode,
+    setMode,
+    policyId,
+    setSelectedId,
+    current,
+    refresh,
+    allowUniversity,
+  } = audience;
   if (
     !requiresSelection &&
     mode === "open" &&
@@ -83,12 +93,14 @@ export function PublishAudience({
             <option value="">Choose who can respond</option>
           )}
           <option value="open">Anyone with the link</option>
-          <option
-            value="university"
-            disabled={requiresSelection && current?.list?.enabled === false}
-          >
-            University accounts only
-          </option>
+          {allowUniversity && (
+            <option
+              value="university"
+              disabled={requiresSelection && current?.list?.enabled === false}
+            >
+              University accounts only
+            </option>
+          )}
         </select>
       </label>
       {mode === "university" && (

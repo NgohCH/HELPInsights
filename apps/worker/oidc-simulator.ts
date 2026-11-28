@@ -4,8 +4,20 @@ import { SignJWT } from "jose";
 
 if (process.env.NODE_ENV !== "test")
   throw new Error("Synthetic provider requires the disposable test runtime");
-const issuer = "http://oidc-simulator:3002";
-const client = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const publicCreator =
+  process.env.HELPINSIGHTS_OIDC_SIMULATOR_VARIANT === "public-creator";
+const issuer = publicCreator
+  ? "http://public-oidc-simulator:3002"
+  : "http://oidc-simulator:3002";
+const client = publicCreator
+  ? "public-creator-test"
+  : "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const secret = publicCreator
+  ? "helpinsights_public_oidc_disposable_fixture"
+  : "helpinsights_oidc_disposable_fixture";
+const callbackPath = publicCreator
+  ? "/auth/public/callback"
+  : "/auth/university/callback";
 const tenant = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 const { publicKey, privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
@@ -35,7 +47,9 @@ const accountSubjects = [
   "integration-creator",
   "live-creator",
   "unbound",
+  "dual-creator",
 ];
+const publicSubjects = ["public-approved", "public-unapproved"];
 const creatorGroup = "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC";
 const creatorGroupClaims = new Map<string, Record<string, unknown>>([
   [
@@ -70,8 +84,9 @@ const creatorGroupClaims = new Map<string, Record<string, unknown>>([
   ["creator group missing", {}],
 ]);
 const choices = [
-  ...accountSubjects,
-  ...creatorGroupClaims.keys(),
+  ...(publicCreator
+    ? publicSubjects
+    : [...accountSubjects, ...creatorGroupClaims.keys()]),
   "wrong nonce",
   "wrong issuer",
   "wrong tenant",
@@ -112,9 +127,10 @@ createServer(async (request, response) => {
       const destination = url.searchParams.get("redirect_uri");
       if (
         !destination ||
-        !/^http:\/\/127\.0\.0\.1:\d+\/auth\/university\/callback$/.test(
-          destination,
+        !/^http:\/\/127\.0\.0\.1:\d+$/.test(
+          destination.slice(0, -callbackPath.length),
         ) ||
+        !destination.endsWith(callbackPath) ||
         url.searchParams.get("client_id") !== client ||
         url.searchParams.get("code_challenge_method") !== "S256" ||
         url.searchParams.get("scope") !== "openid" ||
@@ -176,8 +192,7 @@ createServer(async (request, response) => {
         !grant?.subject ||
         challenge !== grant.query.get("code_challenge") ||
         fields.get("client_id") !== client ||
-        fields.get("client_secret") !==
-          "helpinsights_oidc_disposable_fixture" ||
+        fields.get("client_secret") !== secret ||
         fields.get("redirect_uri") !== grant.query.get("redirect_uri") ||
         fields.get("grant_type") !== "authorization_code"
       ) {
@@ -203,11 +218,14 @@ createServer(async (request, response) => {
           grant.subject === "wrong audience" ? "another-app" : client,
         )
         .setSubject(
-          accountSubjects.includes(grant.subject)
-            ? grant.subject
-            : creatorGroupClaims.has(grant.subject)
-              ? "creator-policy-member"
-              : "owner",
+          publicCreator
+            ? (publicSubjects.find((subject) => subject === grant.subject) ??
+                "public-approved")
+            : accountSubjects.includes(grant.subject)
+              ? grant.subject
+              : creatorGroupClaims.has(grant.subject)
+                ? "creator-policy-member"
+                : "owner",
         )
         .setIssuedAt(issuedAt(grant.subject))
         .setExpirationTime(grant.subject === "expired" ? "1 minute ago" : "5m")

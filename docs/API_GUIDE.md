@@ -27,6 +27,12 @@ For each client, record the owning department, purpose, environment, identity ty
 
 The development API verifies signed delegated OAuth access tokens on `GET /api/v1/me` and `GET /api/v1/workspaces`. Configure the approved issuer, an exact API audience, the delegated scope and RSA public keys. The request needs an explicit issuer and subject binding to an existing local user. The workspaces endpoint reads that user's PostgreSQL memberships. The server ignores roles and groups in the token for application permissions. These routes also accept the existing development session. See the [runtime configuration](../README.md#institutional-oauth-development-scope).
 
+## Approved public creator browser sessions
+
+`GET /auth/public/start` starts the sign-in flow and `GET /auth/public/callback` completes it. The provider's verified issuer and subject must have an active grant to an existing owner or editor in the approved workspace. The application issues a 30-minute `__Host-helpinsights-public-session` cookie. The server evaluates the approval and workspace role on subsequent requests. `POST /auth/public/logout` revokes the session. Cookie-authenticated writes require the exact application origin.
+
+`GET /api/v1/browser-session` returns the `public` or `university` session kind and that session’s authorised workspaces. Its response is private and non-cacheable. Public cookies work on profile and workspace reads, ordinary survey and reporting routes, and curated template routes. A published University-only, Registry-restricted or research-consent survey is outside the public creator's workspace view. Existing University respondent eligibility, research tool, operations and integration authority each retain their own credential checks.
+
 ## Creator tool settings
 
 At `/admin/settings`, a signed-in University account with an explicit system administrator assignment can configure template copying. `GET /api/v1/admin/tools/template-copy` returns the current mode and scoped approvals. `POST` applies a mode change, an individual or group grant, or a revocation. Settings writes require the configured same-origin request. The administrator provides the workspace ID and the existing user or approved identity group ID. The database records the acting administrator and effective changes.

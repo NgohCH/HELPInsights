@@ -30,8 +30,17 @@ export async function api<T>(
   return { data: data as T, etag: response.headers.get("etag") };
 }
 
-export async function signOutUniversity(returnPath: "/" | "/admin") {
-  const response = await fetch("/auth/university/logout", { method: "POST" });
+export type BrowserSessionKind = "university" | "public";
+
+export function signOutUniversity(returnPath: "/" | "/admin") {
+  return signOutBrowserSession("university", returnPath);
+}
+
+export async function signOutBrowserSession(
+  kind: BrowserSessionKind,
+  returnPath: "/" | "/admin",
+) {
+  const response = await fetch("/auth/" + kind + "/logout", { method: "POST" });
   if (!response.ok) throw new Error("Sign-out failed");
   window.location.assign(returnPath);
 }

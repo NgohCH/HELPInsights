@@ -170,6 +170,14 @@ A deployment administrator provisions the explicit issuer and subject binding to
 
 The delegated endpoints need separate approval and acceptance in the live Entra tenant.
 
+### Approved public creator browser sign-in
+
+Public creator sign-in is off until configured. Select a separate OIDC issuer and client. Set `HELPINSIGHTS_PUBLIC_OIDC_ISSUER`, `HELPINSIGHTS_PUBLIC_OIDC_CLIENT_ID`, `HELPINSIGHTS_PUBLIC_OIDC_CLIENT_SECRET`, `HELPINSIGHTS_PUBLIC_OIDC_ORIGIN`, `HELPINSIGHTS_PUBLIC_OIDC_DATABASE_URL`, `HELPINSIGHTS_PUBLIC_OIDC_AUTHORIZATION_ENDPOINT`, `HELPINSIGHTS_PUBLIC_OIDC_TOKEN_ENDPOINT` and `HELPINSIGHTS_PUBLIC_OIDC_JWKS_URI`. Register the exact application origin plus `/auth/public/callback` with the approved provider. Use HTTPS and RS256. The configured provider endpoints use the issuer's origin. When both browser providers are enabled, configure the same application origin and identity database connection for both.
+
+A public creator approval binds the provider's verified issuer and subject to an existing user with owner or editor authority in an approved workspace. A controlled database operator records the approval and revocation in `public.public_creator_approvals` after verifying the acting system administrator and the chosen scope. Reapproval creates a new record. Revocation ends access on subsequent checks, including access through an already-issued session. Public creators can work on ordinary surveys and view or export their results according to their workspace role. Template copying follows the configured tool policy.
+
+Successful provider switches revoke and clear the previous browser session. Sign-out revokes the app session. The disposable Compose test stack uses a second signed loopback issuer with separate keys and synthetic accounts. Live provider selection and MFA acceptance require separate release approval. To disable public sign-in, remove the `HELPINSIGHTS_PUBLIC_OIDC_` settings from each app instance and keep migration 025 applied.
+
 ### University browser sign-in
 
 Set `HELPINSIGHTS_ENTRA_TENANT`, `HELPINSIGHTS_ENTRA_CLIENT_ID`, `HELPINSIGHTS_ENTRA_CLIENT_SECRET`, `HELPINSIGHTS_ENTRA_ORIGIN` and `HELPINSIGHTS_ENTRA_DATABASE_URL` on the server to enable interactive sign-in. Use a single-tenant confidential web app registration in Microsoft Entra public cloud and register `<HTTPS app origin>/auth/university/callback` as its exact web redirect URL. Supply the client secret and identity database URL through the approved secret store. An administrator grants the dedicated login membership in `helpinsights_identity` only. The normal runtime database role cannot issue University sessions.

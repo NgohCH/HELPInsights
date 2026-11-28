@@ -7,7 +7,11 @@ import {
   uuid,
 } from "../../packages/survey-runtime/definition.ts";
 import { sendJson } from "./application.ts";
-import { HttpError, readSessionProof, withActor } from "./sessions.ts";
+import {
+  HttpError,
+  readCreatorProof,
+  withCreatorActor as withActor,
+} from "./sessions.ts";
 import { jsonBody, writeClientError } from "./surveys.ts";
 
 type ReportVersion = { id: string; definition: SurveyDefinition };
@@ -63,7 +67,7 @@ export function reportRoutes(pool: Pool) {
     const exportJob = /^\/api\/v1\/exports\/([^/]+)(\/download)?$/.exec(path);
     if (!survey && !exportJob) return false;
     try {
-      const proof = readSessionProof(request);
+      const proof = readCreatorProof(request);
       const method = survey?.[2] === "exports" ? "POST" : "GET";
       if (request.method !== method) {
         response.setHeader("Allow", method);
