@@ -12,6 +12,11 @@ import {
 import { sendJson } from "./application.ts";
 import { parseClassroom } from "./live-classroom.ts";
 import {
+  assessmentAttemptPath,
+  assessmentJoinPath,
+  createFormalAssessment,
+} from "./live-formal-assessment.ts";
+import {
   createLiveRoomTransport,
   type LiveSnapshot,
 } from "./live-quiz-transport.ts";
@@ -165,6 +170,7 @@ export function createLiveQuiz(
   gameShowEnabled = false,
   universityOrigin?: string | null,
   classroomEnabled = false,
+  formalEnabled = false,
 ) {
   if (!pinKey || Buffer.byteLength(pinKey) < 32)
     throw new Error(
@@ -183,6 +189,8 @@ export function createLiveQuiz(
 
   const pinDigest = (pin: string) =>
     createHmac("sha256", pinKey).update(pin).digest();
+
+  const formal = formalEnabled ? createFormalAssessment(pool, pinDigest) : null;
 
   function originAllowed(request: IncomingMessage) {
     const host = request.headers.host;
@@ -368,19 +376,34 @@ export function createLiveQuiz(
     const room = roomPath.exec(path);
     const savedLaunch = savedLaunchPath.exec(path);
     const isJoin = path === collection + "/join";
+    const isAssessmentJoin = formal && path === assessmentJoinPath;
+    const assessmentAttempt = formal && assessmentAttemptPath.exec(path);
     if (
       path !== collection &&
       !isJoin &&
+      !isAssessmentJoin &&
+      !assessmentAttempt &&
       !savedLaunch &&
       (!room || room[2] === "socket")
     )
       return false;
     try {
       if (request.headers.origin && !originAllowed(request)) throw denied();
-      const expectedMethod = savedLaunch || (room && !room[2]) ? "GET" : "POST";
+      const expectedMethod =
+        savedLaunch || assessmentAttempt || (room && !room[2]) ? "GET" : "POST";
       if (request.method !== expectedMethod) {
         response.setHeader("Allow", expectedMethod);
         throw new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed");
+      }
+      if (formal && (isAssessmentJoin || assessmentAttempt)) {
+        response.setHeader("Cache-Control", "no-store");
+        const attempt = await formal.accessAttempt(
+          request,
+          response,
+          assessmentAttempt?.[1],
+        );
+        sendJson(response, 200, attempt);
+        return true;
       }
       if (savedLaunch) {
         const proof = readSessionProof(request);
@@ -469,6 +492,23 @@ export function createLiveQuiz(
       const surveyId =
         body.surveyId === undefined ? undefined : uuid(body.surveyId, "Survey");
       const mode = body.mode;
+      if (mode === "formal_assessment") {
+        response.setHeader("Cache-Control", "no-store");
+        if (!formal || request.headers.authorization !== undefined)
+          throw denied();
+        if (!surveyId)
+          throw new InvalidInput("Choose a saved University-only survey");
+        if (body.scoring !== undefined || body.classroom !== undefined)
+          throw new InvalidInput(
+            "Formal Assessment accepts admission rules only",
+          );
+        sendJson(
+          response,
+          201,
+          await formal.createLobby(proof, surveyId, quizVersionId),
+        );
+        return true;
+      }
       if (
         mode !== "live_poll" &&
         mode !== "game_show" &&

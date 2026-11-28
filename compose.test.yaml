@@ -59,6 +59,7 @@ services:
       LIVE_QUIZ_ENABLED: "true"
       LIVE_GAME_SHOW_ENABLED: "true"
       LIVE_CLASSROOM_ENABLED: "true"
+      LIVE_FORMAL_ASSESSMENT_ENABLED: "true"
       LIVE_QUIZ_PIN_KEY: "helpinsights_disposable_test_only_join_pin_key"
       HELPINSIGHTS_DEV_REGISTRY_MODE: synthetic
       HELPINSIGHTS_TEST_REGISTRY_KEY: ${HELPINSIGHTS_TEST_REGISTRY_KEY:?Run pnpm test:stack}
