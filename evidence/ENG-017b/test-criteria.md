@@ -24,6 +24,10 @@ in-app visibility with no delivery channel.
   the existing recovery with the application role.
 - The default configuration does not expose either inbox route or
   acknowledgement. All data and role membership are synthetic.
+- Keyboard acknowledgement moves focus to the same notice's status. At the
+  100-item limit, older unread notices outrank newer acknowledged history
+  for the current operator. A peer with 100 newer unread notices finds the
+  next unread entry on the next fetch after acknowledging one.
 
 Expected baseline red is HTTP 404 for the inbox and a missing browser
 notice region. Use the labeled disposable local PostgreSQL stack.
