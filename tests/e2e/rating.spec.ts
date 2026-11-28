@@ -23,6 +23,15 @@ test("a saved Rating shares keyboard preview, mobile collection and numeric JASP
   expect(created.status()).toBe(201);
   const { id } = await created.json();
   const endpoint = "/api/v1/surveys/" + id;
+  const saved = await page.request.put(endpoint + "/draft", {
+    headers: { ...headers, "If-Match": created.headers().etag },
+    data: {
+      schemaVersion: "1",
+      title,
+      pages: [{ id: "first", questions: [] }],
+    },
+  });
+  expect(saved.status()).toBe(200);
   await page.goto("/");
   await page.getByLabel("Development session token").fill(ownerToken);
   await page.getByRole("button", { name: "Open workspace" }).click();
