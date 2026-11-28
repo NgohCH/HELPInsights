@@ -29,7 +29,8 @@ type Receipt = {
     | "retry"
     | "conflict"
     | "consent_required"
-    | "eligibility_required";
+    | "eligibility_required"
+    | "response_limit";
   receiptId: string;
   acceptedAt: Date;
 };
@@ -232,6 +233,12 @@ export function respondentRoutes(
         throw universityEligibilityRequired();
       if (receipt.outcome === "consent_required") throw consentRequired();
       if (receipt.outcome === "closed") throw notFound();
+      if (receipt.outcome === "response_limit")
+        throw new HttpError(
+          409,
+          "CONFLICT",
+          "This survey has reached its response limit",
+        );
       if (receipt.outcome === "conflict")
         throw new HttpError(
           409,

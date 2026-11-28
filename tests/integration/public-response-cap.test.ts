@@ -63,7 +63,11 @@ async function setup() {
     fixture.sql(
       `SELECT count(*) FROM public.responses WHERE survey_version_id = '${version.id}'`,
     );
-  return { ...fixture, id, publish, submit, count };
+  const read = (version: Publication) =>
+    fetch(api + "/public/s/" + version.publicToken, {
+      headers: { Connection: "close" },
+    });
+  return { ...fixture, id, publish, submit, count, read };
 }
 
 async function conflict(response: Response, expectedMessage: string) {
@@ -74,7 +78,7 @@ async function conflict(response: Response, expectedMessage: string) {
 }
 
 test("a public publication cap atomically admits two new responses and preserves their exact retries", async () => {
-  const { publish, submit, count, sql } = await setup();
+  const { publish, submit, count, read, sql } = await setup();
   const published = await publish({ responseLimit: 2 });
   assert.equal(
     published.status,
@@ -125,6 +129,28 @@ test("a public publication cap atomically admits two new responses and preserves
   await conflict(await submit(original), maxMessage);
   assert.equal(count(original), "2");
   assert.equal(count(later), "1");
+
+  const opened = await read(original);
+  assert.equal(opened.status, 200);
+  assert.deepEqual(await opened.json(), {
+    surveyVersionId: original.id,
+    definition,
+  });
+  assert.equal(
+    sql(`
+      SELECT string_agg(response_limit || ':' || accepted_count, ',' ORDER BY response_limit DESC)
+      FROM public.publication_response_caps
+      WHERE survey_version_id IN ('${original.id}', '${later.id}')
+    `),
+    "2:2,1:1",
+  );
+  assert.equal(
+    sql(`
+      SELECT has_any_column_privilege('helpinsights_app', 'public.publication_response_caps', 'SELECT, INSERT, UPDATE'),
+             has_table_privilege('helpinsights_app', 'public.publication_response_caps', 'DELETE, TRUNCATE')
+    `),
+    "f|f",
+  );
 });
 
 test("invalid caps and incompatible audiences leave the saved draft unpublished", async () => {

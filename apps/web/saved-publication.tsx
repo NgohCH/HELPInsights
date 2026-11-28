@@ -40,6 +40,7 @@ export function SavedPublication({
   onError: (message: string) => void;
 }) {
   const [form, setForm] = useState<"publish" | "end" | null>(null);
+  const [responseLimit, setResponseLimit] = useState("");
   const audience = usePublishAudience(
     form === "publish" ? workspaceId : "",
     token,
@@ -54,10 +55,15 @@ export function SavedPublication({
   useEffect(() => {
     if (form) formHeading.current?.focus();
   }, [form]);
+  const limit = responseLimit === "" ? undefined : Number(responseLimit);
+  const validLimit =
+    limit === undefined ||
+    (Number.isInteger(limit) && limit >= 1 && limit <= 10_000);
   const canPublish =
     hasQuestions &&
     !!audience.mode &&
-    (audience.mode !== "university" || !!audience.policyId);
+    (audience.mode !== "university" || !!audience.policyId) &&
+    (audience.mode !== "open" || validLimit);
 
   function cancel() {
     setForm(null);
@@ -81,7 +87,11 @@ export function SavedPublication({
                 eligibilityMode: "university",
                 universityPolicyId: audience.policyId,
               }
-            : { eligibilityMode: mode },
+            : {
+                eligibilityMode: mode,
+                ...(mode === "open" &&
+                  limit !== undefined && { responseLimit: limit }),
+              },
       });
       setForm(null);
       onPublished(data);
@@ -128,6 +138,7 @@ export function SavedPublication({
             opener.current = event.currentTarget;
             audience.setMode("");
             audience.setSelectedId("");
+            setResponseLimit("");
             onError("");
             setForm("publish");
           }}
@@ -167,6 +178,30 @@ export function SavedPublication({
             disabled={saving}
             requiresSelection
           />
+          {audience.mode === "open" && (
+            <>
+              <label>
+                Response limit
+                <input
+                  type="number"
+                  min={1}
+                  max={10_000}
+                  step={1}
+                  aria-describedby={formId + "-response-limit"}
+                  aria-invalid={!validLimit}
+                  disabled={saving}
+                  value={responseLimit}
+                  onChange={(event) =>
+                    setResponseLimit(event.currentTarget.value)
+                  }
+                />
+              </label>
+              <p id={formId + "-response-limit"}>
+                Leave blank for unlimited responses, or enter a whole number
+                from 1 to 10,000.
+              </p>
+            </>
+          )}
           <div className="actions">
             <button
               type="button"
