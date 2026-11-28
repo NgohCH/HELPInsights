@@ -105,9 +105,11 @@ test("synthetic local setup grants one University administrator and survives app
       sql(`
       SELECT
         has_table_privilege('helpinsights_app', 'public.first_admin_setup', 'SELECT, INSERT, UPDATE, DELETE'),
-        has_table_privilege('helpinsights_identity', 'public.first_admin_setup', 'SELECT, INSERT, UPDATE, DELETE')
+        has_table_privilege('helpinsights_identity', 'public.first_admin_setup', 'SELECT, INSERT, UPDATE, DELETE'),
+        has_function_privilege('helpinsights_app', 'public.redeem_first_admin(text, text, bytea)', 'EXECUTE'),
+        has_function_privilege('helpinsights_identity', 'public.redeem_first_admin(text, text, bytea)', 'EXECUTE')
     `),
-    ).toBe("f|f");
+    ).toBe("f|f|f|f");
 
     function redeem(candidate: string, subject = adminSubject) {
       return new Promise<{ status: string; exit: number | null }>(
@@ -245,7 +247,7 @@ test("synthetic local setup grants one University administrator and survives app
       CREATE FUNCTION public.fail_first_admin_fixture() RETURNS trigger LANGUAGE plpgsql AS $fault$
       BEGIN RAISE EXCEPTION 'synthetic first-admin write fault'; END
       $fault$;
-      CREATE TRIGGER fail_first_admin_fixture AFTER INSERT ON public.system_administrators
+      CREATE TRIGGER fail_first_admin_fixture AFTER UPDATE ON public.first_admin_setup
         FOR EACH ROW EXECUTE FUNCTION public.fail_first_admin_fixture();
     `);
     try {
@@ -253,7 +255,7 @@ test("synthetic local setup grants one University administrator and survives app
       unchanged();
     } finally {
       sql(
-        "DROP TRIGGER fail_first_admin_fixture ON public.system_administrators; DROP FUNCTION public.fail_first_admin_fixture()",
+        "DROP TRIGGER fail_first_admin_fixture ON public.first_admin_setup; DROP FUNCTION public.fail_first_admin_fixture()",
       );
     }
 
