@@ -258,3 +258,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## ENG-013f Ranking questions
 
 - Ranking passed five focused units and 55 full units. At 129ecab, one PostgreSQL/HTTP and one Chromium workflow passed, including querying the exact older publication after changing its options. [Review and runtime evidence](../evidence/ENG-013f/129ecab.md).
+
+## ENG-013h Matrix questions
+
+- Exact dc97f74f5dc6 passed 60 units, one real PostgreSQL and HTTP case and two Chromium journeys, with verified volume cleanup. The optional clear defect and remedy are documented. [Exact evidence](../evidence/ENG-013h/dc97f74f5dc66dd128731f09e807e8487bc7c328.md).

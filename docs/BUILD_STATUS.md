@@ -59,6 +59,7 @@
 | Synthetic operations integration checkpoint | IN_PROGRESS | Local cumulative runtime passed. Hosted failure and reviewer findings are recorded with scope and fix status. [Evidence](../evidence/ENG-INTEGRATION/d2db5b5d80b7f30f0c7a388ec9c627c42a13038a.md). |
 | WP-055 Formal Assessment answering and release | VERIFIED_LOCAL | Exact 6763f2421320 passed three real PostgreSQL and HTTP checks including the seeded 033-to-034 upgrade, and one Chromium journey covering private scores, presenter reload and learner restart. Hosted and wider Formal acceptance remain pending. [Evidence](../evidence/WP-055-formal-runtime/6763f2421320752e7e54ab4f474c2d771782588f.md). |
 | ENG-013f Ranking questions | VERIFIED_LOCAL | Exact 129ecab passed real PostgreSQL and mobile Chromium, including keyboard preview and older-publication JASP export after changes. Hosted and cumulative checks are tracked separately. [Evidence](../evidence/ENG-013f/129ecab.md). |
+| ENG-013h Matrix questions | VERIFIED_LOCAL | Exact dc97f74f5dc6 passed real PostgreSQL and two Chromium journeys, including optional clearing, versioned JASP and thresholded count-only results. [Evidence](../evidence/ENG-013h/dc97f74f5dc66dd128731f09e807e8487bc7c328.md). |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
