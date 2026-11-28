@@ -3,7 +3,10 @@ import { api } from "./api.ts";
 
 import { LivePollQuestion } from "./live-poll-question.tsx";
 import { ClassroomSetup, readClassroomSetup } from "./live-classroom-setup.tsx";
-import type { ClassroomLaunchQuestion } from "../api/live-quiz.ts";
+import type {
+  ClassroomLaunchQuestion,
+  LiveLaunchQuestion,
+} from "../api/live-quiz.ts";
 import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
 import type { Option } from "../../packages/survey-runtime/definition.ts";
 import { useLiveConnection, type LiveAccess } from "./use-live-connection.ts";
@@ -13,6 +16,7 @@ export type LiveVersion = {
   id: string;
   title: string;
   options?: Option[];
+  gameShowQuestions?: LiveLaunchQuestion[];
   classroomQuestions?: ClassroomLaunchQuestion[];
   surveyId?: string;
 };
@@ -43,7 +47,7 @@ export function LivePresentationActions({
       >
         {modeLabels.live_poll.prepare}
       </button>
-      {version.options && (
+      {(version.options || version.gameShowQuestions) && (
         <button
           type="button"
           className="secondary"
@@ -81,6 +85,7 @@ type PreparedPresentation = {
       surveyId?: string;
       title: string;
       options?: { code: string; label: string }[];
+      gameShowQuestions?: LiveLaunchQuestion[];
       classroomQuestions?: ClassroomLaunchQuestion[];
       onRoomOpened?(id: string): void;
     }
@@ -131,6 +136,23 @@ const connectionLabels = {
   forbidden: "Access to this lobby expired",
 };
 const classroomBodyLimit = 65_536;
+
+function readGameScoring(fields: FormData, questions?: LiveLaunchQuestion[]) {
+  if (questions)
+    return {
+      questions: questions.map(({ code }) => ({
+        questionCode: code,
+        correctOptionCode: String(
+          fields.get("correctOptionCode:" + code),
+        ).trim(),
+        durationSeconds: Number(fields.get("durationSeconds:" + code)),
+      })),
+    };
+  return {
+    correctOptionCode: String(fields.get("correctOptionCode")).trim(),
+    durationSeconds: Number(fields.get("durationSeconds")),
+  };
+}
 
 export function LiveQuiz({
   isHost,
@@ -199,12 +221,7 @@ export function LiveQuiz({
           ...(setup?.surveyId && { surveyId: setup.surveyId }),
           ...(mode === "game_show"
             ? {
-                scoring: {
-                  correctOptionCode: String(
-                    fields.get("correctOptionCode"),
-                  ).trim(),
-                  durationSeconds: Number(fields.get("durationSeconds")),
-                },
+                scoring: readGameScoring(fields, setup?.gameShowQuestions),
               }
             : {}),
           ...(mode === "classroom_learning" &&
@@ -334,14 +351,15 @@ export function LiveQuiz({
                   {snapshot.question ? "Next question" : "Open first question"}
                 </button>
               )}
-            {isHost && snapshot?.question?.open && (
-              <button
-                disabled={pending || connection !== "connected"}
-                onClick={() => sendCommand("close_question")}
-              >
-                Close question
-              </button>
-            )}
+            {isHost &&
+              (snapshot?.question?.open || snapshot?.canCloseQuestion) && (
+                <button
+                  disabled={pending || connection !== "connected"}
+                  onClick={() => sendCommand("close_question")}
+                >
+                  Close question
+                </button>
+              )}
             {isHost && snapshot?.canShowHint && (
               <button
                 disabled={pending || connection !== "connected"}
@@ -399,7 +417,37 @@ export function LiveQuiz({
                     </label>
                   </>
                 )}
-                {mode === "game_show" && (
+                {mode === "game_show" &&
+                  setup?.gameShowQuestions?.map((question) => (
+                    <fieldset key={question.code}>
+                      <legend>{question.title}</legend>
+                      <label>
+                        Correct answer
+                        <select
+                          name={"correctOptionCode:" + question.code}
+                          required
+                        >
+                          <option value="">Choose an answer</option>
+                          {question.options.map(({ code, label }) => (
+                            <option key={code} value={code}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Answer time in seconds
+                        <input
+                          type="number"
+                          name={"durationSeconds:" + question.code}
+                          min={5}
+                          max={120}
+                          required
+                        />
+                      </label>
+                    </fieldset>
+                  ))}
+                {mode === "game_show" && !setup?.gameShowQuestions && (
                   <>
                     {setup?.options ? (
                       <label>

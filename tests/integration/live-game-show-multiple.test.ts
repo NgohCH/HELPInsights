@@ -145,6 +145,15 @@ test("two Game Show questions freeze independent deadlines and keep both scores 
   );
   assert.equal((await read(firstGuest)).hasVoted, true);
 
+  // A passed deadline blocks new submissions but still allows the host to close.
+  sql(`UPDATE public.live_game_rules SET opened_at = clock_timestamp() - interval '61 seconds',
+    deadline_at = clock_timestamp() - interval '1 second' WHERE session_id = '${id}'`);
+  const expired = await read(owner);
+  assert.equal(expired.question.open, false);
+  assert.equal(expired.canCloseQuestion, true);
+  assert.equal(expired.hasNextQuestion, false);
+  assert.equal((await command("next_question", first.revision)).status, 409);
+
   const closed = await transition("close_question", first.revision);
   assert.equal(closed.question.open, false);
   assert.equal((await command("next_question", first.revision)).status, 409);

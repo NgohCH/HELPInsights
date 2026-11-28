@@ -472,6 +472,7 @@ function SavedSurvey({
               id: livePublication.id,
               title: livePublication.title,
               options: livePublication.gameShowOptions,
+              gameShowQuestions: livePublication.gameShowQuestions,
               classroomQuestions: livePublication.classroomQuestions,
               surveyId,
             }}
