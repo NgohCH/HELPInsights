@@ -635,6 +635,42 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /case-handoffs/{eventId}:
+    get:
+      tags:
+      - Survey
+      operationId: readSyntheticCaseDelivery
+      description: A current appointed reviewer can read the delivery status for an approved event in their workspace. Available only when the disposable synthetic relay is enabled.
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Redacted delivery status
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [eventId, state]
+                properties:
+                  eventId: { type: string, format: uuid }
+                  state: { enum: [queued, delivered, cancelled, failed] }
+                  ticketId: { type: string, format: uuid }
+                  ticketStatus: { enum: [open, acknowledged, resolved, closed] }
+                  statusRevision: { type: integer, minimum: 1, maximum: 4 }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /surveys/{surveyId}/versions/{surveyVersionId}/case-handoffs:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
@@ -648,7 +684,7 @@ paths:
       tags:
       - Survey
       operationId: approveSyntheticCaseHandoff
-      description: Available only in the disposable synthetic test runtime. Requires an appointed reviewer and an active synthetic basis for the exact published anonymous survey version. The outbox stores a redacted receipt without external delivery.
+      description: Available only in the disposable synthetic test runtime. Requires an appointed reviewer and an active synthetic basis for the exact published anonymous survey version. The outbox stores a redacted approval receipt. The optional synthetic relay tracks delivery separately.
       security:
       - bearerAuth: []
       parameters:
@@ -1055,6 +1091,12 @@ paths:
       tags:
       - Notices
       operationId: listMyNotices
+      description: >
+        Returns up to 100 export worker recovery notices when the inbox is enabled.
+        For the current operations operator, unread notices come first and each group is newest first.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Notices visible to caller
@@ -1064,6 +1106,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Notice'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /me/notices/{noticeId}/acknowledge:
     parameters:
     - name: noticeId
@@ -1076,6 +1124,10 @@ paths:
       tags:
       - Notices
       operationId: acknowledgeNotice
+      description: A bodyless request that creates or returns the current operator's first acknowledgement. University browser sessions require the configured origin.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Acknowledged notice
@@ -1083,8 +1135,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Notice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/tools/template-copy:
     get:
       operationId: readTemplateCopySettings
@@ -1546,6 +1604,10 @@ paths:
       tags:
       - Administration
       operationId: listAdminNotices
+      description: Alias for the same private recovery inbox, with unread notices first within the 100-item cap.
+      security:
+      - universitySession: []
+      - bearerAuth: []
       responses:
         '200':
           description: Authorised operational notices
@@ -1555,8 +1617,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Notice'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /admin/retention:
     get:
       tags:
@@ -1601,6 +1667,10 @@ paths:
         Game Show accepts one question and keeps the private rule on the server.
         Classroom Learning requires a University browser session, a separately enabled mode,
         and at least two questions. It is untimed and private scoring is off by default.
+        Formal Assessment admission requires a University browser session and separate enablement.
+        The current University-only publication must have at least two questions and an approved
+        policy in the survey workspace. Supply assessment to enable questions and scoring.
+        Its join, runtime and attempt endpoints require University sign-in.
       requestBody:
         required: true
         content:
@@ -1614,7 +1684,7 @@ paths:
                   type: string
                   format: uuid
                   description: When provided by a saved survey launch, quizVersionId must be the survey's current publication.
-                mode: { enum: [live_poll, game_show, classroom_learning] }
+                mode: { enum: [live_poll, game_show, classroom_learning, formal_assessment] }
                 scoring:
                   type: object
                   description: Required for opted-in Game Show and private to the scoring implementation.
@@ -1623,9 +1693,22 @@ paths:
                     correctOptionCode: { type: string, maxLength: 64 }
                     durationSeconds: { type: integer, minimum: 5, maximum: 120 }
                   additionalProperties: false
+                assessment:
+                  $ref: '#/components/schemas/FormalAssessmentSetup'
                 classroom:
                   $ref: '#/components/schemas/LiveClassroomRules'
               allOf:
+              - if:
+                  properties:
+                    mode: { const: formal_assessment }
+                then:
+                  required: [surveyId]
+              - if:
+                  properties:
+                    mode: { not: { const: formal_assessment } }
+                then:
+                  not:
+                    required: [assessment]
               - if:
                   properties:
                     mode: { not: { const: classroom_learning } }
@@ -1648,7 +1731,9 @@ paths:
             application/json:
               schema:
                 allOf:
-                - $ref: '#/components/schemas/LiveLobbySnapshot'
+                - oneOf:
+                  - $ref: '#/components/schemas/LiveLobbySnapshot'
+                  - $ref: '#/components/schemas/FormalAssessmentLobby'
                 - type: object
                   required: [quizVersionId, pin, pinExpiresAt]
                   properties:
@@ -1667,11 +1752,209 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /surveys/{surveyId}/formal-assessment-launch:
+    parameters:
+    - name: surveyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    get:
+      tags: [Live Quiz Arena]
+      operationId: readFormalAssessmentPublication
+      summary: Read the current publication for a University presenter
+      security:
+      - universitySession: []
+      responses:
+        '200':
+          description: A compatible publication, or null if the survey cannot be presented.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [publication]
+                properties:
+                  publication:
+                    oneOf:
+                    - type: 'null'
+                    - $ref: '#/components/schemas/FormalAssessmentPublication'
+        '401': *id001
+        '403': *id001
+  /live-assessments/{roomId}:
+    parameters:
+    - $ref: '#/components/parameters/FormalAssessmentRoomId'
+    get:
+      tags: [Live Quiz Arena]
+      operationId: readFormalAssessment
+      summary: Read the current presenter's or admitted learner's private room view
+      security:
+      - universitySession: []
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentSnapshot'
+        '401': *id001
+        '403': *id001
+  /live-assessments/{roomId}/host:
+    parameters:
+    - $ref: '#/components/parameters/FormalAssessmentRoomId'
+    get:
+      tags: [Live Quiz Arena]
+      operationId: resumeFormalAssessmentHost
+      summary: Recover the original presenter's Formal Assessment room
+      description: Requires the original University presenter to retain an owner or editor role and the room's policy to remain active.
+      security:
+      - universitySession: []
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentSnapshot'
+        '401': *id001
+        '403': *id001
+  /live-assessments/{roomId}/commands:
+    parameters:
+    - $ref: '#/components/parameters/FormalAssessmentRoomId'
+    post:
+      tags: [Live Quiz Arena]
+      operationId: commandFormalAssessment
+      summary: Apply a revision-checked Formal Assessment presenter command
+      security:
+      - universitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [command, expectedRevision]
+              additionalProperties: false
+              properties:
+                command: { enum: [start, next_question, close_question, end, release_results] }
+                expectedRevision: { type: string, pattern: '^[1-9][0-9]{0,9}$' }
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentSnapshot'
+        '400': *id001
+        '401': *id001
+        '403': *id001
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /live-assessments/{roomId}/answers:
+    parameters:
+    - $ref: '#/components/parameters/FormalAssessmentRoomId'
+    post:
+      tags: [Live Quiz Arena]
+      operationId: submitFormalAssessmentAnswer
+      summary: Submit one option for the caller's attempt and the current question
+      security:
+      - universitySession: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [questionId, answer, openedRevision]
+              additionalProperties: false
+              properties:
+                questionId: { type: string, maxLength: 64 }
+                answer: { type: string, maxLength: 64 }
+                openedRevision: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        '200':
+          description: The original receipt is returned on a matching retry.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [receiptId, questionId, acceptedAt]
+                additionalProperties: false
+                properties:
+                  receiptId: { type: string, format: uuid }
+                  questionId: { type: string }
+                  acceptedAt: { type: string, format: date-time }
+        '400': *id001
+        '401': *id001
+        '403': *id001
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422': *id001
+  /live-assessments/{roomId}/socket:
+    parameters:
+    - $ref: '#/components/parameters/FormalAssessmentRoomId'
+    get:
+      tags: [Live Quiz Arena]
+      operationId: connectFormalAssessment
+      summary: Connect to the signed, same-origin Formal Assessment WebSocket
+      description: >
+        The first client message is a JSON object with audience set to host or learner.
+        Server messages contain type set to snapshot and the matching FormalAssessmentSnapshot.
+        Each snapshot revalidates the session and room access. A refused audience closes the socket.
+      security:
+      - universitySession: []
+      responses:
+        '101':
+          description: WebSocket upgrade accepted.
+  /live-assessments/join:
+    post:
+      tags: [Live Quiz Arena]
+      operationId: joinFormalAssessment
+      summary: Admit a University learner to a Formal Assessment lobby
+      description: >
+        Requires the configured same origin and a current University browser session.
+        The learner must have an active grant for the exact policy pinned to the
+        room. Repeated admission while the PIN is valid returns the same attempt.
+      security:
+      - universitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pin]
+              properties:
+                pin: { type: string, pattern: '^[0-9]{8}$' }
+              additionalProperties: false
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentAttempt'
+        '400': *id001
+        '401': *id001
+        '403': *id001
+        '404': *id001
+        '413': *id001
+        '429': *id001
+  /live-assessments/{roomId}/attempt:
+    get:
+      tags: [Live Quiz Arena]
+      operationId: readFormalAssessmentAttempt
+      summary: Recover the caller's existing Formal Assessment attempt
+      description: >
+        Requires a current University browser session and an active grant for the
+        room's pinned policy. An admitted learner can recover the same attempt
+        after the PIN expires or the lobby closes.
+      security:
+      - universitySession: []
+      parameters:
+      - name: roomId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          $ref: '#/components/responses/FormalAssessmentAttempt'
+        '401': *id001
+        '403': *id001
+        '404': *id001
   /live-sessions/join:
     post:
       tags: [Live Quiz Arena]
       operationId: joinLiveQuizSession
       summary: Exchange an expiring PIN for an eight-hour anonymous capability
+      description: Formal Assessment learners use the University-authenticated assessment join endpoint.
       security: []
       requestBody:
         required: true
@@ -1882,6 +2165,11 @@ components:
       in: header
       description: Use the Participant prefix followed by the capability from the join response.
   parameters:
+    FormalAssessmentRoomId:
+      name: roomId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     WorkspaceId:
       name: workspaceId
       in: path
@@ -1919,6 +2207,18 @@ components:
         type: string
         minLength: 16
   responses:
+    FormalAssessmentSnapshot:
+      description: A private, audience-specific assessment projection.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FormalAssessmentSnapshot'
+    FormalAssessmentAttempt:
+      description: The caller's opaque attempt identifier and its room
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FormalAssessmentAttempt'
     Unauthorised:
       description: Authentication required
       content:
@@ -2106,6 +2406,93 @@ components:
       description: >
         Optional room setup. Question codes are unique and must belong to the published version.
         The complete room creation JSON request has a shared limit of 65,536 UTF-8 bytes.
+    FormalAssessmentSetup:
+      type: object
+      required: [questions]
+      additionalProperties: false
+      properties:
+        questions:
+          type: array
+          minItems: 2
+          maxItems: 1000
+          items:
+            type: object
+            required: [questionCode, correctOptionCode]
+            additionalProperties: false
+            properties:
+              questionCode: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+              correctOptionCode: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$' }
+      description: Supply one correct option for every distinct question in the immutable publication.
+    FormalAssessmentOption:
+      type: object
+      required: [code, label]
+      properties:
+        code: { type: string }
+        label: { type: string }
+    FormalAssessmentPublication:
+      type: object
+      required: [id, title, questions]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [code, title, options]
+            properties:
+              code: { type: string }
+              title: { type: string }
+              options:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FormalAssessmentOption'
+    FormalAssessmentSnapshot:
+      type: object
+      required: [id, mode, state, revision, resultsReleased]
+      properties:
+        id: { type: string, format: uuid }
+        mode: { const: formal_assessment }
+        state: { enum: [lobby, running, ended] }
+        revision: { type: integer, minimum: 1 }
+        resultsReleased: { type: boolean }
+        quizVersionId: { type: string, format: uuid, description: Presenter only. }
+        hasNextQuestion: { type: boolean, description: Presenter only. }
+        hasVoted: { type: boolean, description: Admitted learner only while the question is shown. }
+        question:
+          type: object
+          required: [id, title, options, openedRevision, open]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            options:
+              type: array
+              items:
+                $ref: '#/components/schemas/FormalAssessmentOption'
+            openedRevision: { type: integer, minimum: 1 }
+            open: { type: boolean }
+        yourScore:
+          description: Only the signed learner's own total, after the presenter releases results.
+          type: object
+          required: [points, maximum]
+          properties:
+            points: { type: integer, minimum: 0 }
+            maximum: { type: integer, minimum: 2 }
+    FormalAssessmentLobby:
+      type: object
+      required: [id, mode, state, revision]
+      properties:
+        id: { type: string, format: uuid }
+        mode: { const: formal_assessment }
+        state: { const: lobby }
+        revision: { type: integer, minimum: 1 }
+    FormalAssessmentAttempt:
+      type: object
+      required: [roomId, attemptId]
+      properties:
+        roomId: { type: string, format: uuid }
+        attemptId: { type: string, format: uuid }
+      additionalProperties: false
     LiveLobbySnapshot:
       type: object
       required: [id, mode, state, revision]
@@ -2565,6 +2952,25 @@ components:
               items:
                 properties:
                   code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+      - if: { properties: { type: { const: ranking } } }
+        then:
+          required: [options]
+          properties:
+            options:
+              minItems: 2
+              maxItems: 10
+              description: Options have distinct stable codes. Each option occupies one rank in a complete answer.
+              items:
+                properties:
+                  code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+      - if: { properties: { type: { const: date } } }
+        then:
+          description: A Date question accepts a Gregorian calendar date in YYYY-MM-DD format, from 0001-01-01 through 9999-12-31.
+          not: { required: [options] }
+      - if: { properties: { type: { const: rating } } }
+        then:
+          description: A Rating question has a fixed scale of 1 to 5.
+          not: { required: [options] }
       required:
       - id
       - code
@@ -2578,11 +2984,13 @@ components:
           type: string
         type:
           type: string
+          description: Saved Long text questions accept up to 5,000 characters in one multiline value. Short text accepts up to 500 characters. The complete JSON request remains limited to 65,536 bytes.
           enum:
           - short_text
           - long_text
           - single_choice
           - multiple_choice
+          - ranking
           - number
           - nps
           - rating
@@ -2713,7 +3121,7 @@ components:
               questionId:
                 type: string
               value:
-                description: A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty selections in published option order.
+                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array. A Date value is a valid Gregorian YYYY-MM-DD string in years 0001 through 9999. Date values keep their original spelling with no timezone conversion. Omit an unanswered optional Date.
                 oneOf:
                 - type: string
                 - type: number
@@ -2859,6 +3267,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        acknowledgedAt:
+          type: string
+          format: date-time
+          description: The current operator's first acknowledgement time for this notice.
     AdminHealth:
       type: object
       additionalProperties: false

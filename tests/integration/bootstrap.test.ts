@@ -26,8 +26,31 @@ function sql(statement: string) {
 
 async function health(name: "live" | "ready") {
   return fetch(new URL("/api/v1/health/" + name, stack.baseUrl()), {
+    headers: { Connection: "close" },
     signal: AbortSignal.timeout(4_000),
   });
+}
+
+async function waitForAppReadiness(stage: string) {
+  const deadline = Date.now() + 10_000;
+  let observation = "no response";
+  do {
+    const result = await health("ready").catch((error: unknown) => error);
+    if (result instanceof Response) {
+      observation = "HTTP " + result.status;
+      if (result.status === 200) {
+        assert.deepEqual(await result.json(), { status: "ok" });
+        return;
+      }
+      await result.body?.cancel();
+    } else if (result instanceof Error) {
+      observation = result.message;
+    }
+    await delay(250);
+  } while (Date.now() < deadline);
+  assert.fail(
+    stage + " did not restore app readiness. Last probe: " + observation,
+  );
 }
 
 test("readiness depends on migrated PostgreSQL and boot preserves data after a database interruption", async () => {
@@ -52,18 +75,10 @@ test("readiness depends on migrated PostgreSQL and boot preserves data after a d
     compose("up", "-d", "--wait", "--wait-timeout", "45", "postgres");
   }
 
-  assert.equal((await health("ready")).status, 200);
+  await waitForAppReadiness("PostgreSQL recovery with the app still running");
   compose("run", "--rm", "--no-deps", "migrate");
   compose("restart", "app");
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const status = await health("ready").then(
-      (response) => response.status,
-      () => 0,
-    );
-    if (status === 200) break;
-    await delay(250);
-  }
-  assert.equal((await health("ready")).status, 200);
+  await waitForAppReadiness("Application restart");
   assert.equal(
     sql("SELECT name || ':' || checksum FROM schema_migrations ORDER BY name"),
     migrations,

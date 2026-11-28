@@ -362,9 +362,9 @@ export function SavedDraftEditor({
     );
   }
 
-  function updateMultipleChoice(
+  function updateQuestionOptions(
     pageId: string,
-    question: Extract<Question, { type: "multiple_choice" }>,
+    question: Extract<Question, { type: "multiple_choice" | "ranking" }>,
     options: Option[],
     required: boolean,
     focus: string,
@@ -372,7 +372,7 @@ export function SavedDraftEditor({
   ) {
     change(
       {
-        kind: "update-multiple-choice",
+        kind: "update-choice-options",
         pageId,
         questionId: question.id,
         options,
@@ -398,8 +398,7 @@ export function SavedDraftEditor({
             questions: page.questions.map((question) => ({
               ...question,
               title: value(questionTitle(question.id), question.title),
-              ...(question.type === "single_choice" ||
-              question.type === "multiple_choice"
+              ...("options" in question
                 ? {
                     options: question.options.map((option) => ({
                       ...option,
@@ -504,14 +503,15 @@ export function SavedDraftEditor({
                       />
                     </label>
                     {answerSourceControl(page, question)}
-                    {question.type === "multiple_choice" && (
+                    {(question.type === "multiple_choice" ||
+                      question.type === "ranking") && (
                       <label className="choice">
                         <input
                           type="checkbox"
                           name={requiredChoice(question.id)}
                           checked={question.required}
                           onChange={(event) =>
-                            updateMultipleChoice(
+                            updateQuestionOptions(
                               page.id,
                               question,
                               question.options,
@@ -521,11 +521,12 @@ export function SavedDraftEditor({
                             )
                           }
                         />
-                        Require at least one choice
+                        {question.type === "ranking"
+                          ? "Require ranking"
+                          : "Require at least one choice"}
                       </label>
                     )}
-                    {(question.type === "single_choice" ||
-                      question.type === "multiple_choice") &&
+                    {"options" in question &&
                       question.options.map((option, optionIndex) => (
                         <Fragment key={option.code}>
                           <label>
@@ -539,13 +540,13 @@ export function SavedDraftEditor({
                               required
                             />
                           </label>
-                          {question.type === "multiple_choice" &&
+                          {question.type !== "single_choice" &&
                             question.options.length > 2 && (
                               <button
                                 type="button"
                                 className="secondary"
                                 onClick={() =>
-                                  updateMultipleChoice(
+                                  updateQuestionOptions(
                                     page.id,
                                     question,
                                     question.options.filter(
@@ -568,14 +569,20 @@ export function SavedDraftEditor({
                             )}
                         </Fragment>
                       ))}
-                    {question.type === "multiple_choice" && (
+                    {(question.type === "multiple_choice" ||
+                      question.type === "ranking") && (
                       <button
                         type="button"
                         className="secondary"
-                        disabled={question.options.length >= 20}
+                        disabled={
+                          question.options.length >=
+                          (question.type === "ranking" ? 10 : 20)
+                        }
                         onClick={() => {
                           const optionCodeBudget =
-                            64 - question.code.length - "__".length;
+                            question.type === "ranking"
+                              ? 64
+                              : 64 - question.code.length - "__".length;
                           const suffix = crypto
                             .randomUUID()
                             .slice(0, Math.min(8, optionCodeBudget - 1));
@@ -596,7 +603,7 @@ export function SavedDraftEditor({
                             ...current,
                             [optionLabel(question.id, code)]: option.label,
                           }));
-                          updateMultipleChoice(
+                          updateQuestionOptions(
                             page.id,
                             question,
                             [...question.options, option],
@@ -847,8 +854,12 @@ function QuestionAdder({
         >
           <option value="single_choice">Single choice</option>
           <option value="multiple_choice">Multiple Choice</option>
+          <option value="ranking">Ranking</option>
           <option value="short_text">Short text</option>
+          <option value="long_text">Long text</option>
+          <option value="date">Date</option>
           <option value="number">Number</option>
+          <option value="rating">Rating (1–5)</option>
           {canAuthorNps && <option value="nps">NPS (0–10)</option>}
         </select>
       </label>
@@ -862,7 +873,9 @@ function QuestionAdder({
             code: id,
             title: "New question",
             required: true,
-            ...(type === "single_choice" || type === "multiple_choice"
+            ...(type === "single_choice" ||
+            type === "multiple_choice" ||
+            type === "ranking"
               ? {
                   type,
                   options: [

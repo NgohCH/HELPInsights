@@ -57,7 +57,8 @@ label {
 }
 input:not([type="radio"]):not([type="checkbox"]),
 select,
-.classroom-question-setup textarea {
+.classroom-question-setup textarea,
+.long-answer {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.55rem 0.75rem;
@@ -66,6 +67,9 @@ select,
   background: white;
   border: 1px solid var(--outline);
   border-radius: 0.5rem;
+}
+.long-answer {
+  resize: vertical;
 }
 input[type="radio"],
 input[type="checkbox"] {
@@ -117,7 +121,8 @@ fieldset {
   display: flex;
   align-items: center;
 }
-.classroom-question-setup {
+.classroom-question-setup,
+.formal-question-setup {
   min-inline-size: 0;
 }
 .classroom-cues p {

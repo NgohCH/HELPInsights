@@ -12,6 +12,14 @@ In **Workspace surveys**, the saved survey details offer live presentation for t
 
 The University presenter can choose **Resume live presentation** after reloading the creator tab or leaving setup for a different publication in the same mode. The creator tab stores only the UUID of the most recently opened room. Opening a new lobby replaces the reference. The host-only snapshot authorises the current browser session before offering the action, and the WebSocket authenticates again when it connects. Connected participants stay in the room. Finished rooms and references rejected by the server are dropped. The PIN is displayed when the lobby is opened, and PostgreSQL keeps its hash. A resumed lobby uses any PIN already shared with guests until it expires.
 
+## Formal Assessment
+
+The opt-in synthetic workflow opens a room from a current University-only publication with at least two unconditional single-choice questions. The room pins its approved workspace eligibility policy and freezes the presenter's correct-option choices. Each signed learner needs an active grant for that policy and a valid lobby PIN. Direct room recovery verifies the same attempt after the PIN expires.
+
+The presenter can resume the same unreleased room after reloading the creator tab. The presenter opens and closes questions, ends the session, and explicitly releases results. Accepted answers store a durable receipt and earn one point for a correct choice. Each learner sees their own total after release. The dedicated authenticated browser journey and seeded upgrade passed in the disposable stack. [Exact runtime evidence](../evidence/WP-055-formal-runtime/6763f2421320752e7e54ab4f474c2d771782588f.md)
+
+One synthetic cohort passed with 50 signed learners, 51 WebSocket connections and 100 durable receipts. Multiple app replicas, timed accommodations, educator exports, retention acceptance and live University acceptance remain separate gates. [Cohort evidence](../evidence/WP-055-formal-concurrency/23bc2dbb45c4986e4d2e6f0870608da4a9604cab.md)
+
 ## User journeys
 
 **Lecturer/host:** Smart Wizard → Pop Quiz → author/clone questions → choose Live delivery → Game Show / Classroom Learning / Live Poll / Formal Assessment → set timing, audience, access, score, leaderboard and results release → readiness check → publish immutable quiz → start live session → share PIN/QR or sanctioned in-app link → admit/join participants → start/pause/advance/reveal/end → review results and export. A host may abandon and restart a *session* without altering the published quiz definition.

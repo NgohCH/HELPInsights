@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, signOutUniversity, type BrowserSessionKind } from "./api.ts";
 import { Retention } from "./retention.tsx";
+import { RecoveryNotices } from "./recovery-notices.tsx";
 
 type Health = {
   status: string;
@@ -28,9 +29,11 @@ async function readOperations(token: string, signal?: AbortSignal) {
 export function Operations({
   universitySignIn,
   developmentSignIn,
+  recoveryNotices,
 }: {
   universitySignIn: boolean;
   developmentSignIn: boolean;
+  recoveryNotices: boolean;
 }) {
   const query = new URLSearchParams(location.search);
   const retentionOnly = query.get("view") === "retention";
@@ -183,6 +186,11 @@ export function Operations({
               </div>
             ))}
           </dl>
+          {recoveryNotices && (
+            <RecoveryNotices
+              token={institutionalSession ? "" : (developmentToken ?? "")}
+            />
+          )}
           <h2 id="incident-heading">Recent incidents</h2>
           {view.incidents.length === 0 ? (
             <p>No incidents recorded.</p>

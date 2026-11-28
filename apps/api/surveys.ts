@@ -1,3 +1,4 @@
+import { maxJsonRequestBytes } from "../../packages/survey-runtime/response-size.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Pool, PoolClient } from "pg";
@@ -55,13 +56,12 @@ export async function jsonBody(request: IncomingMessage): Promise<unknown> {
       "Send JSON for this request",
     );
   }
-  const max = 65_536;
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     const buffer = Buffer.from(chunk);
     size += buffer.length;
-    if (size > max)
+    if (size > maxJsonRequestBytes)
       throw new HttpError(
         413,
         "PAYLOAD_TOO_LARGE",

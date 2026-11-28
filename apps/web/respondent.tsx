@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SurveyDefinition } from "../../packages/survey-runtime/definition.ts";
+import { assertSurveyResponseSize } from "../../packages/survey-runtime/response-size.ts";
 import { api } from "./api.ts";
 import type { ResearchConsent } from "../api/research-consent.ts";
 import { QuestionFields, readAnswers } from "./question-fields.tsx";
@@ -114,6 +115,12 @@ export function Respondent({ token }: { token: string }) {
     setPending(true);
     setError("");
     try {
+      const body = {
+        surveyVersionId: survey.surveyVersionId,
+        answers,
+        ...(researchConsent ? { consent: decision } : {}),
+      };
+      assertSurveyResponseSize(body);
       await api("/public/s/" + token + "/responses", {
         method: "POST",
         token: university ? "" : undefined,
@@ -121,11 +128,7 @@ export function Respondent({ token }: { token: string }) {
           "Idempotency-Key": submissionKey.current,
           ...(access ? { "X-Survey-Capability": access.capability } : {}),
         },
-        body: {
-          surveyVersionId: survey.surveyVersionId,
-          answers,
-          ...(researchConsent ? { consent: decision } : {}),
-        },
+        body,
       });
       setSubmitted(true);
     } catch (failure) {

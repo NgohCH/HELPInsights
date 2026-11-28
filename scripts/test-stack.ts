@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { localDockerContext, testDocker } from "./test-docker.ts";
 
 const project = "helpinsights-test-" + randomBytes(6).toString("hex");
@@ -49,6 +50,21 @@ try {
     process.env[browserOriginEnv] =
       "http://" + port.replace("127.0.0.1", "oidc.helpinsights.test");
   }
+  // Keep the browser origin stable across real container restarts.
+  const applicationPort = await new Promise<number>((resolve, reject) => {
+    const socket = createServer();
+    socket.once("error", reject);
+    socket.listen(0, "127.0.0.1", () => {
+      const address = socket.address();
+      socket.close((error) => {
+        if (error) reject(error);
+        else if (!address || typeof address === "string")
+          reject(new Error("Could not allocate a loopback application port"));
+        else resolve(address.port);
+      });
+    });
+  });
+  process.env.HELPINSIGHTS_STACK_TEST_PORT = String(applicationPort);
   ({ compose, docker, baseUrl } = testDocker(context, project));
   console.log(
     compose(
@@ -61,7 +77,10 @@ try {
       "120",
     ),
   );
+  const appOrigin = "http://127.0.0.1:" + applicationPort;
   for (const suite of ["test:integration", "test:security", "test:e2e"]) {
+    if (baseUrl() !== appOrigin)
+      throw new Error("Disposable application origin changed");
     for (const [service, port] of oidcPorts) {
       if (compose("port", service, "3002").trim() !== port)
         throw new Error(
@@ -71,7 +90,7 @@ try {
     execFileSync(process.execPath, [pnpm, suite], {
       env: {
         ...process.env,
-        APP_BASE_URL: baseUrl(),
+        APP_BASE_URL: appOrigin,
         HELPINSIGHTS_TEST_CONTEXT: context,
         HELPINSIGHTS_TEST_PROJECT: project,
         ...(suite === "test:e2e" && {

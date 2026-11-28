@@ -2,17 +2,17 @@ import { useEffect, useState } from "react";
 import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
 
 export type LiveAccess = { id: string; authorization: string | null };
+type FormalAccess = { id: string; audience: "host" | "learner" };
 
 type Connection = "connecting" | "connected" | "reconnecting" | "forbidden";
 
-export function useLiveConnection(
-  access: LiveAccess | undefined,
-  refresh: number,
-) {
-  const [snapshot, setSnapshot] = useState<LiveSnapshot>();
+export function useLiveConnection<
+  Snapshot extends { id: string; revision: number } = LiveSnapshot,
+>(access: LiveAccess | FormalAccess | undefined, refresh: number) {
+  const [snapshot, setSnapshot] = useState<Snapshot>();
   const [connection, setConnection] = useState<Connection>("connecting");
 
-  function acceptSnapshot(next: LiveSnapshot) {
+  function acceptSnapshot(next: Snapshot) {
     setSnapshot((current) =>
       !current || current.id !== next.id || current.revision <= next.revision
         ? next
@@ -22,14 +22,20 @@ export function useLiveConnection(
 
   useEffect(() => {
     if (!access) return;
-    const { id, authorization } = access;
+    const { id } = access;
+    const formal = "audience" in access;
+    const admission = formal
+      ? { audience: access.audience }
+      : { authorization: access.authorization };
     let current: WebSocket | undefined;
     let retry: number | undefined;
     let deadline: number | undefined;
     let attempt = 0;
     let forbidden = false;
     const url = new URL(
-      "/api/v1/live-sessions/" + id + "/socket",
+      (formal ? "/api/v1/live-assessments/" : "/api/v1/live-sessions/") +
+        id +
+        "/socket",
       location.href,
     );
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
@@ -63,8 +69,7 @@ export function useLiveConnection(
       socket.addEventListener(
         "open",
         () => {
-          if (current === socket)
-            socket.send(JSON.stringify({ authorization: authorization }));
+          if (current === socket) socket.send(JSON.stringify(admission));
         },
         { once: true },
       );
@@ -83,7 +88,7 @@ export function useLiveConnection(
           }
           window.clearTimeout(deadline);
           attempt = 0;
-          acceptSnapshot(incoming as LiveSnapshot);
+          acceptSnapshot(incoming as Snapshot);
           setConnection("connected");
         } catch {
           socket.close();
@@ -121,5 +126,5 @@ export function useLiveConnection(
     };
   }, [access, refresh]);
 
-  return { snapshot, connection };
+  return { snapshot, connection, acceptSnapshot };
 }

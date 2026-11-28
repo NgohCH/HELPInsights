@@ -126,7 +126,13 @@ test("signed Entra group changes refresh creator permissions across sessions", a
     );
     await signIn(page, "creator group present");
     expect((await clone(page)).status()).toBe(201);
+    const signingOut = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/auth/university/logout" &&
+        response.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "Sign out" }).click();
+    expect((await signingOut).status()).toBe(303);
     expect(
       sql(
         `SELECT count(*) FROM public.university_session_group_memberships WHERE group_id = '${group}'`,

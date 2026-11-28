@@ -1,9 +1,6 @@
 import type { IncomingMessage, Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
-import {
-  InvalidInput,
-  object,
-} from "../../packages/survey-runtime/definition.ts";
+import { InvalidInput } from "../../packages/survey-runtime/definition.ts";
 import { HttpError } from "./sessions.ts";
 
 export type LiveSnapshot = {
@@ -34,14 +31,17 @@ export type LiveSnapshot = {
   } | null;
 };
 
-type Audience = { read: () => Promise<LiveSnapshot>; participant?: string };
+type Audience = {
+  read: () => Promise<{ revision: number }>;
+  participant?: string;
+};
 type Subscription = { refresh: () => void; participant?: string };
 
 export function createLiveRoomTransport(
   resolveRoom: (request: IncomingMessage) => string | undefined,
   authorize: (
     room: string,
-    authorization: unknown,
+    message: unknown,
     request: IncomingMessage,
   ) => Audience,
 ) {
@@ -92,10 +92,7 @@ export function createLiveRoomTransport(
           let audience: Audience;
           try {
             if (binary) throw new InvalidInput("Expected JSON credentials");
-            const { authorization } = object(JSON.parse(message.toString()), [
-              "authorization",
-            ]);
-            audience = authorize(room, authorization, request);
+            audience = authorize(room, JSON.parse(message.toString()), request);
           } catch {
             socket.close(1008);
             return;

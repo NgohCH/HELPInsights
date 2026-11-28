@@ -132,11 +132,19 @@ To restructure a saved draft, open it in **Workspace surveys** and choose **Edit
 
 In a saved draft, add a **Multiple Choice** question for two to twenty options. Choose whether at least one selection is required. Preview and the published form use checkboxes. A JASP export provides a binary column per option, with blank cells for responses that skipped the question. Small selected and unselected groups keep the option breakdown hidden.
 
+Add **Long text** to collect a multiline response up to 5,000 characters. Saved preview and the public form use the same field and validation. All answers and the submission metadata must fit within 65,536 UTF-8 bytes. Preview and collection ask the user to shorten text if the response exceeds that limit. JASP export preserves the line breaks in one text column.
+
 To reuse an answer label in a later question, open **Edit answer label source** and choose an earlier unconditional single-choice question. **Preview saved draft** and the published response form append the selected option label to the question wording. If the respondent skips the earlier question, the original wording appears on its own. Live Poll and Game Show use the original wording. Analytics and CSV codebooks use the original wording, and responses store option codes.
 
 In the creator, choose a workspace and select **Browse templates** to preview **Event feedback**. A workspace owner or editor can select **Use this template** to start an independent anonymous draft under the workspace’s retention policy. The preview does not open a respondent link.
 
 The development **Feature catalogue** lets workspace owners and editors request NPS authoring for anonymous surveys. A delegated workspace reviewer can approve time-limited access or deny the request. Approval unlocks 0–10 NPS questions for authoring and publishing.
+
+Add **Rating (1–5)** to a saved draft for a general five-point rating. Preview and the published form use the same radio choices. Authorized reports show rating counts subject to small-cell suppression, and JASP exports store the numeric answer with ordinal labels.
+
+Add **Ranking** to a saved draft to let respondents order 2 to 10 options. Each submitted ranking uses every option once. An unanswered optional ranking stays blank. Reports show the answered count subject to small-cell suppression. JASP exports use one column per rank position with the published option codes and a codebook for their labels.
+
+Add **Date** to a saved draft to collect a calendar date. Preview and the published form use the browser's date control. The saved answer and JASP export keep the ISO date as `YYYY-MM-DD` text without timezone conversion. Optional blank dates stay absent, and reports show privacy-filtered counts.
 
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
@@ -217,6 +225,14 @@ The disposable test stack enables `LIVE_CLASSROOM_ENABLED`. A University owner o
 
 An anonymous room requires an open distribution. The Registry and research consent integration must establish that a source version permits anonymous reuse before activation. See the [Game Show verification criteria](docs/GAME_SHOW_SCORING_TEST_CRITERIA.md).
 
+### Local Formal Assessment
+
+The disposable test stack enables `LIVE_FORMAL_ASSESSMENT_ENABLED` alongside University sign-in, University eligibility, and Live Quiz Arena. A University workspace owner or editor can choose **Present Formal Assessment** for the current University-only publication with at least two unconditional single-choice questions. Choose one correct option for each question. The room freezes those choices and pins the approved department policy version.
+
+Learners sign in before entering the lobby PIN. A learner with an active grant for the pinned policy can rejoin the same attempt after the PIN expires. The presenter opens and closes each question, ends the assessment, and explicitly releases results. Each learner then sees only their own total. Each correct answer earns one point.
+
+After a reload in the same tab, the signed presenter can resume the existing room using only its saved room ID. The PIN is shown when the room opens. Learner rejoin remains available from the signed room page. For a University deployment review that includes Formal Assessment, run `corepack pnpm deploy:checklist --formal-assessment`. Timed accommodations, educator exports and live University tenant acceptance have separate gates. [Deployment checklist](docs/DEPLOYMENT_GUIDE.md#wizard-checklist-and-readiness-evidence)
+
 ## Product governance
 
 - Publication is versioned and immutable once collecting responses.
@@ -234,6 +250,8 @@ Work is complete only when code, tests, threat/permission review, migration/roll
 
 The disposable test stack exercises export worker recovery. The full-scope requirements include accessible drag-and-drop multipage surveys, additional question formats, broader branching, in-app OIDC survey launches, email, SMS, QR, embeds, reminders, kiosk and offline collection, privacy-governed sentiment analysis and automated recovery notices. [Interaction, Channels and Intelligence](docs/INTERACTION_CHANNELS_INTELLIGENCE.md) · [Test gates](HANDOFF.md)
 
+The disposable stack enables `HELPINSIGHTS_RECOVERY_NOTICES=1`. Appointed operators can use **Recovery notices** in Operations to acknowledge a recovered export worker episode. Each operator sees their own acknowledgement. The inbox is disabled by default. [Recovery notice access and scope](docs/SECURITY_OPERATIONS.md#export-worker-recovery)
+
 ## Guided creation and self-service requirements
 
 Users begin with **Create → Survey / Quick Poll / Pop Quiz / Feedback / Evaluation / Research**. A guided wizard recommends a curated template, helps configure audience/privacy, supports multipage drag-and-drop questions, previews a draft, checks publication readiness and publishes an immutable version. Users can switch to Expert Mode without losing advanced settings. A searchable contextual user guide explains each step. Specialised features can be discovered in a categorised Feature Catalogue and requested for approval; API enforcement is mandatory.
@@ -244,4 +262,4 @@ Documentation: [Smart Creation Wizard](docs/SMART_CREATION_WIZARD.md) · [Featur
 
 ## Live Quiz Arena
 
-The Smart Creation Wizard supports a **Live Quiz Arena** delivery choice alongside self-paced quizzes. A lecturer can host a synchronised quiz using a PIN or QR code and choose Game Show, Classroom Learning, Live Poll or Formal Assessment styles. The same canonical questionnaire, answers, policies and export pipeline apply. Game scores and rankings are optional; results and visibility follow configured privacy rules. See [`docs/LIVE_QUIZ_ARENA.md`](docs/LIVE_QUIZ_ARENA.md). Runtime verification needs actual local realtime transport, Docker containers, PostgreSQL and concurrent participant tests; it is not included as runnable code in this specification package.
+In the disposable development stack, open a compatible saved publication in **Workspace surveys** to present Live Poll, Game Show, Classroom Learning or Formal Assessment. Available modes follow the configured feature flags and publication policy. PostgreSQL preserves each live room, and the browser uses real WebSockets for presenter and participant updates. [Mode requirements and acceptance](docs/LIVE_QUIZ_ARENA.md)
