@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import type { LiveSnapshot } from "../../apps/api/live-quiz-transport.ts";
 import { observeLiveRoom } from "../fixtures/live-room-socket.ts";
 import { pollDefinition } from "../fixtures/live-poll.ts";
 import { liveQuizFixture } from "../fixtures/live-quiz.ts";
@@ -316,8 +317,11 @@ test(
     const credentials = await Promise.all(Array.from({ length: 50 }, join));
     assert.equal(new Set(credentials).size, 50);
     const baseUrl = stack.baseUrl();
-    const sockets = credentials.map((credential) =>
-      observeLiveRoom(baseUrl, id, credential),
+    const frames: LiveSnapshot[][] = credentials.map(() => []);
+    const sockets = credentials.map((credential, index) =>
+      observeLiveRoom(baseUrl, id, credential, (snapshot) =>
+        frames[index].push(snapshot),
+      ),
     );
     try {
       await Promise.all(
@@ -454,6 +458,74 @@ test(
       await Promise.all(
         sockets.map((socket) => socket.until(({ state }) => state === "ended")),
       );
+      for (const [index, snapshots] of frames.entries()) {
+        for (const snapshot of snapshots) {
+          assert.deepEqual(
+            Object.keys(snapshot).filter(
+              (key) =>
+                ![
+                  "id",
+                  "mode",
+                  "state",
+                  "revision",
+                  "question",
+                  "hasVoted",
+                  "yourScore",
+                ].includes(key),
+            ),
+            [],
+            "Classroom guest snapshot has an unexpected field",
+          );
+          const question = snapshot.question;
+          if (!question) {
+            assert.equal(snapshot.yourScore, undefined);
+            continue;
+          }
+          assert.deepEqual(
+            Object.keys(question).filter(
+              (key) =>
+                ![
+                  "id",
+                  "title",
+                  "options",
+                  "openedRevision",
+                  "open",
+                  "hint",
+                  "explanation",
+                ].includes(key),
+            ),
+            [],
+            "Classroom guest question has an unexpected field",
+          );
+          for (const option of question.options) {
+            assert.deepEqual(Object.keys(option).sort(), ["code", "label"]);
+          }
+          const stage = stages.find((stage) => stage.question === question.id);
+          assert.ok(
+            stage,
+            "Guest frame belongs to the active Classroom publication",
+          );
+          if (snapshot.revision < stage.current + 2) {
+            assert.equal(
+              snapshot.yourScore,
+              undefined,
+              "Score preceded reveal",
+            );
+            assert.equal(
+              question.explanation,
+              undefined,
+              "Explanation preceded reveal",
+            );
+          } else if (snapshot.yourScore !== undefined) {
+            assert.equal(
+              snapshot.yourScore,
+              index % 2 === 0 ? 1 : 0,
+              "Guest received another guest's score",
+            );
+          }
+        }
+      }
+
       const stored = sql(`
         SELECT question_id, points, rule_version, count(*), count(DISTINCT participant_id)
         FROM public.live_poll_votes WHERE session_id = '${id}'

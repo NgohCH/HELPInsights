@@ -6,6 +6,7 @@ export function observeLiveRoom(
   base: string,
   id: string,
   authorization: string,
+  onSnapshot?: (snapshot: LiveSnapshot) => void,
 ) {
   const url = new URL("/api/v1/live-sessions/" + id + "/socket", base);
   url.protocol = "ws:";
@@ -15,6 +16,7 @@ export function observeLiveRoom(
   socket.once("open", () => socket.send(JSON.stringify({ authorization })));
   socket.on("message", (frame) => {
     latest = JSON.parse(frame.toString()).snapshot;
+    if (latest) onSnapshot?.(latest);
   });
   return {
     close: () => socket.terminate(),
