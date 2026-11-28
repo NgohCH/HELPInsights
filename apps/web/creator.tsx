@@ -8,7 +8,13 @@ import {
 import { api, signOutUniversity, type Workspace } from "./api.ts";
 import { Results } from "./results.tsx";
 import { WorkspaceSurveys } from "./workspace-surveys.tsx";
-import { LiveQuiz } from "./live-quiz.tsx";
+import {
+  LivePresentationActions,
+  LiveQuiz,
+  type LiveMode,
+  type LiveVersion,
+  type ShowPresenter,
+} from "./live-quiz.tsx";
 import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
 import { FeatureCatalogue } from "./features.tsx";
 import { DraftPreview } from "./draft-preview.tsx";
@@ -22,12 +28,6 @@ import type {
 } from "../../packages/survey-runtime/definition.ts";
 
 type Draft = { id: string; etag: string };
-type Mode = "poll" | "game";
-type LiveVersion = {
-  id: string;
-  title: string;
-  options?: { code: string; label: string }[];
-};
 
 const roomStorageKey = "helpinsights.live-presentation";
 
@@ -114,10 +114,18 @@ export function Creator({
   const previewTrigger = useRef<HTMLButtonElement>(null);
   const [publicLink, setPublicLink] = useState("");
   const [liveVersion, setLiveVersion] = useState<LiveVersion>();
-  const [liveMode, setLiveMode] = useState<Mode>();
+  const [liveMode, setLiveMode] = useState<LiveMode>();
   const [presentations, setPresentations] = useState<
-    Partial<Record<Mode, LiveVersion>>
+    Partial<Record<LiveMode, LiveVersion & { instance: number }>>
   >({});
+  const [roomPresentation, setRoomPresentation] = useState<{
+    mode: LiveMode;
+    instance: number;
+  }>();
+  const roomIsMounted =
+    roomPresentation !== undefined &&
+    presentations[roomPresentation.mode]?.instance ===
+      roomPresentation.instance;
 
   const [recoverableRoom, setRecoverableRoom] = useState<string>();
   const [resumedRoom, setResumedRoom] = useState<string>();
@@ -128,13 +136,14 @@ export function Creator({
     setRecoverableRoom((current) => (current === id ? undefined : current));
   }, []);
 
-  function onRoomOpened(id: string) {
+  function onRoomOpened(id: string, mode: LiveMode, instance: number) {
     rememberRoom(id);
+    setRoomPresentation({ mode, instance });
     setRecoverableRoom(undefined);
   }
 
   useEffect(() => {
-    if (!institutionalSession || !liveQuizEnabled) return;
+    if (!institutionalSession || !liveQuizEnabled || roomIsMounted) return;
     const id = rememberedRoom();
     if (!id) return;
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
@@ -166,19 +175,32 @@ export function Creator({
           forgetRoom(id);
         }
       } catch {
-        // Keep the reference for the next reload after a temporary failure.
+        // Keep the reference for the next recovery check after a temporary failure.
       }
     }
     void verifyRoom(id);
     return () => controller.abort();
-  }, [institutionalSession, liveQuizEnabled, forgetRoom]);
+  }, [
+    institutionalSession,
+    liveQuizEnabled,
+    roomPresentation,
+    roomIsMounted,
+    forgetRoom,
+  ]);
 
-  function showPresenter(mode: Mode, trigger: HTMLButtonElement) {
-    if (!liveVersion) return;
+  const showPresenter: ShowPresenter = (mode, version, trigger) => {
     liveTrigger.current = trigger;
-    setPresentations((current) => ({ ...current, [mode]: liveVersion }));
+    setPresentations((current) => {
+      const previous = current[mode];
+      // Returning to an earlier publication can mount a fresh presenter for it.
+      const instance =
+        previous?.id === version.id
+          ? previous.instance
+          : (previous?.instance ?? 0) + 1;
+      return { ...current, [mode]: { ...version, instance } };
+    });
     setLiveMode(mode);
-  }
+  };
 
   const liveTrigger = useRef<HTMLButtonElement>(null);
   const workspaceHeading = useRef<HTMLHeadingElement>(null);
@@ -422,9 +444,10 @@ export function Creator({
           ? {
               id: data.id,
               title: savedDefinition.title,
-              ...(onlyQuestion?.type === "single_choice" && {
-                options: onlyQuestion.options,
-              }),
+              ...(gameShowEnabled &&
+                onlyQuestion?.type === "single_choice" && {
+                  options: onlyQuestion.options,
+                }),
             }
           : undefined,
       );
@@ -810,28 +833,11 @@ export function Creator({
                   Open respondent link
                 </a>
                 {liveQuizEnabled && liveVersion && (
-                  <div className="actions">
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={(event) =>
-                        showPresenter("poll", event.currentTarget)
-                      }
-                    >
-                      Present a Live Poll
-                    </button>
-                    {gameShowEnabled && liveVersion.options && (
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={(event) =>
-                          showPresenter("game", event.currentTarget)
-                        }
-                      >
-                        Present a Game Show
-                      </button>
-                    )}
-                  </div>
+                  <LivePresentationActions
+                    version={liveVersion}
+                    disabled={pending || savedSurveyWriting}
+                    onPresent={showPresenter}
+                  />
                 )}
               </div>
             )}
@@ -871,6 +877,7 @@ export function Creator({
             saving={savedSurveyWriting}
             setSaving={setSavedSurveyWriting}
             onHelp={(button) => openGuide(button, "preview")}
+            onPresent={liveQuizEnabled ? showPresenter : undefined}
           />
         )}
         {draft && publicLink && (
@@ -903,19 +910,21 @@ export function Creator({
         return (
           version && (
             <LiveQuiz
-              key={version.id + mode}
+              key={mode + ":" + version.instance}
               isHost
               gameShow={mode === "game"}
               hidden={mode !== liveMode}
               prepared={{
                 token,
                 versionId: version.id,
+                surveyId: version.surveyId,
                 title: version.title,
                 options: version.options,
                 returnToSurvey: () => setLiveMode(undefined),
                 ...(institutionalSession &&
                   !token && {
-                    onRoomOpened,
+                    onRoomOpened: (id: string) =>
+                      onRoomOpened(id, mode, version.instance),
                     onRoomUnavailable: forgetRoom,
                   }),
               }}
