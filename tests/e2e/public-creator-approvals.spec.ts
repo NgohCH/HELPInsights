@@ -95,11 +95,35 @@ test("Admin Settings approves an existing public creator and revokes their signe
       (await publicCreator.request.get("/api/v1/browser-session")).status(),
     ).toBe(200);
 
-    await row.getByRole("button", { name: "Revoke approval" }).click();
+    const revoke = row.getByRole("button", { name: "Revoke approval" });
+    sql(
+      "DELETE FROM public.system_administrators WHERE user_id = '" +
+        administrator +
+        "'",
+    );
+    await revoke.focus();
+    await expect(revoke).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(panel.getByRole("alert")).toHaveText(
+      "System administrator access is required",
+    );
+    await expect.soft(revoke).toBeFocused({ timeout: 2_000 });
+    await expect(row.getByText("Active", { exact: true })).toBeVisible();
+    sql(
+      "INSERT INTO public.system_administrators (user_id) VALUES ('" +
+        administrator +
+        "')",
+    );
+
+    await revoke.focus();
+    await page.keyboard.press("Enter");
     await expect(panel.getByRole("status")).toHaveText(
       "Public creator approval revoked",
     );
     await expect(row.getByText("Revoked", { exact: true })).toBeVisible();
+    await expect
+      .soft(row.getByText("Revoked", { exact: true }))
+      .toBeFocused({ timeout: 2_000 });
     expect(
       sql(`SELECT approved_by || '|' || revoked_by || '|' || workspace_id
            FROM public.public_creator_approvals WHERE subject = '${subject}' AND issuer = '${publicCreatorIssuer}'`),
