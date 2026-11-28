@@ -144,6 +144,8 @@ Add **Rating (1–5)** to a saved draft for a general five-point rating. Preview
 
 Add **Ranking** to a saved draft to let respondents order 2 to 10 options. Each submitted ranking uses every option once. An unanswered optional ranking stays blank. Reports show the answered count subject to small-cell suppression. JASP exports use one column per rank position with the published option codes and a codebook for their labels.
 
+Add **Date** to a saved draft to collect a calendar date. Preview and the published form use the browser's date control. The saved answer and JASP export keep the ISO date as `YYYY-MM-DD` text without timezone conversion. Optional blank dates stay absent, and reports show privacy-filtered counts.
+
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
 Open a saved survey and use **Reporting publication** to choose an earlier version. **View results** applies the publication's own question wording and privacy thresholds. **Export JASP CSV** uses the displayed publication and remains available after collection closes for authorised users.

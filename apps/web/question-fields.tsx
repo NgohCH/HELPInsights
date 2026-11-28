@@ -1,4 +1,5 @@
 import {
+  calendarDateBounds,
   textAnswerLength,
   type Answer,
 } from "../../packages/survey-runtime/answers.ts";
@@ -112,6 +113,19 @@ export function QuestionFields({
                   </label>
                 ))}
               </fieldset>
+            );
+          }
+          if (question.type === "date") {
+            return (
+              <label key={question.id}>
+                {title}
+                <input
+                  type="date"
+                  name={question.id}
+                  {...calendarDateBounds}
+                  required={question.required}
+                />
+              </label>
             );
           }
           const single = question.type === "single_choice";

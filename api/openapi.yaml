@@ -2963,6 +2963,10 @@ components:
               items:
                 properties:
                   code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+      - if: { properties: { type: { const: date } } }
+        then:
+          description: A Date question accepts a Gregorian calendar date in YYYY-MM-DD format, from 0001-01-01 through 9999-12-31.
+          not: { required: [options] }
       - if: { properties: { type: { const: rating } } }
         then:
           description: A Rating question has a fixed scale of 1 to 5.
@@ -3117,7 +3121,7 @@ components:
               questionId:
                 type: string
               value:
-                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array.
+                description: A Rating value is a JSON integer from 1 to 5. Omit an unanswered optional Rating. A multiple-choice value is an array of distinct published option codes. An optional empty array is omitted on storage. The server stores nonempty multiple-choice selections in published option order. A ranking value is the complete array of published option codes in respondent order, using each code exactly once. An unanswered optional ranking can be omitted or supplied as an empty array. A Date value is a valid Gregorian YYYY-MM-DD string in years 0001 through 9999. Date values keep their original spelling with no timezone conversion. Omit an unanswered optional Date.
                 oneOf:
                 - type: string
                 - type: number

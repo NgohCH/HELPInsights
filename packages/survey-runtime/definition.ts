@@ -18,7 +18,7 @@ export type Question = {
   | { type: "single_choice"; options: Option[] }
   | { type: "multiple_choice"; options: Option[] }
   | { type: "ranking"; options: Option[] }
-  | { type: "short_text" | "long_text" | "number" | "nps" | "rating" }
+  | { type: "short_text" | "long_text" | "number" | "nps" | "rating" | "date" }
 );
 export type SurveyDefinition = {
   schemaVersion: "1";
@@ -206,6 +206,7 @@ export function parseDefinition(value: unknown): SurveyDefinition {
             q.type === "long_text" ||
             q.type === "number" ||
             q.type === "rating" ||
+            q.type === "date" ||
             q.type === "nps") &&
           q.options === undefined
         ) {

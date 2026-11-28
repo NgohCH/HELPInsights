@@ -857,6 +857,7 @@ function QuestionAdder({
           <option value="ranking">Ranking</option>
           <option value="short_text">Short text</option>
           <option value="long_text">Long text</option>
+          <option value="date">Date</option>
           <option value="number">Number</option>
           <option value="rating">Rating (1–5)</option>
           {canAuthorNps && <option value="nps">NPS (0–10)</option>}
