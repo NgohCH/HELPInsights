@@ -250,6 +250,11 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Synthetic operations integration checkpoint
 
 - Exact d2db5b5d80b7 passed 50 unit, 96 PostgreSQL/HTTP, two security and 68 Chromium checks locally. Hosted timing failures, exact fixture repairs, and independent review findings are recorded in the [verification report](../evidence/ENG-INTEGRATION/d2db5b5d80b7f30f0c7a388ec9c627c42a13038a.md). Combined promotion is pending.
+
 ## WP-055 Formal Assessment answering and delayed release
 
 - Exact 6763f2421320 passed three real PostgreSQL and HTTP checks and one Chromium journey, with disposable volume cleanup. The red observations and repairs, seeded upgrade and review scope are recorded in the [exact report](../evidence/WP-055-formal-runtime/6763f2421320752e7e54ab4f474c2d771782588f.md).
+
+## ENG-013f Ranking questions
+
+- Ranking passed five focused units and 55 full units. At 129ecab, one PostgreSQL/HTTP and one Chromium workflow passed, including querying the exact older publication after changing its options. [Review and runtime evidence](../evidence/ENG-013f/129ecab.md).

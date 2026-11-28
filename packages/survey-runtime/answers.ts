@@ -69,6 +69,20 @@ export function parseAnswers(
           answers.push({ questionId: question.id, value: ordered });
         break;
       }
+      case "ranking": {
+        if (Array.isArray(input) && input.length === 0 && !question.required)
+          break;
+        const allowed = new Set(question.options.map(({ code }) => code));
+        if (
+          !Array.isArray(input) ||
+          input.length !== allowed.size ||
+          new Set(input).size !== allowed.size ||
+          !input.every((code) => typeof code === "string" && allowed.has(code))
+        )
+          throw new InvalidInput("Rank every option exactly once");
+        answers.push({ questionId: question.id, value: [...input] });
+        break;
+      }
       case "short_text":
       case "long_text":
         answers.push({

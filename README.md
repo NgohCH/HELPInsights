@@ -142,6 +142,8 @@ The development **Feature catalogue** lets workspace owners and editors request 
 
 Add **Rating (1–5)** to a saved draft for a general five-point rating. Preview and the published form use the same radio choices. Authorized reports show rating counts subject to small-cell suppression, and JASP exports store the numeric answer with ordinal labels.
 
+Add **Ranking** to a saved draft to let respondents order 2 to 10 options. Each submitted ranking uses every option once. An unanswered optional ranking stays blank. Reports show the answered count subject to small-cell suppression. JASP exports use one column per rank position with the published option codes and a codebook for their labels.
+
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
 Open a saved survey and use **Reporting publication** to choose an earlier version. **View results** applies the publication's own question wording and privacy thresholds. **Export JASP CSV** uses the displayed publication and remains available after collection closes for authorised users.

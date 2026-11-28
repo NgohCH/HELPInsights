@@ -17,10 +17,14 @@ export function readAnswers(
   return definition.pages
     .flatMap(({ questions }) => questions)
     .flatMap<Answer>((question) => {
-      if (question.type === "multiple_choice") {
+      if (question.type === "multiple_choice" || question.type === "ranking") {
         const selected = form
           .getAll(question.id)
-          .filter((value) => typeof value === "string");
+          .filter(
+            (value): value is string =>
+              typeof value === "string" &&
+              (question.type !== "ranking" || value !== ""),
+          );
         return selected.length
           ? [{ questionId: question.id, value: selected }]
           : [];
@@ -78,6 +82,36 @@ export function QuestionFields({
                   required={question.required}
                 />
               </label>
+            );
+          }
+          if (question.type === "ranking") {
+            return (
+              <fieldset key={question.id}>
+                <legend>
+                  {title}
+                  {question.required && (
+                    <span className="required"> Required</span>
+                  )}
+                </legend>
+                <p>Choose a different option for each rank.</p>
+                {question.options.map(({ code }, index) => (
+                  <label key={code}>
+                    Rank {index + 1}
+                    <select
+                      name={question.id}
+                      required={question.required}
+                      defaultValue=""
+                    >
+                      <option value="">Choose an option</option>
+                      {question.options.map((option) => (
+                        <option key={option.code} value={option.code}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </fieldset>
             );
           }
           const single = question.type === "single_choice";

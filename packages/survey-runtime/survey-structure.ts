@@ -13,7 +13,7 @@ export type SurveyStructureChange =
   | { kind: "add-question"; pageId: string; question: Question }
   | { kind: "remove-question"; pageId: string; questionId: string }
   | {
-      kind: "update-multiple-choice";
+      kind: "update-choice-options";
       pageId: string;
       questionId: string;
       options: Option[];
@@ -74,11 +74,11 @@ export function editSurveyStructure(
       };
       break;
     }
-    case "update-multiple-choice": {
+    case "update-choice-options": {
       const edited = page.questions.find(({ id }) => id === change.questionId);
-      if (edited?.type !== "multiple_choice")
+      if (edited?.type !== "multiple_choice" && edited?.type !== "ranking")
         throw new InvalidInput(
-          "This multiple-choice question is no longer on the selected page.",
+          "This question no longer has editable options on the selected page.",
         );
       pages[pageIndex] = {
         ...page,
