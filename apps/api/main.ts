@@ -193,6 +193,7 @@ const liveQuiz =
         process.env.LIVE_QUIZ_ORIGIN,
         gameShowEnabled,
         universityProvider?.appOrigin(),
+        process.env.LIVE_CLASSROOM_ENABLED === "true",
       )
     : undefined;
 const [javascript, stylesheet, creatorHelp] = await Promise.all([

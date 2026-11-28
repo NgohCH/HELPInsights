@@ -208,6 +208,10 @@ The disposable test stack opts in to Game Show through LIVE_GAME_SHOW_ENABLED. O
 
 Opening the question starts the PostgreSQL clock. A pause prevents new answers while the deadline continues. Resuming and reconnecting keep the same deadline. The private accuracy_v1 rule records 1000 points for a correct answer and zero otherwise. Participants receive their own answer receipt. Scores and the answer key stay private in this slice.
 
+### Local Classroom Learning
+
+The disposable test stack enables `LIVE_CLASSROOM_ENABLED`. A University owner or editor can choose **Present Classroom Learning** from a public publication with at least two unconditional choice questions. Hints and explanations can contain up to 500 characters each, within the shared 65,536 UTF-8 byte limit for the room creation request. The presenter controls when the hint and explanation appear. Private scoring is optional, with each guest's score visible only to that guest after the explanation is revealed.
+
 An anonymous room requires an open distribution. The Registry and research consent integration must establish that a source version permits anonymous reuse before activation. See the [Game Show verification criteria](docs/GAME_SHOW_SCORING_TEST_CRITERIA.md).
 
 ## Product governance

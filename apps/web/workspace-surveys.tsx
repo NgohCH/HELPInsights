@@ -438,6 +438,7 @@ function SavedSurvey({
               id: livePublication.id,
               title: livePublication.title,
               options: livePublication.gameShowOptions,
+              classroomQuestions: livePublication.classroomQuestions,
               surveyId,
             }}
             disabled={saving}

@@ -33,7 +33,7 @@ else if (
   root.render(
     <LiveQuiz
       isHost={location.pathname !== "/live/join"}
-      gameShow={location.pathname === "/live/game-host"}
+      mode={location.pathname === "/live/game-host" ? "game_show" : "live_poll"}
     />,
   );
 else
