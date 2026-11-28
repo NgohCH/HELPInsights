@@ -251,8 +251,8 @@ test(
       }
     }
 
-    function socketUrl() {
-      const url = new URL("/api/v1" + endpoint + "/socket", stack.baseUrl());
+    function socketUrl(origin: string) {
+      const url = new URL("/api/v1" + endpoint + "/socket", origin);
       url.protocol = "ws:";
       return url;
     }
@@ -322,10 +322,11 @@ test(
       };
       await resume(learnerSecond, 0);
 
+      const initialSocket = socketUrl(stack.baseUrl());
       const connectStarted = performance.now();
-      const hostWire = watch(socketUrl(), host, "host", inspect);
+      const hostWire = watch(initialSocket, host, "host", inspect);
       const learnerWires = learners.map((identity, index) =>
-        watch(socketUrl(), identity, "learner", (frame) =>
+        watch(initialSocket, identity, "learner", (frame) =>
           inspect(frame, index),
         ),
       );
@@ -489,12 +490,13 @@ test(
         );
         await delay(20);
       }
-      const recoveredHost = watch(socketUrl(), host, "host", inspect);
+      const recoveredSocket = socketUrl(origin);
+      const recoveredHost = watch(recoveredSocket, host, "host", inspect);
       sockets.push(recoveredHost);
       const recovering = [0, 49];
       const recoveredLearners = recovering.map((index) =>
         watch(
-          socketUrl(),
+          recoveredSocket,
           index === 0 ? learnerSecond : learners[index],
           "learner",
           (frame) => inspect(frame, index),
