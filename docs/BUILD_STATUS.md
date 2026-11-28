@@ -82,3 +82,7 @@
 See [the evidence ledger](EVIDENCE_LEDGER.md).
 
 WP-053 lobby PIN expiry display is VERIFIED_INTEGRATION on the feature branch. [Verification](../evidence/WP-053-live-lobby-expiry/4d7efc29efc0821347f8c1fc9e0dcefe99b23cb4.md)
+
+Production release remains BLOCKED. GitHub reports main is unprotected and the repository has one collaborator with write access. An additional eligible reviewer and maintainer authorization are required for enforced independent approvals. [Release gate](../evidence/ENG-INTEGRATION/main-release-gate-2026-11-29.md)
+
+Combined lobby expiry and score release remains IMPLEMENTED_UNVERIFIED pending a complete local rerun with both Registry test connections fixed.

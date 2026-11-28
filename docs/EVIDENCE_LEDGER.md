@@ -327,3 +327,7 @@ WP-053 expired lobby QR. Source 4d7efc2 passed three local browser journeys and 
 
 - Exact source `e7184309f1a0387b7a280807b63a504a9005b60d` passed four local PostgreSQL and HTTP cases and one Chromium and WebSocket journey. GitHub passed 62 unit, 108 PostgreSQL and HTTP, two security and 73 Chromium cases.
 - Review identified stale presenter authority and an expiry fixture that exceeded the existing database timeout. The reworked authorization and fresh fixture prove expired and revoked requests leave scores sealed. Both disposable stacks were removed. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md)
+
+On 2026-11-29 the live GitHub API reported main at 5d5e443, protection disabled, one write-capable collaborator, and individual ownership. [Release gate](../evidence/ENG-INTEGRATION/main-release-gate-2026-11-29.md)
+
+At f467a8c the hosted runtime passed 77 unit, 117 PostgreSQL/HTTP, two security and 82 Chromium tests. The local run passed 116 of 117 PostgreSQL/HTTP cases before stopping on a closed reused loopback socket in Registry recovery. The first repair c063cb0 still reproduced the closed socket from the preceding fixture. Setting both Registry fixtures to close their own connections passed both focused checks, including the actual provider stop/restart, with volume cleanup for helpinsights-test-efa07e62511d. [Hosted baseline](https://github.com/NgohCH/HELPInsights/actions/runs/46202196329)

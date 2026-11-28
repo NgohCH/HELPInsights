@@ -8,7 +8,9 @@ import {
 } from "../fixtures/registry.ts";
 
 test("Registry verification gates its exact distribution without changing open collection or persisting proof", async () => {
-  const { request, publish, sql, stack } = registryFixture();
+  const { request, publish, sql, stack } = registryFixture({
+    Connection: "close",
+  });
   const restricted = await publish("registry-synthetic");
   const other = await publish("registry-synthetic");
   const open = await publish();
