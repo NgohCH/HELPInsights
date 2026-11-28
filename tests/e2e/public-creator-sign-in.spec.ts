@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { unzipSync } from "fflate";
 import { registryFixture } from "../fixtures/registry.ts";
 
 async function assertPublicProvider(page: Page) {
@@ -359,6 +361,25 @@ test("an approved public creator publishes and reports on an ordinary survey wit
     page.getByRole("heading", { name: "Survey results" }),
   ).toBeVisible();
   expect(savedLiveRequests).toEqual([]);
+  const downloading = page.waitForEvent("download");
+  await details.getByRole("button", { name: "Export JASP CSV" }).click();
+  const destination = test.info().outputPath("public-creator-jasp.zip");
+  await (await downloading).saveAs(destination);
+  const archive = unzipSync(await readFile(destination));
+  expect(
+    new TextDecoder().decode(archive["responses.csv"]).split("\r\n"),
+  ).toEqual(["workshop_question", "option_1", ""]);
+  expect(
+    sql(
+      "SELECT count(*) FROM public.export_jobs j " +
+        "JOIN public.export_download_audit a ON a.export_id = j.id " +
+        "WHERE j.survey_version_id = '" +
+        ordinaryVersion +
+        "' AND j.requested_by = '" +
+        creator +
+        "' AND a.requested_by = j.requested_by AND j.status = 'completed'",
+    ),
+  ).toBe("1");
   expect(
     sql(
       "SELECT d.eligibility_mode, v.version, count(r.id) " +
