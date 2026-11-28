@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { runningTestStack } from "../../scripts/test-docker.ts";
 
-test("migration 031 preserves earlier approval and fences competing synthetic relay leases", () => {
+test("relay migrations preserve earlier approvals, fence competing leases and retain delivery data across 032 to 033", () => {
   const { compose } = runningTestStack();
   const database =
     "helpinsights_case_delivery_" + randomBytes(6).toString("hex");
@@ -70,9 +70,10 @@ test("migration 031 preserves earlier approval and fences competing synthetic re
         });
 
         const historical = await queue(queuedKey, false);
-        await migrate(pool, migrations);
-        await migrate(pool, migrations);
-        assert.equal(await hasCurrentSchema(pool, migrations), true);
+        const deliveryBaseline = migrations.slice(0,31);
+        await migrate(pool, deliveryBaseline);
+        await migrate(pool, deliveryBaseline);
+        assert.equal(await hasCurrentSchema(pool, deliveryBaseline), true);
         assert.deepEqual((await ledger()).rows.slice(0, 30), previous);
         assert.equal((await ledger()).rows[30].checksum, migrations[30].checksum);
         assert.deepEqual(await queue(queuedKey, true), historical);
@@ -116,7 +117,23 @@ test("migration 031 preserves earlier approval and fences competing synthetic re
           await assert.rejects(relay.query('SELECT category FROM public.case_handoff_events'),{code:'42501'});
           await assert.rejects(relay.query('SELECT answers FROM public.responses'),{code:'42501'});
         });
-        console.log('Migration 031 preserved the old approval and fenced the active relay lease');
+        assert.equal(migrations[31]?.name,'032-formal-admission-expiry.sql');
+        assert.equal(migrations[32]?.name,'033-synthetic-case-delivery-clock.sql');
+        await migrate(pool,migrations.slice(0,32));
+        const beforeClock = (await ledger()).rows;
+        const approvalBefore = (await pool.query('SELECT * FROM public.case_handoff_events ORDER BY event_id')).rows;
+        const deliveryBefore = (await pool.query('SELECT * FROM public.synthetic_case_deliveries ORDER BY event_id')).rows;
+        await migrate(pool,migrations);
+        await migrate(pool,migrations);
+        assert.equal(await hasCurrentSchema(pool,migrations),true);
+        assert.deepEqual((await ledger()).rows.slice(0,32),beforeClock);
+        assert.equal((await ledger()).rows[32].checksum,migrations[32].checksum);
+        assert.deepEqual((await pool.query('SELECT * FROM public.case_handoff_events ORDER BY event_id')).rows,approvalBefore);
+        assert.deepEqual((await pool.query('SELECT * FROM public.synthetic_case_deliveries ORDER BY event_id')).rows,deliveryBefore);
+        assert.equal((await begin(stale)).accepted,false);
+        await finish(stale,randomUUID(),'closed',4);
+        assert.deepEqual((await pool.query('SELECT * FROM public.synthetic_case_deliveries ORDER BY event_id')).rows,deliveryBefore);
+        console.log('Migration 033 preserved seeded approval and delivery rows across the 032 upgrade');
       } finally {
         await pool.end();
       }
@@ -125,7 +142,7 @@ test("migration 031 preserves earlier approval and fences competing synthetic re
     );
     assert.match(
       result,
-      /Migration 031 preserved the old approval and fenced the active relay lease/,
+      /Migration 033 preserved seeded approval and delivery rows across the 032 upgrade/,
     );
   } finally {
     postgres("dropdb", "-U", "helpinsights", database);
