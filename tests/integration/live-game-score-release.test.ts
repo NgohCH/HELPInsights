@@ -220,7 +220,7 @@ test("only an ended Game Show presenter can release private totals from two dura
   );
 
   sql(`INSERT INTO public.research_consent_versions(survey_version_id, study_key, revision, notice)
-    VALUES ('${quizVersionId}', 'synthetic-game-score-policy', 1, 'Synthetic consent fixture')`);
+    VALUES ('${quizVersionId}', 'synthetic-consent-study', 1, 'Synthetic consent fixture')`);
   try {
     assert.equal((await result(correct)).status, 403);
     assert.equal(
