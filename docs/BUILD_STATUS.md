@@ -67,6 +67,7 @@
 | ENG-013i Dropdown questions | VERIFIED_LOCAL | Exact d5a5441b7dd7 passed real PostgreSQL and Chromium, including canonical one-choice answers, versioned JASP and privacy-filtered reports. [Evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md). |
 | Combined Matrix and Dropdown authoring | VERIFIED_INTEGRATION | Exact f522b7b60765 passed 71 unit, 104 PostgreSQL/HTTP, two security and 75 Chromium checks locally and on GitHub. [Exact gate](../evidence/ENG-INTEGRATION/f522b7b60765d7e44edb70c2e7ed4b1244512ebc.md). |
 | ENG-013 synthetic invitation-only links | VERIFIED_LOCAL | Exact 59d8d99823b1 passed seven focused PostgreSQL/HTTP cases and Chromium, and the exact full hosted gate. Exact cumulative composition and wider production acceptance remain separate. [Evidence](../evidence/ENG-013-invitations/59d8d99823b160796b271c68dd3e009a25c28331.md). |
+| ENG-013 public survey QR sharing | VERIFIED_LOCAL | Exact 37f01141d20b passed five focused Chromium journeys backed by PostgreSQL and the full hosted runtime. Public QR generation and download happen in the browser. [Exact evidence](../evidence/ENG-013-qr/37f01141d20bf8676050ea23448aae3917454584.md) |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 

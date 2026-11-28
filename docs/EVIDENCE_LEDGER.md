@@ -283,3 +283,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Synthetic invitation-only collection
 
 - Exact 59d8d99823b1 passed local seven PostgreSQL/HTTP and one Chromium, and full hosted 63 unit, 109 PostgreSQL/HTTP, two security and 73 Chromium. [Review and exact test evidence](../evidence/ENG-013-invitations/59d8d99823b160796b271c68dd3e009a25c28331.md).
+
+## ENG-013 public survey QR sharing
+
+- Exact source `37f01141d20bf8676050ea23448aae3917454584` passed five local Chromium journeys backed by PostgreSQL. GitHub passed 72 unit, 111 PostgreSQL and HTTP, two security and 77 Chromium tests.
+- Independent review found a blocked PNG test image load and a stale editor QR. The corrected journey decodes the downloaded bytes within Chromium, observes network traffic across publication and generation, verifies the exact stored response, and checks republication and collection closure. [Exact evidence](../evidence/ENG-013-qr/37f01141d20bf8676050ea23448aae3917454584.md)
