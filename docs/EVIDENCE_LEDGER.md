@@ -275,3 +275,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## ENG-013i Dropdown questions
 
 - Exact d5a5441b7dd7 passed 66 units, one real PostgreSQL and HTTP case and one Chromium journey, with responsive published collection and older label preservation. [Exact evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md).
+
+## Combined Matrix and Dropdown authoring
+
+- Exact f522b7b60765 passed 71 unit, 104 PostgreSQL and HTTP, two security and 75 Chromium checks locally and on GitHub with confirmed volume cleanup. [Exact evidence](../evidence/ENG-INTEGRATION/f522b7b60765d7e44edb70c2e7ed4b1244512ebc.md).

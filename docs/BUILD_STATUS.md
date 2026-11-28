@@ -65,6 +65,7 @@
 | Combined synthetic operations and Formal runtime | VERIFIED_INTEGRATION | Exact abbe0aa55f19 passed 62 unit, 102 real PostgreSQL and HTTP, two security and 72 Chromium checks locally and on GitHub. [Evidence](../evidence/ENG-INTEGRATION/abbe0aa55f194fc1625cb8c8e853f03e88c38407.md). |
 | ENG-013h Matrix questions | VERIFIED_LOCAL | Exact dc97f74f5dc6 passed real PostgreSQL and two Chromium journeys, including optional clearing, versioned JASP and thresholded count-only results. [Evidence](../evidence/ENG-013h/dc97f74f5dc66dd128731f09e807e8487bc7c328.md). |
 | ENG-013i Dropdown questions | VERIFIED_LOCAL | Exact d5a5441b7dd7 passed real PostgreSQL and Chromium, including canonical one-choice answers, versioned JASP and privacy-filtered reports. [Evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md). |
+| Combined Matrix and Dropdown authoring | VERIFIED_INTEGRATION | Exact f522b7b60765 passed 71 unit, 104 PostgreSQL/HTTP, two security and 75 Chromium checks locally and on GitHub. [Exact gate](../evidence/ENG-INTEGRATION/f522b7b60765d7e44edb70c2e7ed4b1244512ebc.md). |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
