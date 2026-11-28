@@ -41,6 +41,8 @@ Send an exact-origin `POST` with `action: "approve"`, the established provider `
 
 Send `action: "revoke"` and the listed `approvalId` to end the grant. The response returns the original revocation actor and time on a repeat. Existing public sessions fail their next authorisation check, and a subsequent approval creates a new record. Individual and group tool grants continue through Creator tool settings.
 
+Before replacing the configured public issuer, review and revoke outstanding approvals for that issuer. Approval records keep their original issuer, and restoring a previous issuer makes its outstanding approvals eligible again. After the issuer is disabled, use the controlled database operator process to review its stored grants.
+
 ## Creator tool settings
 
 At `/admin/settings`, a signed-in University account with an explicit system administrator assignment can configure template copying. `GET /api/v1/admin/tools/template-copy` returns the current mode and scoped approvals. `POST` applies a mode change, an individual or group grant, or a revocation. Settings writes require the configured same-origin request. The administrator provides the workspace ID and the existing user or approved identity group ID. The database records the acting administrator and effective changes.
