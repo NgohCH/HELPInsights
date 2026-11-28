@@ -152,6 +152,8 @@ Add **Dropdown** to a saved draft to offer 2 to 25 options in a labelled select.
 
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
+The opted-in synthetic stack supports **Invitation link only** for an ordinary anonymous survey. The University or development creator publishes that audience, then generates one link for the current publication. Share the generated link with a synthetic test participant. Each link expires after 15 minutes and accepts one response. Opening it leaves the link available for submission. The results and JASP archive use the same publication as the accepted response.
+
 Open a saved survey and use **Reporting publication** to choose an earlier version. **View results** applies the publication's own question wording and privacy thresholds. **Export JASP CSV** uses the displayed publication and remains available after collection closes for authorised users.
 
 During authoring, **Show a follow-up when** lets you attach a required text question to one choice. The saved preview uses the same rule as the published form. Exported blanks can mean a question was hidden or was visible and unanswered. The analytics response count covers the entire published version.

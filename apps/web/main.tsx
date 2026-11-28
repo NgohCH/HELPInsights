@@ -6,6 +6,7 @@ import { ToolSettings } from "./tool-settings.tsx";
 import { LiveQuiz } from "./live-quiz.tsx";
 import { Respondent } from "./respondent.tsx";
 import { FormalLearner, formalRoomPath } from "./live-formal-assessment.tsx";
+import { takeInvitationFromLocation } from "./survey-invitation.tsx";
 
 const target = document.getElementById("app");
 if (!target) throw new Error("Application root missing");
@@ -17,9 +18,13 @@ const signInOptions = {
   developmentSignIn: target.dataset.developmentSignIn !== "false",
 };
 const syntheticCaseHandoff = target.dataset.syntheticCaseHandoff === "true";
+const syntheticInvitationLinks =
+  target.dataset.syntheticInvitationLinks === "true";
 const publicCreatorSignIn = target.dataset.publicCreatorSignIn === "true";
 const assessmentRoom = formalRoomPath.exec(location.pathname)?.[1];
 if (token) root.render(<Respondent token={token} />);
+else if (syntheticInvitationLinks && location.pathname === "/invite")
+  root.render(<Respondent invitation={takeInvitationFromLocation()} />);
 else if (location.pathname === "/live/assessment/join" || assessmentRoom)
   root.render(<FormalLearner roomId={assessmentRoom} />);
 else if (syntheticCaseHandoff && location.pathname === "/case-handoff")
@@ -59,6 +64,7 @@ else
       {...signInOptions}
       publicCreatorSignIn={publicCreatorSignIn}
       syntheticCaseHandoff={syntheticCaseHandoff}
+      syntheticInvitationLinks={syntheticInvitationLinks}
       liveQuizEnabled={target.dataset.liveQuiz === "true"}
       gameShowEnabled={target.dataset.gameShow === "true"}
     />,

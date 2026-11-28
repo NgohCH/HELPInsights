@@ -5,13 +5,14 @@ type Policy = { id: string; code: string; version: number };
 type PolicyList = { enabled: boolean; items: Policy[] };
 type PolicyLoad = { workspaceId: string; list: PolicyList | null };
 
-type AudienceMode = "" | "open" | "university";
+type AudienceMode = "" | "open" | "university" | "invitation";
 
 export function usePublishAudience(
   workspaceId: string,
   token: string,
   initialMode: AudienceMode = "open",
   allowUniversity = true,
+  allowInvitation = false,
 ) {
   const [mode, setMode] = useState<AudienceMode>(initialMode);
   const [selectedId, setSelectedId] = useState("");
@@ -44,6 +45,7 @@ export function usePublishAudience(
     mode,
     setMode,
     allowUniversity,
+    allowInvitation,
     policyId,
     setSelectedId,
     current,
@@ -71,9 +73,11 @@ export function PublishAudience({
     current,
     refresh,
     allowUniversity,
+    allowInvitation,
   } = audience;
   if (
     !requiresSelection &&
+    !allowInvitation &&
     mode === "open" &&
     (!current || current.list?.enabled === false)
   )
@@ -93,6 +97,9 @@ export function PublishAudience({
             <option value="">Choose who can respond</option>
           )}
           <option value="open">Anyone with the link</option>
+          {allowInvitation && (
+            <option value="invitation">Invitation link only</option>
+          )}
           {allowUniversity && (
             <option
               value="university"

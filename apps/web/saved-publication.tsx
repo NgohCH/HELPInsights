@@ -6,7 +6,8 @@ export type NewPublication = {
   id: string;
   version: number;
   publishedAt: string;
-  publicToken: string;
+  publicToken?: string;
+  eligibilityMode?: "invitation";
 };
 
 export function SavedPublication({
@@ -14,6 +15,7 @@ export function SavedPublication({
   workspaceId,
   token,
   publicCreator,
+  syntheticInvitations,
   etag,
   hasQuestions,
   acceptingResponses,
@@ -27,6 +29,7 @@ export function SavedPublication({
   workspaceId: string;
   token: string;
   publicCreator: boolean;
+  syntheticInvitations: boolean;
   etag: string;
   hasQuestions: boolean;
   acceptingResponses: boolean;
@@ -42,6 +45,7 @@ export function SavedPublication({
     token,
     "",
     !publicCreator,
+    syntheticInvitations && !publicCreator,
   );
   const opener = useRef<HTMLButtonElement>(null);
   const formHeading = useRef<HTMLHeadingElement>(null);
@@ -66,17 +70,18 @@ export function SavedPublication({
     setSaving(true);
     onError("");
     try {
+      const mode = audience.mode;
       const { data } = await api<NewPublication>(endpoint + "/publish", {
         token,
         method: "POST",
         headers: { "If-Match": etag },
         body:
-          audience.mode === "university"
+          mode === "university"
             ? {
                 eligibilityMode: "university",
                 universityPolicyId: audience.policyId,
               }
-            : { eligibilityMode: "open" },
+            : { eligibilityMode: mode },
       });
       setForm(null);
       onPublished(data);
