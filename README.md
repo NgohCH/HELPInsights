@@ -140,6 +140,8 @@ In the creator, choose a workspace and select **Browse templates** to preview **
 
 The development **Feature catalogue** lets workspace owners and editors request NPS authoring for anonymous surveys. A delegated workspace reviewer can approve time-limited access or deny the request. Approval unlocks 0–10 NPS questions for authoring and publishing.
 
+Add **Rating (1–5)** to a saved draft for a general five-point rating. Preview and the published form use the same radio choices. Authorized reports show rating counts subject to small-cell suppression, and JASP exports store the numeric answer with ordinal labels.
+
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
 Open a saved survey and use **Reporting publication** to choose an earlier version. **View results** applies the publication's own question wording and privacy thresholds. **Export JASP CSV** uses the displayed publication and remains available after collection closes for authorised users.

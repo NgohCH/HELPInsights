@@ -850,6 +850,7 @@ function QuestionAdder({
           <option value="short_text">Short text</option>
           <option value="long_text">Long text</option>
           <option value="number">Number</option>
+          <option value="rating">Rating (1–5)</option>
           {canAuthorNps && <option value="nps">NPS (0–10)</option>}
         </select>
       </label>

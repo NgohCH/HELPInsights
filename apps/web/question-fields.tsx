@@ -5,6 +5,7 @@ import {
 import { useState } from "react";
 import {
   isQuestionVisible,
+  ratingOptions,
   renderQuestionTitle,
   type SurveyDefinition,
 } from "../../packages/survey-runtime/definition.ts";
@@ -30,7 +31,9 @@ export function readAnswers(
         {
           questionId: question.id,
           value:
-            question.type === "number" || question.type === "nps"
+            question.type === "number" ||
+            question.type === "nps" ||
+            question.type === "rating"
               ? Number(raw)
               : raw,
         },
@@ -78,7 +81,13 @@ export function QuestionFields({
             );
           }
           const single = question.type === "single_choice";
-          return single || question.type === "multiple_choice" ? (
+          const rating = question.type === "rating";
+          const options = rating
+            ? ratingOptions
+            : single || question.type === "multiple_choice"
+              ? question.options
+              : undefined;
+          return options ? (
             <fieldset key={question.id}>
               <legend>
                 {title}
@@ -86,13 +95,13 @@ export function QuestionFields({
                   <span className="required"> Required</span>
                 )}
               </legend>
-              {question.options.map((option) => (
+              {options.map((option) => (
                 <label className="choice" key={option.code}>
                   <input
-                    type={single ? "radio" : "checkbox"}
+                    type={single || rating ? "radio" : "checkbox"}
                     name={question.id}
                     value={option.code}
-                    required={single && question.required}
+                    required={(single || rating) && question.required}
                     onChange={
                       !single || question.visibleWhen
                         ? undefined

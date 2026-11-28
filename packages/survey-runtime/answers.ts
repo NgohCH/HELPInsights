@@ -3,6 +3,7 @@ import {
   isQuestionVisible,
   label,
   object,
+  ratingValues,
   type SurveyDefinition,
 } from "./definition.ts";
 
@@ -74,6 +75,14 @@ export function parseAnswers(
           questionId: question.id,
           value: label(input, "Answer", textAnswerLength[question.type]),
         });
+        break;
+      case "rating":
+        if (
+          typeof input !== "number" ||
+          !ratingValues.some((value) => value === input)
+        )
+          throw new InvalidInput("Select a whole number from 1 to 5");
+        answers.push({ questionId: question.id, value: input });
         break;
       case "nps":
         if (
