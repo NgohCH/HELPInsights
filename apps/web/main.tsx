@@ -19,7 +19,11 @@ const syntheticCaseHandoff = target.dataset.syntheticCaseHandoff === "true";
 const publicCreatorSignIn = target.dataset.publicCreatorSignIn === "true";
 if (token) root.render(<Respondent token={token} />);
 else if (syntheticCaseHandoff && location.pathname === "/case-handoff")
-  root.render(<CaseHandoff />);
+  root.render(
+    <CaseHandoff
+      deliveryEnabled={target.dataset.syntheticTicketingDelivery === "true"}
+    />,
+  );
 else if (location.pathname === "/admin/settings")
   root.render(
     <ToolSettings

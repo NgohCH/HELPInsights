@@ -5,6 +5,7 @@ const connectionString = process.env.DATABASE_URL;
 const localPassword = process.env.LOCAL_RUNTIME_DB_PASSWORD;
 const workerPassword = process.env.LOCAL_WORKER_DB_PASSWORD;
 const identityPassword = process.env.LOCAL_IDENTITY_DB_PASSWORD;
+const ticketRelayPassword = process.env.LOCAL_TICKET_RELAY_DB_PASSWORD;
 if (!connectionString || !localPassword || !workerPassword) {
   throw new Error(
     "Local migration connection and runtime password are required",
@@ -66,6 +67,8 @@ try {
     await validateRole(guard, "helpinsights_exporter", false);
     if (identityPassword)
       await validateRole(guard, "helpinsights_identity", false);
+    if (ticketRelayPassword)
+      await validateRole(guard, "helpinsights_ticket_relay", false);
     const roles = [
       {
         name: "helpinsights_runtime",
@@ -83,6 +86,12 @@ try {
         name: "helpinsights_identity_login",
         group: "helpinsights_identity",
         password: identityPassword,
+      });
+    if (ticketRelayPassword)
+      roles.push({
+        name: "helpinsights_ticket_relay_login",
+        group: "helpinsights_ticket_relay",
+        password: ticketRelayPassword,
       });
     const existing = await Promise.all(
       roles.map(({ name, group }) => validateRole(guard, name, true, group)),

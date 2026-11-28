@@ -180,8 +180,12 @@ const integrationSettings =
     ? integrationSettingsRoutes(pool, integrationEnvironment)
     : null;
 const reports = reportRoutes(pool);
-const caseHandoffs = syntheticCaseHandoffEnabled(process.env)
-  ? caseHandoffRoutes(pool)
+const caseHandoffEnabled = syntheticCaseHandoffEnabled(process.env);
+const syntheticTicketingDelivery =
+  caseHandoffEnabled &&
+  process.env.HELPINSIGHTS_DEV_TICKETING_RELAY === "synthetic";
+const caseHandoffs = caseHandoffEnabled
+  ? caseHandoffRoutes(pool, syntheticTicketingDelivery)
   : null;
 const features = featureRoutes(pool);
 const templates = templateRoutes(pool);
@@ -257,6 +261,7 @@ const server = createApplication(
     process.env.NODE_ENV === "test",
   caseHandoffs !== null,
   Boolean(publicCreatorSignIn),
+  syntheticTicketingDelivery,
 );
 const closeLiveSockets = liveQuiz?.attachSockets(server);
 server.listen(3000, "0.0.0.0", () =>

@@ -53,13 +53,21 @@ active fixture basis to match the exact published anonymous survey version.
 PostgreSQL generates the category summary and stores the verified reviewer
 privately. The receipt carries opaque survey, version and basis identifiers
 and a standard summary. It contains no raw response, response or respondent
-identifier, reviewer identity or token. Events stay queued in PostgreSQL.
+identifier, reviewer identity or token. The approval receipt stays queued in PostgreSQL regardless of relay progress.
 The synthetic fixture does not establish participant consent.
 
 A matching retry receives the same event while the reviewer and basis are
 still authorised. If the reviewer appointment or basis has been revoked
-since a lost receipt, the retry is denied. A trusted reconciliation
-process is needed before enabling delivery.
+since a lost receipt, the retry is denied.
+
+With `HELPINSIGHTS_DEV_TICKETING_RELAY=synthetic` in the same disposable test
+runtime, a new approval schedules a separate delivery. Existing approvals do
+not acquire a delivery when the flag is enabled. The reviewer can follow the
+status and opaque fixture ticket reference from **Delivery status**.
+The fixed internal receiver receives only the event ID, allowlisted category and
+priority, and the generated summary. It receives no raw feedback, reviewer,
+participant, survey, version or basis identifiers. Use the disposable fixture
+to rehearse acknowledgement, resolution and closure.
 
 Migration 023 adds the outbox after the cumulative integration settings
 migration. The basis and audit event deliberately avoid foreign keys into
@@ -69,9 +77,9 @@ retains minimal attribution after core deletion. Define a separate
 outbox/basis retention and reconciliation policy, and review whether survey
 identifiers or timing can identify small cohorts before any provider use.
 
-To turn off the test path, remove the test flag and restart the app. The
-schema stays applied. Keep the additive migration in the ledger. Any future
-external ticket connector, delivery simulator, reviewer provisioning,
+To turn off the test path, remove the test flags, stop the disposable relay
+and restart the app. Keep migrations 023 and 031 in the ledger. Any future
+real external ticket connector, reviewer provisioning,
 welfare referrals, real lawful basis and delivery audit require separate
 work and governance.
 
