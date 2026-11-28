@@ -320,3 +320,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `2f3e47ad6c1dd88c4d07d10e489596f82fe5111b` passed 77 unit, 113 real PostgreSQL and HTTP, two security, and 81 Chromium checks locally and on GitHub. Both isolated Compose projects confirmed cleanup.
 - Independent review verified unchanged migrations, API and admission rules, plus both creator QR surfaces and the authored Game Show timing. Verification notes cover physical scanners, other QR modes and expiry display. [Exact evidence](../evidence/ENG-INTEGRATION/2f3e47ad6c1dd88c4d07d10e489596f82fe5111b.md)
+
+ENG-013 public survey response limit. Revision 73accd4 passed concurrent submission, invalid input, migration and restore checks. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
+
+The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)

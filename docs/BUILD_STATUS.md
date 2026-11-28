@@ -79,3 +79,5 @@
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
 See [the evidence ledger](EVIDENCE_LEDGER.md).
+
+ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests and one mobile browser workflow passed. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
