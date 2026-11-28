@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { definition as defaultDefinition, surveyFixture } from "./survey.ts";
 
-export async function liveQuizFixture(definition = defaultDefinition) {
+export async function liveQuizFixture(
+  definition = defaultDefinition,
+  defaultHeaders?: Record<string, string>,
+) {
   const fixture = surveyFixture();
   const baseUrl = fixture.stack.baseUrl();
   const api = (
@@ -16,6 +19,7 @@ export async function liveQuizFixture(definition = defaultDefinition) {
       headers: {
         ...(body ? { "Content-Type": "application/json" } : {}),
         ...(authorization ? { Authorization: authorization } : {}),
+        ...defaultHeaders,
         ...headers,
       },
       body: body ? JSON.stringify(body) : undefined,
