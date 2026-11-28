@@ -111,11 +111,13 @@ export function createExport(source: ExportSource, now: Date) {
         "",
         "",
         ...missingAndVersion,
-        kind === "text"
-          ? "spreadsheet formula escaping"
-          : question.type === "nps"
-            ? "recommendation score (0–10)"
-            : "",
+        question.type === "date"
+          ? "ISO calendar date (YYYY-MM-DD)"
+          : kind === "text"
+            ? "spreadsheet formula escaping"
+            : question.type === "nps"
+              ? "recommendation score (0–10)"
+              : "",
       ]);
     }
   }

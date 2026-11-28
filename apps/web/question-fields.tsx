@@ -1,4 +1,5 @@
 import {
+  calendarDateBounds,
   textAnswerLength,
   type Answer,
 } from "../../packages/survey-runtime/answers.ts";
@@ -75,6 +76,19 @@ export function QuestionFields({
                   name={question.id}
                   rows={5}
                   maxLength={textAnswerLength.long_text}
+                  required={question.required}
+                />
+              </label>
+            );
+          }
+          if (question.type === "date") {
+            return (
+              <label key={question.id}>
+                {title}
+                <input
+                  type="date"
+                  name={question.id}
+                  {...calendarDateBounds}
                   required={question.required}
                 />
               </label>
