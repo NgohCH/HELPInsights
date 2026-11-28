@@ -293,3 +293,5 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `c2a5317b6c4de6d35904f79b34fd04fb2627117b` passed four real local Chromium and PostgreSQL cases with WebSockets. The full GitHub runtime passed 72 unit, 111 PostgreSQL and HTTP, two security and 78 Chromium tests.
 - Independent review confirmed explicit submission and the existing admission boundaries. The malformed fragment test observes zero requests, and the eligible presenter can download the PNG. [Exact evidence](../evidence/WP-053-live-join-qr/c2a5317b6c4de6d35904f79b34fd04fb2627117b.md)
+
+WP-053 expired lobby QR. Source 4d7efc2 passed three local browser journeys and the full hosted runtime. The expired join returned 403 with zero participant rows. [Evidence and independent review](../evidence/WP-053-live-lobby-expiry/4d7efc29efc0821347f8c1fc9e0dcefe99b23cb4.md)
