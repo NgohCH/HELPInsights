@@ -267,3 +267,5 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## ENG-013i Dropdown questions
 
 - Exact d5a5441b7dd7 passed 66 units, one real PostgreSQL and HTTP case and one Chromium journey, with responsive published collection and older label preservation. [Exact evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md).
+
+- Hosted Dropdown tip 3de2c114f472 passed 66 unit, 103 PostgreSQL and HTTP, two security and 73 Chromium checks with confirmed volume removal. [Hosted result](https://github.com/NgohCH/HELPInsights/actions/runs/46164308809)

@@ -62,7 +62,7 @@
 | ENG-013g Date questions | VERIFIED_LOCAL | Saved authoring, real PostgreSQL, mobile date input and version-bound JASP archive passed. [Evidence](../evidence/ENG-013g/aeeaa6a280e990a643ff6b560168faaa16deb31f.md). |
 | WP-055 Formal synthetic learner cohort | VERIFIED_LOCAL | Exact 23bc2db passed 50 admissions, 51 sockets, 100 durable answers, private release and selected reconnect. [Evidence](../evidence/WP-055-formal-concurrency/23bc2dbb45c4986e4d2e6f0870608da4a9604cab.md). |
 | ENG-018 Formal deployment checklist | VERIFIED_LOCAL | The 11 real terminal cases passed on the integrated branch. The University tenant activation gate remains separate. |
-| ENG-013i Dropdown questions | VERIFIED_LOCAL | Exact d5a5441b7dd7 passed real PostgreSQL and Chromium, including canonical one-choice answers, versioned JASP and privacy-filtered reports. [Evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md). |
+| ENG-013i Dropdown questions | VERIFIED_LOCAL | Exact d5a5441b7dd7 passed real PostgreSQL and Chromium, including canonical one-choice answers, versioned JASP and privacy-filtered reports. The hosted gate passed 103 PostgreSQL and 73 Chromium checks. [Evidence](../evidence/ENG-013i/d5a5441b7dd700f0db96da9f4f2722a44a73742d.md). |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
