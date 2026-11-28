@@ -306,3 +306,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 - Exact source `638a21892d616b5f201ba4eac5179828420173a7` passed five local PostgreSQL and HTTP and four Chromium and WebSocket tests. GitHub passed 62 unit, 104 PostgreSQL and HTTP, two security and 73 Chromium tests.
 - Review challenged the timed cutoff, upgrade from an active earlier room, and legacy saved launch assertion. The recorded repairs verify the exact old deadline and receipt, late answer denial, current launch behavior and real reconnect. [Exact evidence](../evidence/WP-054-game-show-multiple/638a21892d616b5f201ba4eac5179828420173a7.md)
+
+## Combined saved authoring, public QR and timed Game Show
+
+- Exact source `03616e48b65d5e441035dd59ec4705bee03fb05e` passed 77 units, 113 real PostgreSQL and HTTP, two security, and 80 Chromium locally and on GitHub.
+- Independent review compared the three verified leaves and the prior migrations. Shuffling respects authored data and the Game Show schedule. The immediate editor shortcut and physical scans remain separate. [Exact evidence](../evidence/ENG-INTEGRATION/03616e48b65d5e441035dd59ec4705bee03fb05e.md)
