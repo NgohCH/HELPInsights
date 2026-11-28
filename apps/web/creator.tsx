@@ -5,7 +5,12 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { api, signOutUniversity, type Workspace } from "./api.ts";
+import {
+  api,
+  signOutBrowserSession,
+  type BrowserSessionKind,
+  type Workspace,
+} from "./api.ts";
 import { Results } from "./results.tsx";
 import { WorkspaceSurveys } from "./workspace-surveys.tsx";
 import { LiveQuiz } from "./live-quiz.tsx";
@@ -50,18 +55,23 @@ function rememberRoom(id: string | null) {
 
 export function Creator({
   universitySignIn,
+  publicCreatorSignIn,
   developmentSignIn,
   syntheticCaseHandoff,
   liveQuizEnabled,
   gameShowEnabled,
 }: {
   universitySignIn: boolean;
+  publicCreatorSignIn: boolean;
   developmentSignIn: boolean;
   syntheticCaseHandoff: boolean;
   liveQuizEnabled: boolean;
   gameShowEnabled: boolean;
 }) {
-  const [institutionalSession, setInstitutionalSession] = useState(false);
+  const [browserSession, setBrowserSession] =
+    useState<BrowserSessionKind | null>(null);
+  const institutionalSession = browserSession === "university";
+  const publicCreator = browserSession === "public";
   const [token, setToken] = useState("");
   const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null);
   const [workspaceId, setWorkspaceId] = useState("");
@@ -96,6 +106,8 @@ export function Creator({
   const audience = usePublishAudience(
     savedDefinition ? workspaceId : "",
     token,
+    "open",
+    !publicCreator,
   );
   const canOfferResearchConsent =
     institutionalSession &&
@@ -194,17 +206,18 @@ export function Creator({
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!universitySignIn) return;
+    if (!universitySignIn && !publicCreatorSignIn) return;
     const controller = new AbortController();
-    async function loadInstitutionalWorkspace() {
+    async function loadBrowserWorkspace() {
       try {
-        const response = await fetch("/api/v1/workspaces", {
-          signal: controller.signal,
-        });
-        if (!response.ok || controller.signal.aborted) return;
-        const entries = (await response.json()) as Workspace[];
+        const options = { token: "", signal: controller.signal };
+        const { data: session } = await api<{
+          kind: BrowserSessionKind;
+          workspaces: Workspace[];
+        }>("/browser-session", options);
+        const entries = session.workspaces;
         if (controller.signal.aborted) return;
-        setInstitutionalSession(true);
+        setBrowserSession(session.kind);
         setWorkspaces(entries);
         setWorkspaceId(
           (
@@ -216,9 +229,9 @@ export function Creator({
         // The sign-in entry point remains available after a failed session check.
       }
     }
-    void loadInstitutionalWorkspace();
+    void loadBrowserWorkspace();
     return () => controller.abort();
-  }, [universitySignIn]);
+  }, [universitySignIn, publicCreatorSignIn]);
 
   useEffect(() => {
     if (!institutionalSession || !workspaceId) return;
@@ -458,21 +471,23 @@ export function Creator({
               <>
                 <a href="#create-heading">Create survey</a>
                 <a href="#workspace-surveys">Workspace surveys</a>
-                <a
-                  role="link"
-                  aria-disabled={savedSurveyWriting}
-                  href={
-                    savedSurveyWriting
-                      ? undefined
-                      : "/admin?view=retention" +
-                        (draft
-                          ? "&survey=" + encodeURIComponent(draft.id)
-                          : "") +
-                        "#survey-retention"
-                  }
-                >
-                  Survey retention
-                </a>
+                {!publicCreator && (
+                  <a
+                    role="link"
+                    aria-disabled={savedSurveyWriting}
+                    href={
+                      savedSurveyWriting
+                        ? undefined
+                        : "/admin?view=retention" +
+                          (draft
+                            ? "&survey=" + encodeURIComponent(draft.id)
+                            : "") +
+                          "#survey-retention"
+                    }
+                  >
+                    Survey retention
+                  </a>
+                )}
               </>
             )}
             {liveQuizEnabled && (
@@ -497,7 +512,7 @@ export function Creator({
                 Resume live presentation
               </button>
             )}
-            {syntheticCaseHandoff && (
+            {syntheticCaseHandoff && !publicCreator && (
               <a
                 role="link"
                 aria-disabled={savedSurveyWriting}
@@ -526,6 +541,11 @@ export function Creator({
                 Sign in with University account
               </a>
             )}
+            {publicCreatorSignIn && (
+              <a href="/auth/public/start">
+                Sign in as an approved public creator
+              </a>
+            )}
             {developmentSignIn && (
               <form onSubmit={signIn}>
                 <label>
@@ -544,14 +564,29 @@ export function Creator({
         ) : (
           <section className="panel" aria-labelledby="create-heading">
             <h2 id="create-heading">Create survey</h2>
-            {institutionalSession && (
-              <button
-                type="button"
-                disabled={pending || savedSurveyWriting}
-                onClick={() => void run(() => signOutUniversity("/"))}
-              >
-                Sign out
-              </button>
+            {browserSession && (
+              <div className="actions">
+                {publicCreator && <p>Signed in as a public creator</p>}
+                {publicCreator && universitySignIn && (
+                  <a href="/auth/university/start">
+                    Sign in with University account
+                  </a>
+                )}
+                {institutionalSession && publicCreatorSignIn && (
+                  <a href="/auth/public/start">
+                    Sign in as an approved public creator
+                  </a>
+                )}
+                <button
+                  type="button"
+                  disabled={pending || savedSurveyWriting}
+                  onClick={() =>
+                    void run(() => signOutBrowserSession(browserSession, "/"))
+                  }
+                >
+                  Sign out
+                </button>
+              </div>
             )}
             <form onSubmit={save} onChange={() => setReady(false)}>
               <label>
@@ -809,7 +844,7 @@ export function Creator({
                 >
                   Open respondent link
                 </a>
-                {liveQuizEnabled && liveVersion && (
+                {liveQuizEnabled && liveVersion && !publicCreator && (
                   <div className="actions">
                     <button
                       type="button"
@@ -847,7 +882,7 @@ export function Creator({
             }}
           />
         )}
-        {workspaces && workspaceId && (
+        {workspaces && workspaceId && !publicCreator && (
           <FeatureCatalogue
             key={"catalogue:" + workspaceId}
             token={token}
@@ -867,6 +902,7 @@ export function Creator({
             workspaceId={workspaceId}
             token={token}
             refreshKey={(draft?.etag ?? "") + publicLink}
+            publicCreator={publicCreator}
             canAuthorNps={canAuthorNps}
             saving={savedSurveyWriting}
             setSaving={setSavedSurveyWriting}

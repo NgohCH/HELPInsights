@@ -11,7 +11,7 @@ import type {
   TemplateSummary,
 } from "../../packages/survey-runtime/templates.ts";
 import { sendJson } from "./application.ts";
-import { HttpError, readSessionProof, withActor } from "./sessions.ts";
+import { HttpError, readCreatorProof, withCreatorActor } from "./sessions.ts";
 import {
   createSurveyDraft,
   jsonBody,
@@ -72,9 +72,9 @@ export function templateRoutes(pool: Pool) {
         response.setHeader("Allow", method);
         throw new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed");
       }
-      const proof = readSessionProof(request);
+      const proof = readCreatorProof(request);
       const payload = clone ? await jsonBody(request) : undefined;
-      const data = await withActor(pool, proof, async (client) => {
+      const data = await withCreatorActor(pool, proof, async (client) => {
         if (!id) return [summary];
         if (id !== eventFeedback.id)
           throw new HttpError(404, "NOT_FOUND", "Template not found");
@@ -85,8 +85,12 @@ export function templateRoutes(pool: Pool) {
         const {
           rows: [permission],
         } = await client.query<{ allowed: boolean }>(
-          "SELECT public.template_copy_allowed($1, $2) AS allowed",
-          [proof, workspaceId],
+          proof.kind === "public"
+            ? "SELECT public.public_creator_may_copy_template($1, $2, $3) AS allowed"
+            : "SELECT public.template_copy_allowed($1, $2) AS allowed",
+          proof.kind === "public"
+            ? [proof.hash, proof.issuer, workspaceId]
+            : [proof.hash, workspaceId],
         );
         if (!permission?.allowed)
           throw new HttpError(

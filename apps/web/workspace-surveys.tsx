@@ -29,6 +29,7 @@ export function WorkspaceSurveys({
   workspaceId,
   token,
   refreshKey,
+  publicCreator,
   canAuthorNps,
   saving,
   setSaving,
@@ -37,6 +38,7 @@ export function WorkspaceSurveys({
   workspaceId: string;
   token: string;
   refreshKey?: string;
+  publicCreator: boolean;
   canAuthorNps: boolean;
   saving: boolean;
   setSaving: (value: boolean) => void;
@@ -158,6 +160,7 @@ export function WorkspaceSurveys({
           token={token}
           editing={editing}
           setEditing={setEditing}
+          publicCreator={publicCreator}
           canAuthorNps={canAuthorNps}
           saving={saving}
           setSaving={setSaving}
@@ -192,6 +195,7 @@ function SavedSurvey({
   token,
   editing,
   setEditing,
+  publicCreator,
   canAuthorNps,
   saving,
   setSaving,
@@ -204,6 +208,7 @@ function SavedSurvey({
   token: string;
   editing: boolean;
   setEditing: (editing: boolean) => void;
+  publicCreator: boolean;
   canAuthorNps: boolean;
   saving: boolean;
   setSaving: (value: boolean) => void;
@@ -357,6 +362,7 @@ function SavedSurvey({
           endpoint={endpoint}
           workspaceId={workspaceId}
           token={token}
+          publicCreator={publicCreator}
           etag={etag}
           hasQuestions={draft.pages.some((page) => page.questions.length > 0)}
           acceptingResponses={record.survey.status === "published"}

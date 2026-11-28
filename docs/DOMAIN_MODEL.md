@@ -7,6 +7,7 @@
 | Survey audience | The people a published distribution is intended to reach. An open public audience needs no University account. A University-only audience requires institutional eligibility. |
 | Survey creator | An authenticated person with explicit creator approval and authority in a workspace. |
 | Public creator | An approved creator using an account outside University sign-in. Uses the general tools enabled for that audience. |
+| Public creator approval | Exact verified provider issuer and subject bound to an existing owner or editor in one workspace. An attributed revocation ends authorisation under the grant. Reapproval creates a new grant. |
 | System administrator | A person with explicit platform authority to set tool availability, approve users or groups and manage integrations. |
 | Tool grant | An administrator's scoped approval for a named user or approved identity group to use a tool. The tool's audience and workspace permissions also apply. |
 | Eligibility policy | A versioned University-approved rule with an accountable owner and approved institutional data source. A department selects an approved policy for its restricted distribution. |

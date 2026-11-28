@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Independent Survey Platform API
   version: 0.2.15-development
-  description: Development coverage includes anonymous surveys, CSV export, curated templates, operations, opt-in live rooms, NPS approval, retention, synthetic Registry eligibility and synthetic research consent.
+  description: Development coverage includes approved public creators, anonymous surveys, CSV export, curated templates, operations, opt-in live rooms, NPS approval, retention, synthetic Registry eligibility and synthetic research consent.
 servers:
 - url: https://survey.example.org/api/v1
   description: Example only
@@ -50,12 +50,44 @@ paths:
                 $ref: '#/components/schemas/HealthResponse'
         '503':
           $ref: '#/components/responses/Unavailable'
-  /me:
+  /browser-session:
     get:
       tags:
       - Workspace
+      operationId: classifyBrowserSession
+      description: Resolves the current browser cookie to an approved public creator session or a University browser session.
+      security:
+      - universitySession: []
+      - publicCreatorSession: []
+      responses:
+        '200':
+          description: Kind and authorised workspaces for the authenticated browser session
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [kind, workspaces]
+                properties:
+                  kind:
+                    type: string
+                    enum: [public, university]
+                  workspaces:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Workspace'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+  /me:
+    get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
+      tags:
+      - Workspace
       operationId: getCurrentUser
-      description: Accepts the existing bearer session or a configured institutional JWT access token with the delegated API scope and an explicit local principal binding.
+      description: Accepts an approved public creator cookie, a University browser cookie, a development bearer session, or a configured institutional JWT access token with the delegated API scope and an explicit local principal binding.
       responses:
         '200':
           description: Authenticated principal
@@ -67,10 +99,14 @@ paths:
           $ref: '#/components/responses/Unauthorised'
   /workspaces:
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Workspace
       operationId: listMyWorkspaces
-      description: Accepts the existing bearer session or a configured institutional JWT access token with the delegated API scope and an explicit local principal binding. Workspace membership is evaluated in PostgreSQL.
+      description: Supports an approved public creator within the single scope of their binding. Existing browser sessions, development bearers and configured delegated institutional access tokens retain their workspace memberships. PostgreSQL evaluates workspace scope.
       responses:
         '200':
           description: Authorised workspaces
@@ -84,6 +120,10 @@ paths:
           $ref: '#/components/responses/Unauthorised'
   /templates:
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Template
       operationId: listCuratedTemplates
@@ -104,6 +144,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/TemplateId'
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Template
       operationId: previewCuratedTemplate
@@ -124,6 +168,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/TemplateId'
     post:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Template
       operationId: cloneCuratedTemplate
@@ -307,6 +355,10 @@ paths:
           $ref: '#/components/responses/Unavailable'
   /surveys:
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Survey
       operationId: listSurveys
@@ -338,6 +390,10 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Survey
       operationId: createSurvey
@@ -362,6 +418,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Survey
       operationId: getSurvey
@@ -383,6 +443,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
     put:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Survey
       operationId: replaceDraftDefinition
@@ -417,6 +481,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
     post:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Survey
       operationId: publishSurvey
@@ -486,6 +554,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Survey
       operationId: listSurveyVersions
@@ -562,6 +634,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
     post:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Survey
       operationId: closeSurvey
@@ -800,6 +876,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Reporting
       operationId: getSurveyAnalytics
@@ -829,6 +909,10 @@ paths:
     parameters:
     - $ref: '#/components/parameters/SurveyId'
     post:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Reporting
       operationId: requestSurveyExport
@@ -856,6 +940,10 @@ paths:
         type: string
         format: uuid
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags:
       - Reporting
       operationId: getExportJob
@@ -880,6 +968,10 @@ paths:
         type: string
         format: uuid
     get:
+      security:
+      - bearerAuth: []
+      - universitySession: []
+      - publicCreatorSession: []
       tags: [Reporting]
       operationId: downloadExport
       description: Download an unexpired archive belonging to the authenticated requester.
@@ -1582,6 +1674,11 @@ components:
       name: __Host-helpinsights-session
       in: cookie
       description: Optional University browser session. Cookie-authenticated writes require the configured app origin.
+    publicCreatorSession:
+      type: apiKey
+      name: __Host-helpinsights-public-session
+      in: cookie
+      description: Approved public creator session for explicitly supported ordinary workspace operations. Cookie-authenticated writes require the configured app origin.
     liveParticipantAuth:
       type: apiKey
       name: Authorization

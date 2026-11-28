@@ -17,7 +17,13 @@ import {
   syntheticConsentNotice,
   syntheticStudyKey,
 } from "./research-consent.ts";
-import { HttpError, readSessionProof, withActor } from "./sessions.ts";
+import {
+  HttpError,
+  readCreatorProof,
+  readSessionProof,
+  withActor,
+  withCreatorActor,
+} from "./sessions.ts";
 
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest();
@@ -177,8 +183,8 @@ export function surveyRoutes(
 
     try {
       const { method } = request;
-      const proof = readSessionProof(request);
       if (universityPolicies) {
+        const proof = readSessionProof(request);
         if (method !== "GET") {
           response.setHeader("Allow", "GET");
           throw new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed");
@@ -198,6 +204,7 @@ export function surveyRoutes(
         sendJson(response, 200, { enabled: universityEligibility, items });
         return true;
       }
+      const proof = readCreatorProof(request);
       const [, surveyId, action] = route!;
       const readsBody =
         (!surveyId && method === "POST") ||
@@ -207,7 +214,7 @@ export function surveyRoutes(
           (request.headers["transfer-encoding"] !== undefined ||
             Number(request.headers["content-length"] ?? 0) > 0));
       const submitted = readsBody ? await jsonBody(request) : undefined;
-      await withActor(pool, proof, async (client) => {
+      await withCreatorActor(pool, proof, async (client) => {
         if (!surveyId) {
           if (method === "POST") {
             const body = object(submitted, [
@@ -360,6 +367,16 @@ export function surveyRoutes(
             eligibilityMode !== "university"
           )
             throw new InvalidInput("Choose a supported eligibility mode");
+          if (
+            proof.kind === "public" &&
+            (eligibilityMode !== "open" ||
+              publishOptions.researchConsent !== undefined)
+          )
+            throw new HttpError(
+              403,
+              "FORBIDDEN",
+              "Public creators can publish ordinary surveys for anyone with the link",
+            );
           let policyId: string | null = null;
           if (eligibilityMode === "university") {
             if (!universityEligibility)
@@ -416,7 +433,11 @@ export function surveyRoutes(
                 "Synthetic research consent is unavailable",
               );
             if (
-              !(await researchConsentAllowed(client, proof, survey.workspaceId))
+              !(await researchConsentAllowed(
+                client,
+                proof.hash,
+                survey.workspaceId,
+              ))
             )
               throw new HttpError(
                 403,
@@ -445,7 +466,12 @@ export function surveyRoutes(
           if (researchConsent === "synthetic") {
             const { rows } = await client.query<{ attached: boolean }>(
               "SELECT public.attach_synthetic_research_consent($1, $2, $3, $4) AS attached",
-              [proof, version.id, syntheticStudyKey, syntheticConsentNotice],
+              [
+                proof.hash,
+                version.id,
+                syntheticStudyKey,
+                syntheticConsentNotice,
+              ],
             );
             if (!rows[0]?.attached)
               throw new HttpError(

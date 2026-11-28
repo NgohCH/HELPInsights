@@ -13,6 +13,7 @@ export function SavedPublication({
   endpoint,
   workspaceId,
   token,
+  publicCreator,
   etag,
   hasQuestions,
   acceptingResponses,
@@ -25,6 +26,7 @@ export function SavedPublication({
   endpoint: string;
   workspaceId: string;
   token: string;
+  publicCreator: boolean;
   etag: string;
   hasQuestions: boolean;
   acceptingResponses: boolean;
@@ -39,6 +41,7 @@ export function SavedPublication({
     form === "publish" ? workspaceId : "",
     token,
     "",
+    !publicCreator,
   );
   const opener = useRef<HTMLButtonElement>(null);
   const formHeading = useRef<HTMLHeadingElement>(null);
