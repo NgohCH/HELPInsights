@@ -267,3 +267,8 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Combined synthetic operations and Formal runtime
 
 - Exact abbe0aa55f19 passed 62 unit, 102 real PostgreSQL and HTTP, two security and 72 Chromium checks locally and on GitHub, with verified volume removal and independent review. [Evidence](../evidence/ENG-INTEGRATION/abbe0aa55f194fc1625cb8c8e853f03e88c38407.md).
+
+## ENG-018 synthetic first administrator
+
+- Exact source `04d30180d6d1eb12ffacf4377526404243e3c641` passed three focused unit checks and one real PostgreSQL and Chromium synthetic setup rehearsal. The full GitHub runtime passed 65 unit, 102 PostgreSQL and HTTP, two security and 73 Chromium checks.
+- Independent challenge identified a weak denial fixture and missing runtime-role function checks. The verified revision observes SQL attempts, asserts function privileges and rolls back after a fault on the completion marker. Concurrent outcome, pre-existing data, actual restart and resource cleanup passed. [Exact evidence](../evidence/ENG-018-first-admin/04d30180d6d1eb12ffacf4377526404243e3c641.md)
