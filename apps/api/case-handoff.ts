@@ -16,7 +16,7 @@ export function syntheticCaseHandoffEnabled(env: NodeJS.ProcessEnv) {
   );
 }
 
-export function caseHandoffRoutes(pool: Pool) {
+export function caseHandoffRoutes(pool: Pool, deliveryEnabled = false) {
   return async (
     request: IncomingMessage,
     response: ServerResponse,
@@ -27,9 +27,12 @@ export function caseHandoffRoutes(pool: Pool) {
       /^\/api\/v1\/surveys\/([^/]+)\/versions\/([^/]+)\/case-handoffs$/.exec(
         path,
       );
-    if (!route) return false;
-    if (request.method !== "POST") {
-      response.setHeader("Allow", "POST");
+    const delivery =
+      deliveryEnabled && /^\/api\/v1\/case-handoffs\/([^/]+)$/.exec(path);
+    if (!route && !delivery) return false;
+    const method = delivery ? "GET" : "POST";
+    if (request.method !== method) {
+      response.setHeader("Allow", method);
       sendJson(response, 405, {
         code: "METHOD_NOT_ALLOWED",
         message: "Method not allowed",
@@ -40,6 +43,21 @@ export function caseHandoffRoutes(pool: Pool) {
 
     try {
       const proof = readSessionProof(request, false);
+      if (delivery) {
+        const eventId = uuid(delivery[1], "Case handoff event");
+        const projection = await withActor(pool, proof, async (client) => {
+          const { rows } = await client.query(
+            "SELECT public.read_synthetic_case_delivery($1) AS delivery",
+            [eventId],
+          );
+          return rows[0]?.delivery;
+        });
+        if (!projection)
+          throw new HttpError(404, "NOT_FOUND", "Case delivery not found");
+        sendJson(response, 200, projection);
+        return true;
+      }
+      if (!route) return false;
       const survey = uuid(route[1], "Survey");
       const version = uuid(route[2], "Survey version");
       const key = uuid(request.headers["idempotency-key"], "Idempotency key");
@@ -65,6 +83,10 @@ export function caseHandoffRoutes(pool: Pool) {
       const basis = uuid(consentOrLawfulBasisRef, "Synthetic basis reference");
 
       const receipt = await withActor(pool, proof, async (client) => {
+        if (deliveryEnabled)
+          await client.query(
+            "SELECT set_config('helpinsights.synthetic_ticketing_relay', 'on', true)",
+          );
         const {
           rows: [record],
         } = await client.query(

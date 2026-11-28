@@ -360,3 +360,52 @@ test("the receiver fails readiness when its disposable storage does not exist", 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test(
+  "the fixture can hold a committed ticket acknowledgement for relay recovery tests",
+  { timeout: 10_000 },
+  async () => {
+    const directory = await mkdtemp(join(tmpdir(), "helpinsights-ticketing-"));
+    try {
+      const local = await receiver(directory);
+      try {
+        const event = payload();
+        const fixturePath =
+          local.origin +
+          "/_fixture/tickets/by-event/" +
+          event.eventId +
+          "/acknowledgement";
+        const control = (mode: "drop-and-hold" | "release", key = controlKey) =>
+          fetch(fixturePath, {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + key,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ mode }),
+          });
+        const lookup = () =>
+          fetch(local.origin + "/tickets/by-event/" + event.eventId, {
+            headers: { Authorization: "Bearer " + relayKey },
+          });
+        assert.equal((await control("drop-and-hold", relayKey)).status, 401);
+        assert.equal((await control("drop-and-hold")).status, 200);
+        assert.equal((await lookup()).status, 404);
+        await assert.rejects(create(local.origin, event));
+        assert.equal((await lookup()).status, 503);
+        assert.equal((await control("release")).status, 200);
+        const observed = await lookup();
+        assert.equal(observed.status, 200);
+        const receipt = await observed.json();
+        assert.match(receipt.id, ticketShape);
+        const replay = await create(local.origin, event);
+        assert.equal(replay.status, 200);
+        assert.deepEqual(await replay.json(), receipt);
+      } finally {
+        await local.close();
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  },
+);

@@ -129,6 +129,7 @@ function loadTickets(): Ticket[] {
 }
 
 let tickets = loadTickets();
+const acknowledgementFaults = new Map<string, "drop" | "hold">();
 
 function commit(next: Ticket[]) {
   const staged = store + ".next";
@@ -180,10 +181,40 @@ const server = createServer(
     const control = /^\/_fixture\/tickets\/([^/]+)\/status$/.exec(
       request.url ?? "",
     );
-    if (!authorised(request, control ? controlKey : relayKey))
+    const acknowledgement =
+      /^\/_fixture\/tickets\/by-event\/([^/]+)\/acknowledgement$/.exec(
+        request.url ?? "",
+      );
+    if (
+      !authorised(request, control || acknowledgement ? controlKey : relayKey)
+    )
       return sendJson(response, 401, { code: "UNAUTHORISED" });
 
     try {
+      if (
+        request.method === "POST" &&
+        acknowledgement &&
+        uuid.test(acknowledgement[1])
+      ) {
+        const eventId = acknowledgement[1];
+        const command = record(await json(request));
+        const mode = command?.mode;
+        if (
+          !command ||
+          Object.keys(command).length !== 1 ||
+          (mode !== "drop-and-hold" && mode !== "release")
+        )
+          return sendJson(response, 400, { code: "BAD_REQUEST" });
+        if (mode === "drop-and-hold") {
+          if (tickets.some(({ event }) => event.eventId === eventId))
+            return sendJson(response, 409, { code: "CONFLICT" });
+          acknowledgementFaults.set(eventId, "drop");
+        } else {
+          acknowledgementFaults.delete(eventId);
+        }
+        return sendJson(response, 200, { mode });
+      }
+
       if (request.method === "POST" && control && uuid.test(control[1])) {
         const command = record(await json(request));
         const next = command?.status;
@@ -237,6 +268,11 @@ const server = createServer(
           revision: 1,
         };
         commit([...tickets, ticket]);
+        if (acknowledgementFaults.get(event.eventId) === "drop") {
+          acknowledgementFaults.set(event.eventId, "hold");
+          response.destroy();
+          return;
+        }
         return sendJson(response, 201, receipt(ticket));
       }
 
@@ -245,6 +281,8 @@ const server = createServer(
       );
       if (request.method === "GET" && lookup && uuid.test(lookup[2])) {
         const [, byEvent, key] = lookup;
+        if (byEvent && acknowledgementFaults.get(key) === "hold")
+          return sendJson(response, 503, { code: "UNAVAILABLE" });
         const ticket = tickets.find(
           (item) => (byEvent ? item.event.eventId : item.id) === key,
         );

@@ -90,3 +90,40 @@ export function caseFixture(fixture = surveyFixture()) {
     approval,
   };
 }
+
+export function pauseTicketingRelay(
+  stack: ReturnType<typeof surveyFixture>["stack"],
+) {
+  stack.compose("stop", "ticketing-relay");
+  return () => stack.compose("start", "ticketing-relay");
+}
+
+export function fixtureTicketRequest<T>(
+  stack: ReturnType<typeof surveyFixture>["stack"],
+  url: string,
+  body?: object,
+): { status: number; body: T } {
+  const output = stack.compose(
+    "exec",
+    "-T",
+    "ticketing-simulator",
+    "node",
+    "--input-type=module",
+    "-e",
+    `
+    const [path, payload] = process.argv.slice(1);
+    const key = process.env[payload
+      ? 'HELPINSIGHTS_TEST_TICKETING_CONTROL_KEY'
+      : 'HELPINSIGHTS_TEST_TICKETING_RELAY_KEY'];
+    const reply = await fetch('http://127.0.0.1:3004' + path, {
+      method: payload ? 'POST' : 'GET',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: payload,
+      signal: AbortSignal.timeout(4000),
+    });
+    console.log(JSON.stringify({ status: reply.status, body: await reply.json() }));`,
+    url,
+    ...(body ? [JSON.stringify(body)] : []),
+  );
+  return JSON.parse(output);
+}
