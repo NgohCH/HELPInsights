@@ -51,21 +51,43 @@ test("synthetic local setup grants one University administrator and survives app
       "--input-type=module",
       "-e",
       `
+      import assert from 'node:assert/strict';
       import pg from 'pg';
       import { loadMigrations, migrate } from './packages/database/migrate.ts';
       const url = new URL(process.env.DATABASE_URL);
       url.pathname = '/' + process.argv[1];
       const pool = new pg.Pool({ connectionString: url.href });
       try {
-        await migrate(pool, await loadMigrations());
-        console.log('Synthetic first-admin database migrated');
+        const chain = await loadMigrations();
+        const prior = chain.slice(0, 36);
+        assert.equal(prior.at(-1)?.name, '036-invitation-replay-bound-proof.sql');
+        assert.equal(chain[36]?.name, '037-synthetic-first-admin.sql');
+        await migrate(pool, prior);
+        const readLedger = async () => (await pool.query(
+          'SELECT name, checksum FROM public.schema_migrations ORDER BY name'
+        )).rows;
+        const before = await readLedger();
+        const saved = (await pool.query(
+          "INSERT INTO public.organisations (name) VALUES ('Synthetic preserved organisation') RETURNING id, name"
+        )).rows;
+        await migrate(pool, chain);
+        await migrate(pool, chain);
+        assert.deepEqual((await readLedger()).slice(0, 36), before);
+        assert.deepEqual((await pool.query(
+          'SELECT id, name FROM public.organisations WHERE id = $1',
+          [saved[0].id]
+        )).rows, saved);
+        assert.deepEqual((await pool.query('SELECT user_id FROM public.system_administrators')).rows, []);
+        console.log('Synthetic first-admin database migrated with 036 data preserved');
       } finally {
         await pool.end();
       }
       `,
       database,
     );
-    expect(migrated).toContain("Synthetic first-admin database migrated");
+    expect(migrated).toContain(
+      "Synthetic first-admin database migrated with 036 data preserved",
+    );
 
     const admin = randomUUID();
     const member = randomUUID();
