@@ -292,14 +292,20 @@ test("a University presenter releases distinct private Formal scores and a signe
       second.getByText("Your score: 0 of 2", { exact: true }),
     ).toBeVisible();
     await expect(page.getByText(/Your score|Leaderboard/)).toHaveCount(0);
-    const releasedHostStorage = await page.evaluate(() => ({
-      session: Object.values(sessionStorage),
-      local: Object.entries(localStorage),
-    }));
-    expect(releasedHostStorage.session.every((value) => value === id)).toBe(
-      true,
-    );
-    expect(releasedHostStorage.local).toEqual([]);
+    await expect
+      .poll(() =>
+        page.evaluate(() => ({
+          session: Object.entries(sessionStorage),
+          local: Object.entries(localStorage),
+        })),
+      )
+      .toEqual({ session: [], local: [] });
+    await Promise.all(hostWire.responses);
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "Workspace surveys" }),
+    ).toBeVisible();
+    await expect(resume).toHaveCount(0);
 
     await Promise.all(firstWire.responses);
     stack.compose("restart", "app");
