@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { sendJson } from "./application.ts";
+import { isFormalAssessmentPage, sendJson } from "./application.ts";
 
 export const universitySessionCookie = "__Host-helpinsights-session";
 export const publicCreatorSessionCookie = "__Host-helpinsights-public-session";
@@ -68,8 +68,15 @@ export function entraSignInRoutes(
   provider: BrowserProvider,
   sessions: SessionStore,
   switchProviders = false,
+  formalAssessment = false,
 ) {
-  return browserSignInRoutes("university", provider, sessions, switchProviders);
+  return browserSignInRoutes(
+    "university",
+    provider,
+    sessions,
+    switchProviders,
+    formalAssessment,
+  );
 }
 
 export function browserSignInRoutes(
@@ -77,6 +84,7 @@ export function browserSignInRoutes(
   provider: BrowserProvider,
   sessions: SessionStore,
   switchProviders: boolean,
+  formalAssessment = false,
 ) {
   const university = kind === "university";
   const prefix = "/auth/" + kind;
@@ -156,7 +164,8 @@ export function browserSignInRoutes(
               ? "/admin"
               : destination === "settings"
                 ? "/admin/settings"
-                : /^\/respond\/[A-Za-z0-9_-]{43}$/.test(destination)
+                : (formalAssessment && isFormalAssessmentPage(destination)) ||
+                    /^\/respond\/[A-Za-z0-9_-]{43}$/.test(destination)
                   ? destination
                   : "/",
         state: randomValue(),

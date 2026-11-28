@@ -12,8 +12,9 @@ import {
 import { sendJson } from "./application.ts";
 import { parseClassroom } from "./live-classroom.ts";
 import {
-  assessmentAttemptPath,
+  assessmentLaunchPath,
   assessmentJoinPath,
+  assessmentRoomPath,
   createFormalAssessment,
 } from "./live-formal-assessment.ts";
 import {
@@ -230,12 +231,17 @@ export function createLiveQuiz(
 
   const events = createLiveRoomTransport(
     (request) => {
-      const room = roomPath.exec(request.url ?? "");
+      const path = request.url ?? "";
+      const room =
+        roomPath.exec(path) ?? (formal ? assessmentRoomPath.exec(path) : null);
       return room?.[2] === "socket" && originAllowed(request)
         ? room[1].toLowerCase()
         : undefined;
     },
-    (id, authorization, request) => {
+    (id, message, request) => {
+      if (formal && assessmentRoomPath.test(request.url ?? ""))
+        return formal.socketAudience(request, id, message);
+      const { authorization } = object(message, ["authorization"]);
       const proof =
         authorization === null
           ? browserHost(request)
@@ -377,12 +383,14 @@ export function createLiveQuiz(
     const savedLaunch = savedLaunchPath.exec(path);
     const isJoin = path === collection + "/join";
     const isAssessmentJoin = formal && path === assessmentJoinPath;
-    const assessmentAttempt = formal && assessmentAttemptPath.exec(path);
+    const assessment = formal && assessmentRoomPath.exec(path);
+    const assessmentLaunch = formal && assessmentLaunchPath.exec(path);
     if (
       path !== collection &&
       !isJoin &&
       !isAssessmentJoin &&
-      !assessmentAttempt &&
+      (!assessment || assessment[2] === "socket") &&
+      !assessmentLaunch &&
       !savedLaunch &&
       (!room || room[2] === "socket")
     )
@@ -390,19 +398,37 @@ export function createLiveQuiz(
     try {
       if (request.headers.origin && !originAllowed(request)) throw denied();
       const expectedMethod =
-        savedLaunch || assessmentAttempt || (room && !room[2]) ? "GET" : "POST";
+        savedLaunch ||
+        assessmentLaunch ||
+        (assessment && (!assessment[2] || assessment[2] === "attempt")) ||
+        (room && !room[2])
+          ? "GET"
+          : "POST";
       if (request.method !== expectedMethod) {
         response.setHeader("Allow", expectedMethod);
         throw new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed");
       }
-      if (formal && (isAssessmentJoin || assessmentAttempt)) {
-        response.setHeader("Cache-Control", "no-store");
-        const attempt = await formal.accessAttempt(
-          request,
-          response,
-          assessmentAttempt?.[1],
-        );
-        sendJson(response, 200, attempt);
+      if (formal && assessmentLaunch) {
+        const surveyId = uuid(assessmentLaunch[1], "Survey");
+        sendJson(response, 200, {
+          publication: await formal.launch(request, surveyId),
+        });
+        return true;
+      }
+      if (formal && (isAssessmentJoin || assessment)) {
+        const id = assessment?.[1].toLowerCase();
+        const route = assessment?.[2];
+        const data =
+          !id || route === "attempt"
+            ? await formal.accessAttempt(request, response, id)
+            : route === "commands"
+              ? await formal.command(request, id)
+              : route === "answers"
+                ? await formal.answer(request, id)
+                : await formal.snapshot(request, id);
+        if (id && (route === "commands" || route === "answers"))
+          events.update(id);
+        sendJson(response, 200, data);
         return true;
       }
       if (savedLaunch) {
@@ -487,6 +513,7 @@ export function createLiveQuiz(
         "mode",
         "scoring",
         "classroom",
+        "assessment",
       ]);
       const quizVersionId = uuid(body.quizVersionId, "Quiz version");
       const surveyId =
@@ -500,12 +527,17 @@ export function createLiveQuiz(
           throw new InvalidInput("Choose a saved University-only survey");
         if (body.scoring !== undefined || body.classroom !== undefined)
           throw new InvalidInput(
-            "Formal Assessment accepts admission rules only",
+            "Formal Assessment accepts its own assessment choices",
           );
         sendJson(
           response,
           201,
-          await formal.createLobby(proof, surveyId, quizVersionId),
+          await formal.createLobby(
+            proof,
+            surveyId,
+            quizVersionId,
+            body.assessment,
+          ),
         );
         return true;
       }
@@ -515,6 +547,8 @@ export function createLiveQuiz(
         mode !== "classroom_learning"
       )
         throw new InvalidInput("Choose an available live mode");
+      if (body.assessment !== undefined)
+        throw new InvalidInput("Assessment rules require Formal Assessment");
       if (mode === "game_show" && !gameShowEnabled) throw denied();
       if (
         mode === "classroom_learning" &&
