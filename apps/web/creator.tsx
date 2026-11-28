@@ -116,15 +116,16 @@ export function Creator({
   const [liveVersion, setLiveVersion] = useState<LiveVersion>();
   const [liveMode, setLiveMode] = useState<LiveMode>();
   const [presentations, setPresentations] = useState<
-    Partial<Record<LiveMode, LiveVersion>>
+    Partial<Record<LiveMode, LiveVersion & { instance: number }>>
   >({});
   const [roomPresentation, setRoomPresentation] = useState<{
     mode: LiveMode;
-    versionId: string;
+    instance: number;
   }>();
-  const mountedVersion = roomPresentation
-    ? presentations[roomPresentation.mode]?.id
-    : undefined;
+  const roomIsMounted =
+    roomPresentation !== undefined &&
+    presentations[roomPresentation.mode]?.instance ===
+      roomPresentation.instance;
 
   const [recoverableRoom, setRecoverableRoom] = useState<string>();
   const [resumedRoom, setResumedRoom] = useState<string>();
@@ -135,19 +136,14 @@ export function Creator({
     setRecoverableRoom((current) => (current === id ? undefined : current));
   }, []);
 
-  function onRoomOpened(id: string, mode: LiveMode, versionId: string) {
+  function onRoomOpened(id: string, mode: LiveMode, instance: number) {
     rememberRoom(id);
-    setRoomPresentation({ mode, versionId });
+    setRoomPresentation({ mode, instance });
     setRecoverableRoom(undefined);
   }
 
   useEffect(() => {
-    if (
-      !institutionalSession ||
-      !liveQuizEnabled ||
-      (roomPresentation && mountedVersion === roomPresentation.versionId)
-    )
-      return;
+    if (!institutionalSession || !liveQuizEnabled || roomIsMounted) return;
     const id = rememberedRoom();
     if (!id) return;
     if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
@@ -188,13 +184,21 @@ export function Creator({
     institutionalSession,
     liveQuizEnabled,
     roomPresentation,
-    mountedVersion,
+    roomIsMounted,
     forgetRoom,
   ]);
 
   const showPresenter: ShowPresenter = (mode, version, trigger) => {
     liveTrigger.current = trigger;
-    setPresentations((current) => ({ ...current, [mode]: version }));
+    setPresentations((current) => {
+      const previous = current[mode];
+      // Returning to an earlier publication can mount a fresh presenter for it.
+      const instance =
+        previous?.id === version.id
+          ? previous.instance
+          : (previous?.instance ?? 0) + 1;
+      return { ...current, [mode]: { ...version, instance } };
+    });
     setLiveMode(mode);
   };
 
@@ -906,7 +910,7 @@ export function Creator({
         return (
           version && (
             <LiveQuiz
-              key={version.id + mode}
+              key={mode + ":" + version.instance}
               isHost
               gameShow={mode === "game"}
               hidden={mode !== liveMode}
@@ -920,7 +924,7 @@ export function Creator({
                 ...(institutionalSession &&
                   !token && {
                     onRoomOpened: (id: string) =>
-                      onRoomOpened(id, mode, version.id),
+                      onRoomOpened(id, mode, version.instance),
                     onRoomUnavailable: forgetRoom,
                   }),
               }}
