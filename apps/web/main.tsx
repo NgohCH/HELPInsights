@@ -5,6 +5,7 @@ import { Operations } from "./operations.tsx";
 import { ToolSettings } from "./tool-settings.tsx";
 import { LiveQuiz } from "./live-quiz.tsx";
 import { Respondent } from "./respondent.tsx";
+import { FormalLearner, formalRoomPath } from "./live-formal-assessment.tsx";
 
 const target = document.getElementById("app");
 if (!target) throw new Error("Application root missing");
@@ -17,7 +18,10 @@ const signInOptions = {
 };
 const syntheticCaseHandoff = target.dataset.syntheticCaseHandoff === "true";
 const publicCreatorSignIn = target.dataset.publicCreatorSignIn === "true";
+const assessmentRoom = formalRoomPath.exec(location.pathname)?.[1];
 if (token) root.render(<Respondent token={token} />);
+else if (location.pathname === "/live/assessment/join" || assessmentRoom)
+  root.render(<FormalLearner roomId={assessmentRoom} />);
 else if (syntheticCaseHandoff && location.pathname === "/case-handoff")
   root.render(
     <CaseHandoff

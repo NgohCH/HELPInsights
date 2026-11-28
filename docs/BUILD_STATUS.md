@@ -57,7 +57,8 @@
 | Combined Classroom and public administration | VERIFIED_INTEGRATION | Exact 572f0a6f2f05 passed 40 unit, 76 real PostgreSQL integration, two security and 62 Chromium tests locally and on GitHub. [Evidence](../evidence/ENG-INTEGRATION/572f0a6f2f05240f4741f7d9daa300909ae98f03.md). |
 | WP-055 Formal Assessment admission | VERIFIED_LOCAL | Exact source 1ab3cd64a422 passed 14 focused PostgreSQL and HTTP tests, including the seeded migration and three expiry races, and three legacy Chromium journeys. Formal answering and results release remain open. [Evidence](../evidence/WP-055-formal-admission/1ab3cd64a422712b3f8e3577681dadd193aaec4c.md). |
 | Synthetic operations integration checkpoint | IN_PROGRESS | Local cumulative runtime passed. Hosted failure and reviewer findings are recorded with scope and fix status. [Evidence](../evidence/ENG-INTEGRATION/d2db5b5d80b7f30f0c7a388ec9c627c42a13038a.md). |
-| Remaining platform features | IN_PROGRESS | Formal Assessment answering and release, synthetic Ticketing review, remaining advanced authoring, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
+| WP-055 Formal Assessment answering and release | VERIFIED_LOCAL | Exact 6763f2421320 passed three real PostgreSQL and HTTP checks including the seeded 033-to-034 upgrade, and one Chromium journey covering private scores, presenter reload and learner restart. Hosted and wider Formal acceptance remain pending. [Evidence](../evidence/WP-055-formal-runtime/6763f2421320752e7e54ab4f474c2d771782588f.md). |
+| Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
 See [the evidence ledger](EVIDENCE_LEDGER.md).

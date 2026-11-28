@@ -42,6 +42,14 @@ pool.on("error", () => console.error("Idle PostgreSQL connection interrupted"));
 
 const sessions = sessionRoutes(pool, institutionalOAuth(process.env));
 const universityProvider = entraProvider(process.env);
+const universityEligibility =
+  universityProvider !== null &&
+  process.env.HELPINSIGHTS_UNIVERSITY_ELIGIBILITY === "true";
+const liveQuizEnabled = process.env.LIVE_QUIZ_ENABLED === "true";
+const formalAssessmentEnabled =
+  liveQuizEnabled &&
+  universityEligibility &&
+  process.env.LIVE_FORMAL_ASSESSMENT_ENABLED === "true";
 const publicProvider = publicCreatorProvider(process.env);
 if (
   publicProvider &&
@@ -109,6 +117,7 @@ const universitySignIn =
           },
         },
         Boolean(publicProvider),
+        formalAssessmentEnabled,
       )
     : null;
 const publicCreatorSignIn =
@@ -144,9 +153,6 @@ const publicCreatorSignIn =
     : null;
 const registryGate = syntheticRegistry(process.env);
 const syntheticResearchConsent = syntheticConsentEnabled(process.env);
-const universityEligibility =
-  universityProvider !== null &&
-  process.env.HELPINSIGHTS_UNIVERSITY_ELIGIBILITY === "true";
 const surveys = surveyRoutes(
   pool,
   registryGate !== null,
@@ -199,19 +205,17 @@ const recoveryNotices =
     ? recoveryNoticeRoutes(pool)
     : null;
 const gameShowEnabled = process.env.LIVE_GAME_SHOW_ENABLED === "true";
-const liveQuiz =
-  process.env.LIVE_QUIZ_ENABLED === "true"
-    ? createLiveQuiz(
-        pool,
-        process.env.LIVE_QUIZ_PIN_KEY,
-        process.env.LIVE_QUIZ_ORIGIN,
-        gameShowEnabled,
-        universityProvider?.appOrigin(),
-        process.env.LIVE_CLASSROOM_ENABLED === "true",
-        universityEligibility &&
-          process.env.LIVE_FORMAL_ASSESSMENT_ENABLED === "true",
-      )
-    : undefined;
+const liveQuiz = liveQuizEnabled
+  ? createLiveQuiz(
+      pool,
+      process.env.LIVE_QUIZ_PIN_KEY,
+      process.env.LIVE_QUIZ_ORIGIN,
+      gameShowEnabled,
+      universityProvider?.appOrigin(),
+      process.env.LIVE_CLASSROOM_ENABLED === "true",
+      formalAssessmentEnabled,
+    )
+  : undefined;
 const [javascript, stylesheet, creatorHelp] = await Promise.all([
   readFile(new URL("../../dist/web/main.js", import.meta.url)),
   readFile(new URL("../../dist/web/main.css", import.meta.url)),
@@ -271,6 +275,7 @@ const server = createApplication(
   Boolean(publicCreatorSignIn),
   Boolean(recoveryNotices),
   syntheticTicketingDelivery,
+  formalAssessmentEnabled,
 );
 const closeLiveSockets = liveQuiz?.attachSockets(server);
 server.listen(3000, "0.0.0.0", () =>

@@ -3,6 +3,7 @@ import type { SurveyDefinition } from "../../packages/survey-runtime/definition.
 import { api } from "./api.ts";
 import { DraftPreview } from "./draft-preview.tsx";
 import type { LiveLaunchPublication } from "../api/live-quiz.ts";
+import type { FormalPublication } from "./live-formal-assessment.tsx";
 import { LivePresentationActions, type ShowPresenter } from "./live-quiz.tsx";
 import { Results } from "./results.tsx";
 import { SavedDraftEditor } from "./saved-draft-editor.tsx";
@@ -21,6 +22,11 @@ type SurveyDetails = SurveySummary & {
 };
 type SurveyList = { items: SurveySummary[]; nextCursor: string | null };
 type Version = { id: string; version: number; publishedAt: string };
+type ShowFormalPresenter = (
+  publication: FormalPublication,
+  surveyId: string,
+  trigger: HTMLButtonElement,
+) => void;
 const statusLabel = {
   draft: "Draft",
   published: "Published",
@@ -37,6 +43,7 @@ export function WorkspaceSurveys({
   setSaving,
   onHelp,
   onPresent,
+  onPresentFormal,
 }: {
   workspaceId: string;
   token: string;
@@ -47,6 +54,7 @@ export function WorkspaceSurveys({
   setSaving: (value: boolean) => void;
   onHelp: (button: HTMLButtonElement) => void;
   onPresent?: ShowPresenter;
+  onPresentFormal?: ShowFormalPresenter;
 }) {
   const [catalogue, setCatalogue] = useState<SurveyList | null>(null);
   const [selectedId, setSelectedId] = useState("");
@@ -170,6 +178,7 @@ export function WorkspaceSurveys({
           setSaving={setSaving}
           onHelp={onHelp}
           onPresent={onPresent}
+          onPresentFormal={onPresentFormal}
           onSave={(saved) =>
             setCatalogue(
               (current) =>
@@ -206,6 +215,7 @@ function SavedSurvey({
   setSaving,
   onHelp,
   onPresent,
+  onPresentFormal,
   onSave,
   onClose,
 }: {
@@ -220,6 +230,7 @@ function SavedSurvey({
   setSaving: (value: boolean) => void;
   onHelp: (button: HTMLButtonElement) => void;
   onPresent?: ShowPresenter;
+  onPresentFormal?: ShowFormalPresenter;
   onSave: (survey: SurveySummary) => void;
   onClose: () => void;
 }) {
@@ -230,6 +241,8 @@ function SavedSurvey({
   } | null>(null);
   const [livePublication, setLivePublication] =
     useState<LiveLaunchPublication | null>(null);
+  const [formalPublication, setFormalPublication] =
+    useState<FormalPublication | null>(null);
   const [reload, setReload] = useState(0);
   const [preview, setPreview] = useState(false);
   const [publicationNotice, setPublicationNotice] = useState<{
@@ -242,10 +255,12 @@ function SavedSurvey({
   const endpoint = "/surveys/" + surveyId;
   const draft = record?.survey.draft;
   const etag = record?.etag;
-  const latestLiveVersion =
-    onPresent && record?.survey.canEdit && record.survey.status === "published"
+  const latestVersion =
+    record?.survey.canEdit && record.survey.status === "published"
       ? record.versions[0]?.id
       : undefined;
+  const latestLiveVersion = onPresent ? latestVersion : undefined;
+  const latestFormalVersion = onPresentFormal ? latestVersion : undefined;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -292,6 +307,25 @@ function SavedSurvey({
     );
     return () => controller.abort();
   }, [endpoint, latestLiveVersion, token]);
+
+  useEffect(() => {
+    setFormalPublication(null);
+    if (!latestFormalVersion) return;
+    const controller = new AbortController();
+    api<{ publication: FormalPublication | null }>(
+      endpoint + "/formal-assessment-launch",
+      {
+        token: "",
+        signal: controller.signal,
+      },
+    ).then(
+      ({ data }) => {
+        if (!controller.signal.aborted) setFormalPublication(data.publication);
+      },
+      () => {},
+    );
+    return () => controller.abort();
+  }, [endpoint, latestFormalVersion]);
 
   useEffect(() => {
     heading.current?.focus();
@@ -444,6 +478,28 @@ function SavedSurvey({
             disabled={saving}
             onPresent={onPresent}
           />
+        )}
+      {!editing &&
+        !preview &&
+        onPresentFormal &&
+        formalPublication &&
+        formalPublication.id === latestFormalVersion && (
+          <div className="actions">
+            <button
+              className="secondary"
+              type="button"
+              disabled={saving}
+              onClick={(event) =>
+                onPresentFormal(
+                  formalPublication,
+                  surveyId,
+                  event.currentTarget,
+                )
+              }
+            >
+              Present Formal Assessment
+            </button>
+          </div>
         )}
       {publicationNotice && (
         <>

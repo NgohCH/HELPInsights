@@ -28,6 +28,15 @@ const home = `<!doctype html>
 <body><div id="app"><h1>HELPInsights</h1></div></body>
 </html>`;
 
+export function isFormalAssessmentPage(path: string) {
+  return (
+    path === "/live/assessment/join" ||
+    /^\/live\/assessment\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(
+      path,
+    )
+  );
+}
+
 type Route = (
   request: IncomingMessage,
   response: ServerResponse,
@@ -47,6 +56,7 @@ export function createApplication(
   publicCreatorSignIn = false,
   recoveryNotices = false,
   syntheticTicketingDelivery = false,
+  formalAssessment = false,
 ) {
   return createServer(
     { requestTimeout: 15000, headersTimeout: 10000 },
@@ -64,6 +74,7 @@ export function createApplication(
       const publicPage =
         /^\/respond\/[A-Za-z0-9_-]{43}$/.test(path) ||
         (syntheticCaseHandoff && path === "/case-handoff") ||
+        (formalAssessment && isFormalAssessmentPage(path)) ||
         (liveQuiz &&
           (path === "/live/host" ||
             path === "/live/join" ||
