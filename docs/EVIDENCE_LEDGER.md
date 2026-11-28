@@ -250,3 +250,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ## Synthetic operations integration checkpoint
 
 - Exact d2db5b5d80b7 passed 50 unit, 96 PostgreSQL/HTTP, two security and 68 Chromium checks locally. Hosted timing failures, exact fixture repairs, and independent review findings are recorded in the [verification report](../evidence/ENG-INTEGRATION/d2db5b5d80b7f30f0c7a388ec9c627c42a13038a.md). Combined promotion is pending.
+
+## ENG-013g Date questions
+
+- Exact aeeaa6a280e9 passed 53 units and one real PostgreSQL/HTTP and one mobile Chromium workflow. Both disposable runs confirmed volume cleanup. [Exact verification](../evidence/ENG-013g/aeeaa6a280e990a643ff6b560168faaa16deb31f.md).
