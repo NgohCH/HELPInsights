@@ -4,7 +4,7 @@ import test from "node:test";
 import { runningTestStack } from "../../scripts/test-docker.ts";
 import { pollDefinition } from "../fixtures/live-poll.ts";
 
-test("migration 030 preserves poll receipts and enforces signed admission against existing University policies", () => {
+function checkSeededAdmission(exerciseExpiryRace = false) {
   const { compose } = runningTestStack();
   const database = "helpinsights_formal_" + randomBytes(6).toString("hex");
   const postgres = (...args: string[]) =>
@@ -23,9 +23,10 @@ test("migration 030 preserves poll receipts and enforces signed admission agains
       `
       import assert from 'node:assert/strict';
       import { createHash, randomBytes, randomUUID } from 'node:crypto';
+      import { setTimeout as delay } from 'node:timers/promises';
       import pg from 'pg';
       import { hasCurrentSchema, loadMigrations, migrate } from './packages/database/migrate.ts';
-      const [database, definition] = process.argv.slice(1);
+      const [database, definition, exerciseExpiryRace] = process.argv.slice(1);
       assert.match(database, /^helpinsights_formal_[a-f0-9]{12}$/);
       const url = new URL(process.env.DATABASE_URL);
       url.pathname = '/' + database;
@@ -130,9 +131,10 @@ test("migration 030 preserves poll receipts and enforces signed admission agains
         ];
         const preserved = async () => Promise.all(checks.map(async (sql) => (await pool.query(sql)).rows));
         const before = await preserved();
-        await migrate(pool, files.slice(0, 30));
-        await migrate(pool, files.slice(0, 30));
-        assert.equal(await hasCurrentSchema(pool, files.slice(0, 30)), true);
+        const target = files.slice(0, exerciseExpiryRace === 'true' ? 32 : 30);
+        await migrate(pool, target);
+        await migrate(pool, target);
+        assert.equal(await hasCurrentSchema(pool, target), true);
         assert.deepEqual((await ledger()).rows.slice(0, 29), historical);
         assert.deepEqual(await preserved(), before);
 
@@ -155,9 +157,9 @@ test("migration 030 preserves poll receipts and enforces signed admission agains
           }
 
           const pin = randomBytes(32);
-          const create = async (proof) => (await app.query(
+          const create = async (proof, roomPin = pin) => (await app.query(
             'SELECT outcome, lobby FROM public.create_live_assessment($1, $2, $3, $4)',
-            [proof, fixture.assessment, fixture.assessment_version, pin]
+            [proof, fixture.assessment, fixture.assessment_version, roomPin]
           )).rows[0];
           assert.equal((await create(legacyHostProof)).outcome, 'unauthorised');
           assert.equal((await create(learnerProof)).outcome, 'forbidden');
@@ -185,6 +187,64 @@ test("migration 030 preserves poll receipts and enforces signed admission agains
               'JOIN public.live_assessment_rooms r ON r.session_id = a.session_id'
           );
           assert.deepEqual(attempts, [{ id: admitted.attempt_id, user_id: learner, university_policy_id: policy }]);
+
+          if (exerciseExpiryRace === 'true') {
+            const expiringPin = randomBytes(32);
+            const expiringRoom = await create(hostProof, expiringPin);
+            assert.equal(expiringRoom.outcome, 'accepted');
+            const { rows: [{ pid: admissionPid }] } = await app.query('SELECT pg_backend_pid() AS pid');
+            const blocker = await pool.connect();
+            try {
+              const { rows: [{ pid: blockerPid }] } = await blocker.query('SELECT pg_backend_pid() AS pid');
+              await blocker.query(
+                "UPDATE public.university_eligibility_grants SET expires_at = clock_timestamp() + interval '4 seconds' " +
+                  "WHERE policy_id = $1 AND user_id = $2",
+                [policy, learner]
+              );
+              await blocker.query('BEGIN');
+              // Hold an exclusive row lock without changing the grant tuple.
+              await blocker.query(
+                'SELECT 1 FROM public.university_eligibility_grants WHERE policy_id = $1 AND user_id = $2 FOR UPDATE',
+                [policy, learner]
+              );
+              const pending = access(learnerProof, expiringPin).then(
+                (result) => ({ result }),
+                (failure) => ({ failure })
+              );
+              try {
+                const deadline = Date.now() + 10_000;
+                let observedActiveWait = false;
+                for (;;) {
+                  const { rows: [state] } = await pool.query(
+                    'SELECT $1::integer = ANY(pg_blocking_pids($2)) AS blocked, ' +
+                      'expires_at > clock_timestamp() AS still_active ' +
+                      'FROM public.university_eligibility_grants WHERE policy_id = $3 AND user_id = $4',
+                    [blockerPid, admissionPid, policy, learner]
+                  );
+                  if (!state.still_active) {
+                    assert.equal(observedActiveWait, true, 'admission was blocked while the grant was still active');
+                    assert.equal(state.blocked, true, 'the grant expired before the blocker released');
+                    break;
+                  }
+                  if (state.blocked) observedActiveWait = true;
+                  assert.ok(Date.now() < deadline, 'database clock did not reach the configured grant expiry');
+                  await delay(20);
+                }
+              } finally {
+                await blocker.query('ROLLBACK');
+              }
+              const settled = await pending;
+              if ('failure' in settled) throw settled.failure;
+              const { result } = settled;
+              const { rows } = await pool.query(
+                'SELECT id FROM public.live_assessment_attempts WHERE session_id = $1',
+                [expiringRoom.lobby.id]
+              );
+              assert.deepEqual({ result, attempts: rows }, { result: refused('forbidden'), attempts: [] });
+            } finally {
+              blocker.release();
+            }
+          }
         } finally {
           try {
             await app.query('RESET ROLE');
@@ -199,6 +259,7 @@ test("migration 030 preserves poll receipts and enforces signed admission agains
       `,
       database,
       JSON.stringify(pollDefinition),
+      String(exerciseExpiryRace),
     );
     assert.match(
       result,
@@ -207,4 +268,12 @@ test("migration 030 preserves poll receipts and enforces signed admission agains
   } finally {
     postgres("dropdb", "-U", "helpinsights", database);
   }
+}
+
+test("migration 030 preserves poll receipts and enforces signed admission against existing University policies", () => {
+  checkSeededAdmission();
+});
+
+test("Formal admission denies a previously active grant that expires during a row lock wait", () => {
+  checkSeededAdmission(true);
 });
