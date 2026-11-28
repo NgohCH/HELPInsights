@@ -4,7 +4,9 @@ import test from "node:test";
 import { runningTestStack } from "../../scripts/test-docker.ts";
 import { pollDefinition } from "../fixtures/live-poll.ts";
 
-function checkSeededAdmission(exerciseExpiryRace = false) {
+type Scenario = "upgrade" | "grant" | "pin" | "session";
+
+function checkSeededAdmission(scenario: Scenario = "upgrade") {
   const { compose } = runningTestStack();
   const database = "helpinsights_formal_" + randomBytes(6).toString("hex");
   const postgres = (...args: string[]) =>
@@ -26,7 +28,7 @@ function checkSeededAdmission(exerciseExpiryRace = false) {
       import { setTimeout as delay } from 'node:timers/promises';
       import pg from 'pg';
       import { hasCurrentSchema, loadMigrations, migrate } from './packages/database/migrate.ts';
-      const [database, definition, exerciseExpiryRace] = process.argv.slice(1);
+      const [database, definition, scenario] = process.argv.slice(1);
       assert.match(database, /^helpinsights_formal_[a-f0-9]{12}$/);
       const url = new URL(process.env.DATABASE_URL);
       url.pathname = '/' + database;
@@ -131,7 +133,7 @@ function checkSeededAdmission(exerciseExpiryRace = false) {
         ];
         const preserved = async () => Promise.all(checks.map(async (sql) => (await pool.query(sql)).rows));
         const before = await preserved();
-        const target = files.slice(0, exerciseExpiryRace === 'true' ? 32 : 30);
+        const target = files.slice(0, scenario === 'upgrade' ? 30 : 32);
         await migrate(pool, target);
         await migrate(pool, target);
         assert.equal(await hasCurrentSchema(pool, target), true);
@@ -188,7 +190,7 @@ function checkSeededAdmission(exerciseExpiryRace = false) {
           );
           assert.deepEqual(attempts, [{ id: admitted.attempt_id, user_id: learner, university_policy_id: policy }]);
 
-          if (exerciseExpiryRace === 'true') {
+          if (scenario !== 'upgrade') {
             const expiringPin = randomBytes(32);
             const expiringRoom = await create(hostProof, expiringPin);
             assert.equal(expiringRoom.outcome, 'accepted');
@@ -196,17 +198,47 @@ function checkSeededAdmission(exerciseExpiryRace = false) {
             const blocker = await pool.connect();
             try {
               const { rows: [{ pid: blockerPid }] } = await blocker.query('SELECT pg_backend_pid() AS pid');
+              const roomId = expiringRoom.lobby.id;
+              const previousAttempt = randomUUID();
+              const expiring = {
+                grant: {
+                  relation: 'public.university_eligibility_grants',
+                  column: 'expires_at',
+                  condition: 'policy_id = $1 AND user_id = $2',
+                  parameters: [policy, learner],
+                },
+                pin: {
+                  relation: 'public.live_sessions',
+                  column: 'pin_expires_at',
+                  condition: 'id = $1',
+                  parameters: [roomId],
+                },
+                session: {
+                  relation: 'public.sessions',
+                  column: 'expires_at',
+                  condition: 'token_hash = $1',
+                  parameters: [learnerProof],
+                },
+              }[scenario];
               await blocker.query(
-                "UPDATE public.university_eligibility_grants SET expires_at = clock_timestamp() + interval '4 seconds' " +
-                  "WHERE policy_id = $1 AND user_id = $2",
-                [policy, learner]
+                'UPDATE ' + expiring.relation + ' SET ' + expiring.column +
+                  " = clock_timestamp() + interval '4 seconds' WHERE " + expiring.condition,
+                expiring.parameters
               );
               await blocker.query('BEGIN');
-              // Hold an exclusive row lock without changing the grant tuple.
-              await blocker.query(
-                'SELECT 1 FROM public.university_eligibility_grants WHERE policy_id = $1 AND user_id = $2 FOR UPDATE',
-                [policy, learner]
-              );
+              if (scenario === 'grant') {
+                // Hold an exclusive row lock without changing the grant tuple.
+                await blocker.query(
+                  'SELECT 1 FROM ' + expiring.relation + ' WHERE ' + expiring.condition + ' FOR UPDATE',
+                  expiring.parameters
+                );
+              } else {
+                // Hold the unique key without changing the grant, PIN or session.
+                await blocker.query(
+                  'INSERT INTO public.live_assessment_attempts (id, session_id, user_id) VALUES ($1, $2, $3)',
+                  [previousAttempt, roomId, learner]
+                );
+              }
               const pending = access(learnerProof, expiringPin).then(
                 (result) => ({ result }),
                 (failure) => ({ failure })
@@ -215,32 +247,38 @@ function checkSeededAdmission(exerciseExpiryRace = false) {
                 const deadline = Date.now() + 10_000;
                 let observedActiveWait = false;
                 for (;;) {
+                  const blockerParameter = '$' + (expiring.parameters.length + 1);
+                  const admissionParameter = '$' + (expiring.parameters.length + 2);
                   const { rows: [state] } = await pool.query(
-                    'SELECT $1::integer = ANY(pg_blocking_pids($2)) AS blocked, ' +
-                      'expires_at > clock_timestamp() AS still_active ' +
-                      'FROM public.university_eligibility_grants WHERE policy_id = $3 AND user_id = $4',
-                    [blockerPid, admissionPid, policy, learner]
+                    'SELECT ' + blockerParameter + '::integer = ANY(pg_blocking_pids(' +
+                      admissionParameter + '::integer)) AS blocked, ' +
+                      expiring.column + ' > clock_timestamp() AS still_active ' +
+                      'FROM ' + expiring.relation + ' WHERE ' + expiring.condition,
+                    [...expiring.parameters, blockerPid, admissionPid]
                   );
                   if (!state.still_active) {
-                    assert.equal(observedActiveWait, true, 'admission was blocked while the grant was still active');
-                    assert.equal(state.blocked, true, 'the grant expired before the blocker released');
+                    assert.equal(observedActiveWait, true, 'admission was blocked before ' + scenario + ' expiry');
+                    assert.equal(state.blocked, true, scenario + ' expired before the blocker released');
                     break;
                   }
                   if (state.blocked) observedActiveWait = true;
-                  assert.ok(Date.now() < deadline, 'database clock did not reach the configured grant expiry');
+                  assert.ok(Date.now() < deadline, 'database clock did not reach the configured ' + scenario + ' expiry');
                   await delay(20);
                 }
               } finally {
-                await blocker.query('ROLLBACK');
+                await blocker.query(scenario === 'session' ? 'COMMIT' : 'ROLLBACK');
               }
               const settled = await pending;
               if ('failure' in settled) throw settled.failure;
               const { result } = settled;
               const { rows } = await pool.query(
                 'SELECT id FROM public.live_assessment_attempts WHERE session_id = $1',
-                [expiringRoom.lobby.id]
+                [roomId]
               );
-              assert.deepEqual({ result, attempts: rows }, { result: refused('forbidden'), attempts: [] });
+              assert.deepEqual({ result, attempts: rows }, {
+                result: refused(scenario === 'session' ? 'unauthorised' : 'forbidden'),
+                attempts: scenario === 'session' ? [{ id: previousAttempt }] : [],
+              });
             } finally {
               blocker.release();
             }
@@ -259,7 +297,7 @@ function checkSeededAdmission(exerciseExpiryRace = false) {
       `,
       database,
       JSON.stringify(pollDefinition),
-      String(exerciseExpiryRace),
+      scenario,
     );
     assert.match(
       result,
@@ -275,5 +313,13 @@ test("migration 030 preserves poll receipts and enforces signed admission agains
 });
 
 test("Formal admission denies a previously active grant that expires during a row lock wait", () => {
-  checkSeededAdmission(true);
+  checkSeededAdmission("grant");
+});
+
+test("Formal admission rolls back its new attempt when the PIN expires during a unique insert wait", () => {
+  checkSeededAdmission("pin");
+});
+
+test("Formal admission denies an expired session after waiting on the same attempt and preserves the committed row", () => {
+  checkSeededAdmission("session");
 });
