@@ -46,6 +46,7 @@ const accountSubjects = [
   "integration-admin",
   "integration-creator",
   "live-creator",
+  "classroom-browser-host",
   "unbound",
   "dual-creator",
 ];
