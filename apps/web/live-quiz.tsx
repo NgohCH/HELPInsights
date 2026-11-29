@@ -12,6 +12,17 @@ import type { LiveSnapshot } from "../api/live-quiz-transport.ts";
 import type { Option } from "../../packages/survey-runtime/definition.ts";
 import { useLiveConnection, type LiveAccess } from "./use-live-connection.ts";
 
+export function canResumePresentation(room: LiveSnapshot) {
+  return (
+    room.state === "lobby" ||
+    room.state === "running" ||
+    room.state === "paused" ||
+    (room.state === "ended" &&
+      room.mode === "game_show" &&
+      !room.scoresReleased)
+  );
+}
+
 export type LiveMode = LiveSnapshot["mode"];
 export type LiveVersion = {
   id: string;
@@ -226,12 +237,11 @@ export function LiveQuiz({
     if (
       access &&
       (connection === "forbidden" ||
-        snapshot?.state === "ended" ||
-        snapshot?.state === "archived")
+        (snapshot?.id === access.id && !canResumePresentation(snapshot)))
     ) {
       onRoomUnavailable?.(access.id);
     }
-  }, [access, connection, snapshot?.state, onRoomUnavailable]);
+  }, [access, connection, snapshot, onRoomUnavailable]);
 
   async function run(operation: () => Promise<void>) {
     setError("");

@@ -15,6 +15,7 @@ import { Results } from "./results.tsx";
 import { ShareQr } from "./share-qr.tsx";
 import { WorkspaceSurveys } from "./workspace-surveys.tsx";
 import {
+  canResumePresentation,
   LivePresentationActions,
   LiveQuiz,
   type LiveMode,
@@ -212,9 +213,7 @@ export function Creator({
         if (
           room.id === id &&
           room.quizVersionId &&
-          (room.state === "lobby" ||
-            room.state === "running" ||
-            room.state === "paused")
+          canResumePresentation(room)
         ) {
           setRecoverableRoom(id);
         } else {

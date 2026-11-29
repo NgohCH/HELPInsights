@@ -234,6 +234,13 @@ test("a signed presenter times two questions and a mobile guest reads their priv
     );
     await expect(guest.getByText(/Your score is/)).toHaveCount(0);
 
+    await page.reload();
+    const resume = page.getByRole("button", {
+      name: "Resume live presentation",
+    });
+    await expect(resume).toBeVisible();
+    await resume.click();
+    await expect(release).toBeVisible();
     await release.press("Enter");
     await expect(
       page.getByText("Scores released", { exact: true }),
@@ -308,6 +315,11 @@ test("a signed presenter times two questions and a mobile guest reads their priv
         `SELECT (scores_released_at IS NOT NULL)::text FROM public.live_game_rules WHERE session_id = '${room}'`,
       ),
     ).toBe("true");
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "Workspace surveys" }),
+    ).toBeVisible();
+    await expect(resume).toHaveCount(0);
   } finally {
     await mobile.close();
     sql(

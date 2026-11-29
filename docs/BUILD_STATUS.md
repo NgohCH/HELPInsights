@@ -86,3 +86,9 @@ WP-053 lobby PIN expiry display is VERIFIED_INTEGRATION on the feature branch. [
 Production release remains BLOCKED. GitHub reports main is unprotected and the repository has one collaborator with write access. An additional eligible reviewer and maintainer authorization are required for enforced independent approvals. [Release gate](../evidence/ENG-INTEGRATION/main-release-gate-2026-11-29.md)
 
 Combined lobby expiry and score release remains IMPLEMENTED_UNVERIFIED pending a complete local rerun with both Registry test connections fixed.
+
+WP-054 Game Show cohort is VERIFIED_LOCAL. Fifty guest connections completed two timed questions and retrieved private scores. [Exact evidence](../evidence/WP-054-game-cohort/a11ff492031ae2e3e854034135a5382ad44377d9.md)
+
+WP-054 presenter reload is VERIFIED_LOCAL for ended Game Shows awaiting score release. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
+
+WP-054 presenter keyboard recovery is VERIFIED_LOCAL on 6be03d9. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)

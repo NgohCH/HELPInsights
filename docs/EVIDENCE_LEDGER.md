@@ -331,3 +331,9 @@ WP-053 expired lobby QR. Source 4d7efc2 passed three local browser journeys and 
 On 2026-11-29 the live GitHub API reported main at 5d5e443, protection disabled, one write-capable collaborator, and individual ownership. [Release gate](../evidence/ENG-INTEGRATION/main-release-gate-2026-11-29.md)
 
 At f467a8c the hosted runtime passed 77 unit, 117 PostgreSQL/HTTP, two security and 82 Chromium tests. The local run passed 116 of 117 PostgreSQL/HTTP cases before stopping on a closed reused loopback socket in Registry recovery. The first repair c063cb0 still reproduced the closed socket from the preceding fixture. Setting both Registry fixtures to close their own connections passed both focused checks, including the actual provider stop/restart, with volume cleanup for helpinsights-test-efa07e62511d. [Hosted baseline](https://github.com/NgohCH/HELPInsights/actions/runs/46202196329)
+
+WP-054 cohort at a11ff49. PostgreSQL stored 100 attempts. The local cohort and Chromium journey passed with isolated cleanup. [Exact evidence](../evidence/WP-054-game-cohort/a11ff492031ae2e3e854034135a5382ad44377d9.md)
+
+WP-054 presenter recovery. Source 7a6ec78 passed four PostgreSQL/HTTP cases and the real two-question Chromium journey. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
+
+WP-054 presenter keyboard recovery. Revised keyboard handoff and private-score restart passed alongside four database tests. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
