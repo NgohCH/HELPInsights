@@ -86,6 +86,14 @@ The normal installer and deployment checklist do not launch this rehearsal. Real
 
 ## Wizard checklist and readiness evidence
 
+For a release review, pass the approved target alias and the immutable application image digest together. The JSON receipt records them in `release.target` and `release.digest`, including on failed or incomplete runs. Use the target alias from the release record and a nonsecret digest verified separately against your artifact registry. A rehearsal run that omits both options produces an unbound receipt.
+
+Example for a fictional target and digest:
+
+```text
+corepack pnpm deploy:checklist --target=synthetic-campus --release-digest=sha256:abababababababababababababababababababababababababababababababab
+```
+
 The operator completes the checklist for the selected environment and audience. Show each check as pending, passed, failed, or skipped for a documented optional component. Record evidence and remediation for failed steps. Required checks must pass before the wizard marks the checklist ready for review. Keep the receipt with the exact deployment target, release digest and supporting evidence in the release record.
 
 - [ ] Release and host. Verify the release digest, supported runtime, DNS, HTTPS, network access, capacity, database and storage.

@@ -255,3 +255,59 @@ test("Formal Assessment combines with existing optional checklist components", (
       "passed",
     );
 });
+
+test("a rehearsal can identify its target and immutable release, including on interruption", () => {
+  const digest = "sha256:" + "ab".repeat(32);
+  const flags = [
+    "--target=synthetic-campus",
+    "--release-digest=" + digest,
+    "--classroom",
+  ];
+  for (const [input, status] of [
+    [["both", "no", ...Array<string>(7).fill("pass")], "READY_FOR_REVIEW"],
+    [["both", "no", "fail"], "BLOCKED"],
+    [["both", "no"], "INCOMPLETE"],
+  ] as const) {
+    const run = runChecklist([...input], flags);
+    assert.deepEqual(run.receipt.release, {
+      target: "synthetic-campus",
+      digest,
+    });
+    assert.equal(run.receipt.status, status);
+    assert.equal(run.receipt.activation, "not-performed");
+  }
+});
+
+test("release metadata must be provided once as a pair without echoing invalid input", () => {
+  const digest = "--release-digest=sha256:" + "ab".repeat(32);
+  const target = "--target=synthetic-campus";
+  for (const flags of [
+    [target],
+    [digest],
+    [target, target, digest],
+    [target, digest, digest],
+    ["--target=https://example.invalid/SAMPLE_SECRET", digest],
+    [target, "--release-digest=SAMPLE_SECRET"],
+  ]) {
+    const run = spawnSync(
+      process.execPath,
+      [
+        fileURLToPath(
+          new URL("../../scripts/deployment-checklist.ts", import.meta.url),
+        ),
+        ...flags,
+      ],
+      {
+        input: "",
+        encoding: "utf8",
+        timeout: 5000,
+      },
+    );
+    assert.equal(run.status, 2);
+    assert.doesNotMatch(
+      run.stdout + run.stderr,
+      /SAMPLE_SECRET|DEPLOYMENT_CHECKLIST /,
+    );
+    assert.match(run.stderr, /target.*digest/i);
+  }
+});

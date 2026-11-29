@@ -8,12 +8,39 @@ const optionalFlags = [
 ];
 const usage =
   "corepack pnpm deploy:checklist " +
-  optionalFlags.map((flag) => "[" + flag + "]").join(" ");
+  optionalFlags.map((flag) => "[" + flag + "]").join(" ") +
+  " [--target=ALIAS --release-digest=sha256:HEX]";
 if (flags.includes("--help")) {
   console.log(usage);
   process.exit(0);
 }
-if (flags.some((flag) => !optionalFlags.includes(flag))) {
+const targets = flags.filter((flag) => flag.startsWith("--target="));
+const digests = flags.filter((flag) => flag.startsWith("--release-digest="));
+let release: { target: string; digest: string } | undefined;
+if (targets.length || digests.length) {
+  const target = targets[0]?.slice("--target=".length) ?? "";
+  const digest = digests[0]?.slice("--release-digest=".length) ?? "";
+  if (
+    targets.length !== 1 ||
+    digests.length !== 1 ||
+    !/^[a-z][a-z0-9-]{0,31}$/.test(target) ||
+    !/^sha256:[a-f0-9]{64}$/.test(digest)
+  ) {
+    console.error(
+      "Provide one target alias (1–32 lowercase letters, digits or hyphens, starting with a letter) and one release digest (sha256: followed by 64 lowercase hexadecimal digits).",
+    );
+    process.exit(2);
+  }
+  release = { target, digest };
+}
+if (
+  flags.some(
+    (flag) =>
+      !optionalFlags.includes(flag) &&
+      !targets.includes(flag) &&
+      !digests.includes(flag),
+  )
+) {
   console.error("Unknown checklist option. Use " + usage);
   process.exit(2);
 }
@@ -161,6 +188,7 @@ console.log(
       audience: audience ?? null,
       integrations: integrations ?? null,
       components,
+      ...(release && { release }),
       evidence: "operator-attestation",
       activation: "not-performed",
       checks,
