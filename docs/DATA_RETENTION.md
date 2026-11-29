@@ -90,10 +90,16 @@ extends past the retention deadline, the notice ends at the original deadline
 and the hold continues to protect the survey. Its status remains available
 in Operations.
 
-The workspace list is paginated. Owners must load or refresh the relevant
-page to see the notice. A cross-page reminder inbox, multiple advance
-intervals, post-deadline hold reminders, email delivery, policy administration
-and draft aging remain open. This workflow only displays an advance notice.
+In **Workspace surveys**, a current owner can choose **View due notices** to
+find notices across the selected workspace. Each page lists up to ten surveys
+in earliest-deadline order, with survey ID as a tie-breaker. Choose
+**Next notices** or **Previous notices** to browse, or **Refresh notices** to
+return to the current first page. Choose the survey's review button to open
+its saved details and export. Changing workspaces closes the old notice list
+and survey details. Notices also appear on individual catalogue rows.
+
+Multiple advance intervals, post-deadline hold reminders, historical notices,
+email delivery, policy administration and draft aging remain open.
 
 ## Disposal preview and fixture proof
 

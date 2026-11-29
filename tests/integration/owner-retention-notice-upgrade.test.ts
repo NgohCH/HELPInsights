@@ -4,7 +4,7 @@ import test from "node:test";
 import { definition } from "../fixtures/survey.ts";
 import { runningTestStack } from "../../scripts/test-docker.ts";
 
-test("migration 042 preserves earlier closures and restores the single opted-in notice", () => {
+test("migrations 042 and 043 preserve earlier closures and restore opted-in notices in their workspace", () => {
   const stack = runningTestStack();
   const suffix = randomUUID().replaceAll("-", "");
   const before = "notice_upgrade_" + suffix;
@@ -44,7 +44,8 @@ test("migration 042 preserves earlier closures and restores the single opted-in 
     try {
       const migrations=(await loadMigrations()).slice(0,${count});
       assert.equal(migrations[40].name,'041-response-limit-tool-policy.sql');
-      if (${count}===42) assert.equal(migrations[41].name,'042-owner-retention-notices.sql');
+      if (${count}>=42) assert.equal(migrations[41].checksum,'e2627cb50878445b00f2bea6f62b0c28570f60fe3c74cdf6f85fafc68aa0e191');
+      if (${count}===43) assert.equal(migrations[42].name,'043-owner-retention-inbox.sql');
       await migrate(pool,migrations);
       assert.equal(await hasCurrentSchema(pool,migrations),true);
     } finally { await pool.end(); }
@@ -115,22 +116,50 @@ test("migration 042 preserves earlier closures and restores the single opted-in 
     const expected = sql(before, snapshot);
     assert.equal(expected.split("|")[0], included);
     assert.equal(sql(before, oldState), priorDeadline);
-    postgres("pg_dump", "-U", "helpinsights", "-Fc", "-f", archive, before);
-    postgres("createdb", "-U", "helpinsights", restored);
-    try {
-      postgres(
-        "pg_restore",
-        "-U",
-        "helpinsights",
-        "--exit-on-error",
-        "-d",
-        restored,
-        archive,
-      );
-      assert.equal(sql(restored, snapshot), expected);
-      assert.equal(sql(restored, oldState), priorDeadline);
-    } finally {
-      postgres("dropdb", "-U", "helpinsights", restored);
+    const workspaceSnapshot =
+      "SELECT survey_id,workspace_id FROM public.owner_retention_notices ORDER BY survey_id";
+    for (const revision of [42, 43]) {
+      let expectedWorkspaces = "";
+      if (revision === 43) {
+        apply(43);
+        apply(43);
+        assert.equal(sql(before, snapshot), expected);
+        assert.equal(
+          sql(before, workspaceSnapshot),
+          included + "|" + workspace,
+        );
+        const fresh = seed("open");
+        expectedWorkspaces = [included, fresh]
+          .sort()
+          .map((id) => id + "|" + workspace)
+          .join("\n");
+        assert.equal(sql(before, workspaceSnapshot), expectedWorkspaces);
+        sql(
+          before,
+          `DO $$ BEGIN UPDATE public.owner_retention_notices SET workspace_id=gen_random_uuid() WHERE survey_id='${fresh}';
+          RAISE EXCEPTION 'Inconsistent workspace accepted'; EXCEPTION WHEN foreign_key_violation THEN NULL; END $$`,
+        );
+      }
+      const beforeRestore = sql(before, snapshot);
+      postgres("pg_dump", "-U", "helpinsights", "-Fc", "-f", archive, before);
+      postgres("createdb", "-U", "helpinsights", restored);
+      try {
+        postgres(
+          "pg_restore",
+          "-U",
+          "helpinsights",
+          "--exit-on-error",
+          "-d",
+          restored,
+          archive,
+        );
+        assert.equal(sql(restored, snapshot), beforeRestore);
+        assert.equal(sql(restored, oldState), priorDeadline);
+        if (revision === 43)
+          assert.equal(sql(restored, workspaceSnapshot), expectedWorkspaces);
+      } finally {
+        postgres("dropdb", "-U", "helpinsights", restored);
+      }
     }
   } finally {
     postgres("dropdb", "-U", "helpinsights", before);
