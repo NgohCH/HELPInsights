@@ -248,7 +248,7 @@ export function surveyRoutes(
               "Workspace",
             );
             const { rows: workspaces } = await client.query(
-              "SELECT id FROM public.workspaces WHERE id = $1",
+              "SELECT public.workspace_role(id) AS role FROM public.workspaces WHERE id = $1",
               [workspace],
             );
             if (!workspaces[0]) throw denied();
@@ -273,6 +273,9 @@ export function surveyRoutes(
                   .map(({ retentionNotice, ...survey }) =>
                     retentionNotice ? { ...survey, retentionNotice } : survey,
                   ),
+                ...(workspaces[0].role === "owner" && {
+                  canViewRetentionNotices: true,
+                }),
                 nextCursor: rows.length > limit ? rows[limit - 1].id : null,
               },
             };

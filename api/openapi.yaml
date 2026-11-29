@@ -219,6 +219,49 @@ paths:
                 $ref: '#/components/schemas/ApiError'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /workspaces/{workspaceId}/retention-notices:
+    parameters:
+    - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Survey]
+      operationId: listDueOwnerRetentionNotices
+      description: Current owners can read up to ten due notices across an entire workspace in expiry and survey ID order. Each page rechecks eligibility and active holds. A removed cursor or a cursor from another workspace returns an empty page.
+      parameters:
+      - name: cursor
+        in: query
+        schema: {type: string, format: uuid}
+        description: Use the preceding page's nextCursor to continue.
+      responses:
+        '200':
+          description: Current page of due notices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    maxItems: 10
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, title, expiryAt, protectedUntil]
+                      properties:
+                        id: {type: string, format: uuid}
+                        title: {type: string}
+                        expiryAt: {type: string, format: date-time}
+                        protectedUntil: {type: [string, 'null'], format: date-time}
+                  nextCursor: {type: [string, 'null'], format: uuid}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /workspaces/{workspaceId}/university-eligibility-policies:
     parameters:
     - $ref: '#/components/parameters/WorkspaceId'
@@ -3120,6 +3163,9 @@ components:
       required:
       - items
       properties:
+        canViewRetentionNotices:
+          type: boolean
+          description: Present for a current workspace owner who can open the due notice list.
         items:
           type: array
           items:

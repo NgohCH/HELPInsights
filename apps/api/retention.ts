@@ -6,7 +6,13 @@ import {
   uuid,
 } from "../../packages/survey-runtime/definition.ts";
 import { sendJson } from "./application.ts";
-import { HttpError, readSessionProof, withActor } from "./sessions.ts";
+import {
+  HttpError,
+  readSessionProof,
+  withActor,
+  readCreatorProof,
+  withCreatorActor,
+} from "./sessions.ts";
 import { jsonBody, writeClientError } from "./surveys.ts";
 
 function holdInput(value: unknown) {
@@ -45,8 +51,12 @@ export function retentionRoutes(pool: Pool) {
       /^\/api\/v1\/surveys\/([^/]+)\/retention(?:\/(holds|disposal-preview))?$/.exec(
         path,
       );
-    if (!match) return false;
-    const [, requestedSurvey, action] = match;
+    const inbox = /^\/api\/v1\/workspaces\/([^/]+)\/retention-notices$/.exec(
+      path,
+    );
+    if (!match && !inbox) return false;
+    const requestedSurvey = match?.[1];
+    const action = match?.[2];
     const holds = action === "holds";
     const allowed = holds ? "POST" : "GET";
     if (request.method !== allowed) {
@@ -59,6 +69,43 @@ export function retentionRoutes(pool: Pool) {
       return true;
     }
     try {
+      if (inbox) {
+        const workspace = uuid(inbox[1], "Workspace");
+        const cursorParam = new URL(
+          request.url!,
+          "http://localhost",
+        ).searchParams.get("cursor");
+        const cursor =
+          cursorParam === null ? null : uuid(cursorParam, "Notice cursor");
+        const page = await withCreatorActor(
+          pool,
+          readCreatorProof(request),
+          async (client) => {
+            const {
+              rows: [membership],
+            } = await client.query(
+              "SELECT public.workspace_role(id) AS role FROM public.workspaces WHERE id = $1",
+              [workspace],
+            );
+            if (membership?.role !== "owner")
+              throw new HttpError(
+                403,
+                "FORBIDDEN",
+                "Workspace owner access is required",
+              );
+            const { rows } = await client.query(
+              'SELECT id, title, expiry_at AS "expiryAt", protected_until AS "protectedUntil" FROM public.list_due_owner_retention_notices($1,$2) ORDER BY expiry_at,id',
+              [workspace, cursor],
+            );
+            return {
+              items: rows.slice(0, 10),
+              nextCursor: rows.length > 10 ? rows[9].id : null,
+            };
+          },
+        );
+        sendJson(response, 200, page);
+        return true;
+      }
       const proof = readSessionProof(request);
       const survey = uuid(requestedSurvey, "Survey");
       const input = holds ? holdInput(await jsonBody(request)) : null;

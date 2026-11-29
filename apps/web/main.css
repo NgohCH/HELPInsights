@@ -35,6 +35,22 @@ body {
   border-radius: 1rem;
   box-shadow: 0 12px 35px #19304f13;
 }
+.retention-inbox {
+  border: 1px solid var(--outline);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+.retention-inbox h3 {
+  margin: 0 0 0.75rem;
+}
+.retention-inbox li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--outline);
+}
+.retention-inbox li p {
+  margin: 0.5rem 0 0;
+}
 .compact,
 .respondent {
   max-width: 36rem;
