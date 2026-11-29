@@ -356,8 +356,14 @@ test(
     const inviting = await invitationToken(await publication.issue());
     const ordinary = await fixture.publish("open");
     assert.match(ordinary.version.publicToken ?? "", /^[A-Za-z0-9_-]{43}$/);
-    const evidence = fixture.stack.compose(
+    const evidence = fixture.stack.composeWithInput(
+      JSON.stringify({
+        invitation: inviting,
+        ordinary: ordinary.version.publicToken,
+        survey: publication.id,
+      }),
       "run",
+      "-T",
       "--rm",
       "--no-deps",
       "-e",
@@ -372,7 +378,9 @@ test(
       import {spawn} from 'node:child_process';
       import {once} from 'node:events';
       import {setTimeout as delay} from 'node:timers/promises';
-      const [invitation,ordinary,survey] = process.argv.slice(1);
+      import {readFileSync} from 'node:fs';
+      assert.equal(process.argv.length, 1, 'fixture data must stay out of the command line');
+      const {invitation,ordinary,survey} = JSON.parse(readFileSync(0, 'utf8'));
       const server = spawn(process.execPath, ['apps/api/main.ts'], { stdio: 'inherit' });
       const exited = once(server, 'exit');
       try {
@@ -401,9 +409,6 @@ test(
         await exited;
       }
     `,
-      inviting,
-      ordinary.version.publicToken!,
-      publication.id,
     );
     assert.match(evidence, /Verified default-off runtime/);
   },

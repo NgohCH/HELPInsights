@@ -33,31 +33,33 @@ export function testDocker(context: string, project: string) {
     process.env[key] ??= randomBytes(32).toString("hex");
   }
   const env = { ...process.env, HELPINSIGHTS_TEST_PROJECT: project };
-  const docker = (args: string[]) =>
+  const docker = (args: string[], input?: string) =>
     execFileSync("docker", ["--context", context, ...args], {
       encoding: "utf8",
       timeout: 300_000,
       env,
-      stdio: ["ignore", "pipe", "inherit"],
+      input,
+      stdio: [input === undefined ? "ignore" : "pipe", "pipe", "inherit"],
     });
-  const compose = (...args: string[]) =>
-    docker([
-      "compose",
-      "-f",
-      "compose.yaml",
-      "-f",
-      "compose.test.yaml",
-      "-p",
-      project,
-      ...args,
-    ]);
+  const composeArgs = [
+    "compose",
+    "-f",
+    "compose.yaml",
+    "-f",
+    "compose.test.yaml",
+    "-p",
+    project,
+  ];
+  const compose = (...args: string[]) => docker([...composeArgs, ...args]);
+  const composeWithInput = (input: string, ...args: string[]) =>
+    docker([...composeArgs, ...args], input);
   const baseUrl = () => {
     const port = compose("port", "app", "3000").trim();
     if (!/^127\.0\.0\.1:\d+$/.test(port))
       throw new Error("App port is not bound to loopback");
     return "http://" + port;
   };
-  return { docker, compose, baseUrl };
+  return { docker, compose, composeWithInput, baseUrl };
 }
 
 export function runningTestStack() {
