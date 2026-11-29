@@ -436,6 +436,7 @@ function SavedSurvey({
       )}
       {!editing && !preview && draft && etag && record?.survey.canEdit && (
         <SavedPublication
+          key={JSON.stringify([endpoint, workspaceId, publicCreator, token])}
           endpoint={endpoint}
           workspaceId={workspaceId}
           token={token}

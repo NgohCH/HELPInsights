@@ -150,7 +150,9 @@ test("Admin Settings approves an existing public creator and revokes their signe
       );
       await saved.getByRole("button", { name: "Publish saved draft" }).click();
       const access = await (await checked).json();
-      await saved.getByLabel("Audience", { exact: true }).selectOption("open");
+      await saved
+        .getByRole("combobox", { name: "Audience" })
+        .selectOption("open");
       return access.allowed;
     }
     expect(await openPublication()).toBe(false);
@@ -176,7 +178,12 @@ test("Admin Settings approves an existing public creator and revokes their signe
       r.url().endsWith("/publish"),
     );
     await saved.getByRole("button", { name: "Publish version" }).click();
-    expect((await deniedPublication).status()).toBe(403);
+    const rejected = await deniedPublication;
+    expect(rejected.request().postDataJSON().responseLimit).toBe(4);
+    expect(rejected.status()).toBe(403);
+    await expect(
+      saved.getByLabel("Response limit", { exact: true }),
+    ).toHaveValue("4");
     await saved.getByRole("button", { name: "Cancel publication" }).click();
     expect(await openPublication()).toBe(false);
     const unlimitedPublication = publicCreator.waitForResponse((r) =>

@@ -75,8 +75,7 @@ export function SavedPublication({
   useEffect(() => {
     if (form) formHeading.current?.focus();
   }, [form]);
-  const limit =
-    !limitAllowed || responseLimit === "" ? undefined : Number(responseLimit);
+  const limit = responseLimit === "" ? undefined : Number(responseLimit);
   const validLimit =
     limit === undefined ||
     (/^\d+$/.test(responseLimit) && limit >= 1 && limit <= 10_000);
@@ -84,7 +83,8 @@ export function SavedPublication({
     hasQuestions &&
     !!audience.mode &&
     (audience.mode !== "university" || !!audience.policyId) &&
-    (audience.mode !== "open" || validLimit);
+    (audience.mode !== "open" ||
+      (validLimit && (limit === undefined || limitAllowed)));
 
   function cancel() {
     setForm(null);
@@ -221,6 +221,12 @@ export function SavedPublication({
                 from 1 to 10,000.
               </p>
             </>
+          )}
+          {audience.mode === "open" && !limitAllowed && limit !== undefined && (
+            <p role="alert">
+              Response limit access changed. Cancel and reopen the publication
+              to review your options.
+            </p>
           )}
           <div className="actions">
             <button

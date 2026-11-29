@@ -505,7 +505,7 @@ paths:
                   type: integer
                   minimum: 1
                   maximum: 10000
-                  description: Maximum accepted responses for this publication. Omit for unlimited responses.
+                  description: Maximum accepted responses for a new open, anonymous publication. Requires response-limit tool access in the survey workspace. Omit for unlimited responses.
                 researchConsent:
                   const: synthetic
                   description: Available in the synthetic runtime for an authorized University creator. Requires workspace editor or owner authority and the configured research tool policy.

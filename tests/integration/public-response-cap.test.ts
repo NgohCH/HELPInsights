@@ -104,7 +104,7 @@ test("admin response-limit policy governs new versions and preserves existing re
     assert.equal(first.status, 201);
     const receipt = await first.json();
     await set({ action: "mode", mode: "off" });
-    assert.equal(
+    assert.deepEqual(
       sql(`BEGIN;
       SET LOCAL ROLE helpinsights_app;
       SET LOCAL helpinsights.actor_id = '${owner}';
@@ -426,8 +426,30 @@ test("migration 040 preserves a legacy receipt and restores a partially filled c
     END $$;`,
     );
     assert.equal(sql(after, count), "2/2");
+    const finalReceipt = sql(before, accept(limitedVersion, "b", "3"));
+    assert.match(finalReceipt, /^accepted\|/);
     migrateThrough(41);
-    assert.equal(sql(before, count), "1/2");
+    assert.equal(sql(before, count), "2/2");
+    const upgradeOwner = randomUUID();
+    sql(
+      before,
+      `INSERT INTO public.users(id,display_name) VALUES ('${upgradeOwner}','Sample publisher');
+      INSERT INTO public.workspace_memberships(workspace_id,user_id,role) VALUES ('${workspace}','${upgradeOwner}','owner')`,
+    );
+    function legacyRegistration() {
+      const newVersion = randomUUID();
+      return sql(
+        before,
+        `BEGIN;
+        SET LOCAL ROLE helpinsights_app;
+        SET LOCAL helpinsights.actor_id = '${upgradeOwner}';
+        INSERT INTO public.survey_versions(id,survey_id,version,definition,hash)
+        VALUES ('${newVersion}','${survey}',3,'{}',repeat('3',64));
+        SELECT public.register_capped_publication(${hash("c")},'${newVersion}',4);
+        ROLLBACK;`,
+      );
+    }
+    assert.equal(legacyRegistration(), "t");
     assert.equal(
       sql(
         before,
@@ -439,6 +461,7 @@ test("migration 040 preserves a legacy receipt and restores a partially filled c
       before,
       "UPDATE public.creator_tool_settings SET mode='off' WHERE tool='response-limit'",
     );
+    assert.equal(legacyRegistration(), "f");
     assert.equal(
       sql(before, accept(limitedVersion, "b", "2")),
       limited.replace("accepted", "retry"),
@@ -447,7 +470,19 @@ test("migration 040 preserves a legacy receipt and restores a partially filled c
       sql(before, accept(legacyVersion, "a", "1")),
       receipt.replace("accepted", "retry"),
     );
-    assert.match(sql(before, accept(limitedVersion, "b", "3")), /^accepted\|/);
+    assert.equal(
+      sql(before, accept(limitedVersion, "b", "3")),
+      finalReceipt.replace("accepted", "retry"),
+    );
+    sql(
+      before,
+      `DO $$ BEGIN
+      PERFORM * FROM (${accept(limitedVersion, "b", "4")}) AS submission;
+      RAISE EXCEPTION 'Expected the upgraded cap to remain full';
+      EXCEPTION WHEN SQLSTATE 'P0401' THEN NULL;
+    END $$;`,
+    );
+    assert.match(sql(before, accept(legacyVersion, "a", "5")), /^accepted\|/);
     assert.equal(sql(before, count), "2/2");
   } finally {
     postgres("dropdb", "-U", "helpinsights", after);
