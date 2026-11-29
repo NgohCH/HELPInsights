@@ -1,0 +1,15 @@
+# Synthetic scheduled research retention
+
+The acceptance test uses real PostgreSQL, the restricted export worker role and an independently started worker in a labelled disposable Compose project. While the creator tool is disabled, an expired unheld study should be disposed, a held study should remain intact, and a future study should remain active. Clearing the pinned hold should trigger disposal of the expired study and cleanup of previously withdrawn participants in the future study. A retained disposal tombstone should suppress an older restored study. Repeat runs should preserve the resulting state. No institutional data or production worker is involved.
+
+## Runtime evidence
+
+On 2026-11-29 the initial focused run against migrations through 044 failed at the missing restricted PostgreSQL function. The disposable project `helpinsights-test-cbe37978f024` removed its containers and volumes. After migration 045 and worker polling were implemented, `node --test --test-concurrency=1 tests/integration/research-study-retention-worker.test.ts` passed inside project `helpinsights-test-1229246d857d`. The launcher confirmed removal of its disposable volumes.
+
+The restricted worker role disposed of one eligible study per call. The oldest expired study under an active hold remained protected while later eligible studies advanced. A new worker process resumed after the pinned hold cleared. A 25-participant cleanup batch left a second batch to finish the remaining withdrawal. One participant without a withdrawal and the 26 minimal withdrawal tombstones remained in the still-active study. Expired study disposal removed its links, records, participants, waves and participant-specific withdrawal evidence and retained one study disposal tombstone. Replaying that tombstone suppressed a simulated older restored row. The worker role had no direct study DELETE privilege or ability to call the parameterised internal disposal helper.
+
+Activation requires both `NODE_ENV=test` and `HELPINSIGHTS_DEV_RESEARCH_RETENTION=synthetic` on the worker. The ordinary test worker keeps retention off so manual workflow fixtures can stage facts independently. The focused case launched the opted-in worker explicitly using `docker compose run --rm --detach --no-deps -e NODE_ENV=test -e HELPINSIGHTS_DEV_RESEARCH_RETENTION=synthetic worker` within its own project. It stopped each one-off worker afterward.
+
+The focused case covers a disposal ledger replay from a simulated restored row. The separate database restore gate uses an actual PostgreSQL dump and restored database. This worker run does not establish production throughput or production retention policy.
+
+The final paired scheduled and manual run in `helpinsights-test-6b1c384f966d` passed all three checks from `tests/integration/research-study-retention-worker.test.ts` and `tests/integration/research-studies.test.ts`. It exercised ordinary researcher-authorised disposal and the separate opted-in worker on the same schema. The launcher confirmed its disposable volumes were removed.

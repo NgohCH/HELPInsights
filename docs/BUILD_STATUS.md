@@ -22,6 +22,7 @@
 | ENG-013a conditional visibility and private preview | VERIFIED_INTEGRATION | Mobile authoring and collection passed on [draft PR #16](https://github.com/NgohCH/HELPInsights/pull/16). The combined template-code regression is verified. |
 | ENG-012a case handoff | VERIFIED_INTEGRATION | Standalone synthetic approval, SQL deduplication and mobile browser passed on [draft PR #15](https://github.com/NgohCH/HELPInsights/pull/15). Delivery and governance remain open. |
 | ENG-016a synthetic consent | VERIFIED_INTEGRATION | Standalone PostgreSQL and Chromium verified versioned opt-in and atomic persistence on [draft PR #17](https://github.com/NgohCH/HELPInsights/pull/17). Cross-module integration remains open. |
+| ENG-016 quantitative research studies, RES-01 and RES-02 | VERIFIED_INTEGRATION | `66a6064` passed 315 checks on Windows and on hosted source and PR runs. The signed browser export opened in native JASP and R. University review, live Entra/MFA validation and production activation remain open. [Exact verification](../evidence/ENG-016-studies/66a606441a773c142478141feadcbf91cf8bbd20.md) · [Draft PR #93](https://github.com/NgohCH/HELPInsights/pull/93) |
 | Cumulative development stack through Live Poll voting and conditional follow-ups | VERIFIED_INTEGRATION | Exact source 4a1a20f7aa68 passed 35 PostgreSQL integration, two security and 13 Chromium checks. [Cumulative evidence](../evidence/ENG-INTEGRATION/4a1a20f7aa68d2d2c29b9c3d5b04a9e45a463f81.md). |
 | Cumulative lifecycle and Live Poll disposal protection | VERIFIED_INTEGRATION | Exact source 179289716ac8 passed 38 PostgreSQL integration, two security and 13 Chromium tests. [Cumulative evidence](../evidence/ENG-010b/179289716ac8f434114e338252965069a75008f7.md). |
 | ENG-015a Game Show timed scoring | VERIFIED_INTEGRATION | Standalone private score persistence, deadline, restart, archive and Chromium checks passed on [draft PR #20](https://github.com/NgohCH/HELPInsights/pull/20). Private score release and rankings remain open. |
@@ -82,7 +83,7 @@
 | Combined publication, retention and operations candidate | VERIFIED_INTEGRATION | Exact `c7b4f72` passed 80 unit, 125 PostgreSQL/HTTP, two security and 86 Chromium tests on Windows and in hosted CI. [Verification and UI walkthroughs](../evidence/ENG-INTEGRATION/c7b4f7269c150ae1ea6c64af2991b608f501d266.md) |
 | Combined publication permissions and workspace owner inbox | VERIFIED_INTEGRATION | Exact `5988723` passed 80 unit, 126 PostgreSQL/HTTP, two security and 88 Chromium tests on Windows and GitHub. [Four UI screenshots, commands and outcomes](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md) |
 | ENG-007 mixed-column JASP import | VERIFIED_NATIVE_SAMPLE | Real Chromium exported five anonymous responses. JASP Desktop 0.99.0 preserved nominal codes, two missing cells and numeric zero, and reproduced the practice-hours summary. [Archive and desktop evidence](progress/WP-007.md). |
-| Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
+| Remaining platform features | IN_PROGRESS | Advanced authoring, Formal Assessment acceptance, distribution and other [task graph work](TASK_GRAPH.md) remain open. Quantitative research has passed synthetic integration. University research acceptance is a release gate. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
 See [the evidence ledger](EVIDENCE_LEDGER.md).
@@ -116,3 +117,9 @@ Combined source be929a1 is BLOCKED on the Windows full-stack gate. The Registry 
 ENG-013 late workspace permission decisions are VERIFIED_LOCAL on `f9863cc`. The two-workspace browser journey verifies current form availability, typed limits, both persisted publications and the existing grants. [Verification record](../evidence/ENG-013-workspace-limit-switch/f9863ccca193460decadc639b6c7166b9c03a34d.md)
 
 Native JASP import is VERIFIED_LOCAL for the five-response single-choice example. [Desktop verification](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md#native-jasp-import)
+
+ENG-005 invitation fixture input is VERIFIED_INTEGRATION at `799de65`. Its six focused Windows database and browser cases passed. The full GitHub run passed all 296 tests, including the formerly intermittent default-off test. [Verification record](../evidence/ENG-005-invitation-fixture/799de65d71d157fd3b7ba54075e8030a1ab4927a.md)
+
+The cumulative Windows gate at `799de65` is BLOCKED after two HTTP fixture connections closed during anonymous response and consent rollback coverage. [Windows result](../evidence/ENG-005-invitation-fixture/799de65d71d157fd3b7ba54075e8030a1ab4927a.md#full-windows-result-and-follow-up)
+
+ENG-005 response and consent fixture repair at `3711fe1` passed focused Windows database and browser verification and the full GitHub suite. The draft PR tracks the cumulative Windows gate separately. [Exact verification record](../evidence/ENG-005-invitation-fixture/3711fe15b164670f1ca56be2284fe4ceb34094d6.md) · [Draft PR #91](https://github.com/NgohCH/HELPInsights/pull/91)

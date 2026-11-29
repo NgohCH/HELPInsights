@@ -24,6 +24,11 @@
 | FormalAssessmentAttempt | One logical attempt per room and institutional user. Current University authentication and an active grant for the pinned policy govern admission and lookup. |
 | LiveAnswer | Participant/session/question attempt with unique constraints; server timestamp and scoring. |
 | ResearchStudy | Study consent, governance and approved retention settings; may have waves. |
+| Study wave | A numbered measurement occasion in a study. It pins a published survey version and its definition hash. |
+| Study participant | A participant identified within one study by a generated pseudonym. All waves for that participant share the pseudonym and assigned arm. |
+| External participant code | An opaque code managed by the research team. Authorised researchers use it for allocation, link issuance, data entry and withdrawal. |
+| Study participant link | A revocable credential for one participant's outstanding waves. Issuing a new link invalidates the previous one. |
+| Study withdrawal | Erasure of one participant’s study observations and linkage, with a restricted digest retained to prevent recollection and reconcile restores. |
 | SyntheticConsentVersion | A fixed test notice snapshot bound to one published distribution. Its revision follows the survey version. |
 | SyntheticConsentOptIn | A private affirmative event linked to the consent version. No respondent or response pointer is stored. |
 | CaseHandoff | Privacy-reviewed outbox event and delivery receipt, not an internal ticket. |

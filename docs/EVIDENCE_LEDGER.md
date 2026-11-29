@@ -1,5 +1,11 @@
 # Verification evidence ledger
 
+## ENG-016 synthetic quantitative studies
+
+Final research revision `66a606441a773c142478141feadcbf91cf8bbd20` passed 90 unit tests, 133 real PostgreSQL and HTTP tests, two security checks and 90 Chromium journeys on Windows and in GitHub source and PR runtimes. The signed study export reproduced both scores in JASP and R. The final browser regression observed a genuinely queued job before cancelling the wait, then verified worker completion without a download. [Commands, results, UI and samples](../evidence/ENG-016-studies/66a606441a773c142478141feadcbf91cf8bbd20.md) · [Defects and remedies](../evidence/ENG-016-studies/review.md)
+
+The initial candidate `ad0e9a3bdfd533eabf511198812d6884243f4f7b` passed 87 unit, 131 PostgreSQL/HTTP, two security and 90 Chromium checks in the complete hosted runtime. The runner confirmed disposable volume cleanup. Independent JASP and R reads of the browser archive reproduced two waves and scores of 2.5 and 3.5. Review identified further changes before acceptance. [Hosted runtime](https://github.com/NgohCH/HELPInsights/actions/runs/46220286342) · [Preflight and criteria](../evidence/ENG-016-studies/criteria.md) · [Native import](../evidence/ENG-016-studies/native-import.md) · [Review findings](../evidence/ENG-016-studies/review.md)
+
 For each PR record the exact revision, environment, image digest, commands and exit codes, migration checksum, browser and direct SQL assertions, fault or restore checks and independent reviewer findings.
 
 ## 2026-11-27 environment entry gate
@@ -381,3 +387,11 @@ On 29 November 2026 JASP Desktop 0.99.0 loaded the synthetic export from dc4562a
 ## 2026-11-29 mixed-column native JASP import
 
 The existing versioned reporting journey at `64c9f60b2906ccd628e61533741fa436aa4ee788` produced an anonymous three-column browser download with five responses, matching their stored PostgreSQL JSON values. Sample commit `25507ed7115a4b0fee1ae99ef38a88bddc50c02e` preserves the exact ZIP and CSV members. Lint, type checking and 80 unit tests passed at that revision. JASP Desktop 0.99.0 on Windows inferred two nominal columns and one scale column. Descriptives displayed four valid values, one missing, mean 1.125, standard deviation 1.199, minimum zero and maximum 2.75. [Golden rows, commands, codebook and screenshots](progress/WP-007.md)
+
+## Synthetic invitation fixture input
+
+At `799de65d71d157fd3b7ba54075e8030a1ab4927a`, the focused Windows Docker check preserved a leading hyphen on standard input and verified the issued invitation against PostgreSQL and Chromium. Both hosted runtimes passed. The source run completed 80 unit, 126 PostgreSQL and HTTP, two security and 88 Chromium tests with confirmed cleanup. [Failure, remedy, commands and independent review](../evidence/ENG-005-invitation-fixture/799de65d71d157fd3b7ba54075e8030a1ab4927a.md) · [Draft PR #91](https://github.com/NgohCH/HELPInsights/pull/91)
+
+The full Windows run on this SHA stopped after two other HTTP fixtures encountered a closed socket. It passed 124 of 126 integration cases, cleaned up its database volume and exited 1. [Affected cases and repair criteria](../evidence/ENG-005-invitation-fixture/test-criteria.md)
+
+The follow-up `3711fe15b164670f1ca56be2284fe4ceb34094d6` passed all nine focused Windows PostgreSQL/HTTP tests, three Chromium journeys and the 296-test hosted runtime. Both affected data integrity cases passed, including their original SQL assertions. [Commands, independent challenge and full run records](../evidence/ENG-005-invitation-fixture/3711fe15b164670f1ca56be2284fe4ceb34094d6.md)

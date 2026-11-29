@@ -10,6 +10,7 @@ test("concurrent anonymous retries produce exactly one valid durable response", 
   const creator = {
     Authorization: "Bearer " + ownerToken,
     "Content-Type": "application/json",
+    Connection: "close",
   };
   const create = await fetch(api + "/surveys", {
     method: "POST",
@@ -48,7 +49,11 @@ test("concurrent anonymous retries produce exactly one valid durable response", 
   ): Promise<Response> {
     return fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": key,
+        Connection: "close",
+      },
       body: JSON.stringify({ surveyVersionId: id, answers: question }),
     });
   }

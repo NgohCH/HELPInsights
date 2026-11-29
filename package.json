@@ -22,6 +22,7 @@
     "first-admin:setup": "node packages/database/first-admin-setup.ts"
   },
   "dependencies": {
+    "@irbisadm/statfmt": "0.1.1",
     "fflate": "0.8.3",
     "jose": "6.2.18",
     "openid-client": "6.9.1",
@@ -42,6 +43,7 @@
     "esbuild": "0.28.2",
     "jsqr": "1.4.0",
     "prettier": "3.10.1",
+    "sav-reader": "2.0.8",
     "typescript": "7.0.2",
     "yaml": "2.9.1"
   }

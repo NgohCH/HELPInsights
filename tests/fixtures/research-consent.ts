@@ -22,10 +22,11 @@ export function universityResearchAuthor(
   };
 }
 
-export function researchFixture() {
+export function researchFixture(requestHeaders: Record<string, string> = {}) {
   const fixture = surveyFixture();
   const base = fixture.stack.baseUrl() + "/api/v1";
   const author = {
+    ...requestHeaders,
     Authorization: "Bearer " + fixture.ownerToken,
     "Content-Type": "application/json",
   };
@@ -54,7 +55,10 @@ export function researchFixture() {
       fetch(base + "/surveys/" + id + "/publish", {
         method: "POST",
         headers: useUniversity
-          ? (university ??= universityResearchAuthor(fixture))
+          ? {
+              ...requestHeaders,
+              ...(university ??= universityResearchAuthor(fixture)),
+            }
           : author,
         ...(body ? { body: JSON.stringify(body) } : {}),
       });

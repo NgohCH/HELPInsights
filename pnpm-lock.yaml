@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@irbisadm/statfmt':
+        specifier: 0.1.1
+        version: 0.1.1
       fflate:
         specifier: 0.8.3
         version: 0.8.3
@@ -63,6 +66,9 @@ importers:
       prettier:
         specifier: 3.10.1
         version: 3.10.1
+      sav-reader:
+        specifier: 2.0.8
+        version: 2.0.8
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -227,6 +233,10 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@irbisadm/statfmt@0.1.1':
+    resolution: {integrity: sha512-z340r5R8Bg1jiiMUTI9slUk824X2p7s7TAOY11csHp3sZDHJsF3XddFAvYmWEX5JoBxQizpu/3/e+GfZt9VL4Q==}
+    engines: {node: '>=18'}
 
   '@playwright/test@1.65.1':
     resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
@@ -486,6 +496,9 @@ packages:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
     engines: {node: '>=0.10.0'}
 
+  sav-reader@2.0.8:
+    resolution: {integrity: sha512-G8zDngl/weV1WMlo843GLqQzuv4/a2iv+2UaZPHcivL7JJ5wPs6EHxHwuaxiLmUqsLSvy/4sKXGhW8+5CVJt+w==}
+
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
@@ -601,6 +614,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@irbisadm/statfmt@0.1.1': {}
 
   '@playwright/test@1.65.1':
     dependencies:
@@ -808,6 +823,8 @@ snapshots:
   react@19.3.1: {}
 
   require-from-string@2.0.2: {}
+
+  sav-reader@2.0.8: {}
 
   scheduler@0.28.0: {}
 

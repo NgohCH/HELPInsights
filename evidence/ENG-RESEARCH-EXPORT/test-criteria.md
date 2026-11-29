@@ -1,0 +1,3 @@
+# Synthetic research export acceptance
+
+A versioned study pins two survey publications. A study-only participant key receives a deterministic arm across both waves. Reverse an item on 1 through 5, retain numeric zero where allowed, and score only enough observed items for an explicitly configured sum or mean. Reject invalid configuration, unknown items, out-of-range values, unrecognised waves and repeated participant-wave rows. Export a byte-stable ZIP for equivalent input order. Verify raw values, labels, system-missing values, scored values, survey version per wave, external-identifier exclusion, redacted versioned provenance and SHA-256 hashes. Read golden SAV rows with a separate decoder and compare the R import against the same synthetic rows.

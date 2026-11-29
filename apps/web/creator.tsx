@@ -14,6 +14,7 @@ import {
 import { Results } from "./results.tsx";
 import { ShareQr } from "./share-qr.tsx";
 import { WorkspaceSurveys } from "./workspace-surveys.tsx";
+import { ResearchStudies } from "./research-studies.tsx";
 import {
   canResumePresentation,
   LivePresentationActions,
@@ -64,6 +65,7 @@ function rememberRoom(id: string | null, key = roomStorageKey) {
 }
 
 export function Creator({
+  researchStudies = false,
   universitySignIn,
   publicCreatorSignIn,
   developmentSignIn,
@@ -72,6 +74,7 @@ export function Creator({
   liveQuizEnabled,
   gameShowEnabled,
 }: {
+  researchStudies?: boolean;
   universitySignIn: boolean;
   publicCreatorSignIn: boolean;
   developmentSignIn: boolean;
@@ -112,6 +115,12 @@ export function Creator({
       ? starterQuestion.options
       : undefined;
   const [researchWorkspaceId, setResearchWorkspaceId] = useState("");
+  const [studyWorkspaceId, setStudyWorkspaceId] = useState("");
+  const canManageStudies =
+    researchStudies &&
+    institutionalSession &&
+    Boolean(workspaceId) &&
+    studyWorkspaceId === workspaceId;
   const [offerResearchConsent, setOfferResearchConsent] = useState(false);
   const [ready, setReady] = useState(false);
   const [savedDefinition, setSavedDefinition] =
@@ -366,6 +375,23 @@ export function Creator({
   }, [institutionalSession, workspaceId]);
 
   useEffect(() => {
+    if (!researchStudies || !institutionalSession || !workspaceId) return;
+    const controller = new AbortController();
+    api<{ allowed: boolean }>(
+      "/workspaces/" + workspaceId + "/tools/research-studies",
+      { token: "", signal: controller.signal },
+    )
+      .then(({ data }) => {
+        if (!controller.signal.aborted)
+          setStudyWorkspaceId(data.allowed ? workspaceId : "");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStudyWorkspaceId("");
+      });
+    return () => controller.abort();
+  }, [researchStudies, institutionalSession, workspaceId]);
+
+  useEffect(() => {
     if (starter) titleInput.current?.focus();
   }, [starter]);
   useEffect(() => {
@@ -613,6 +639,9 @@ export function Creator({
               <>
                 <a href="#create-heading">Create survey</a>
                 <a href="#workspace-surveys">Workspace surveys</a>
+                {canManageStudies && (
+                  <a href="#research-studies">Research studies</a>
+                )}
                 {!publicCreator && (
                   <a
                     role="link"
@@ -754,6 +783,7 @@ export function Creator({
                     setQuestionType("single_choice");
                     setFollowUpWhen("");
                     setResearchWorkspaceId("");
+                    setStudyWorkspaceId("");
                     setOfferResearchConsent(false);
                     setWorkspaceId(event.target.value);
                   }}
@@ -1032,6 +1062,15 @@ export function Creator({
               setPreviewDefinition(null);
               previewTrigger.current?.focus();
             }}
+          />
+        )}
+        {canManageStudies && (
+          <ResearchStudies
+            key={"research:" + workspaceId}
+            workspaceId={workspaceId}
+            defaultRetentionPolicyId={
+              selectedWorkspace?.defaultRetentionPolicyId
+            }
           />
         )}
         {workspaces && workspaceId && !publicCreator && (

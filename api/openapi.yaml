@@ -22,6 +22,303 @@ tags:
 - name: Live Quiz Arena
   description: Development Live Poll and opt-in Game Show rooms, private scoring, explicit private score release, and the snapshot stream.
 paths:
+  /workspaces/{workspaceId}/research-studies:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: listResearchStudies
+      summary: List studies in this workspace
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { studies: { type: array, items: { $ref: '#/components/schemas/ResearchStudySummary' } } }, required: [studies], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: createResearchStudy
+      summary: Create an immutable study with external clearance and pinned survey versions
+      security: [{ universitySession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewResearchStudy' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResearchStudy' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/research-studies/{studyId}:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: readResearchStudy
+      summary: Read the protected study configuration
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResearchStudy' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /workspaces/{workspaceId}/research-studies/{studyId}/participants:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: assignStudyParticipant
+      summary: Allocate a participant to a stable study arm before recording a wave
+      security: [{ universitySession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { participantCode: { $ref: '#/components/schemas/ExternalStudyParticipant' } }, required: [participantCode], additionalProperties: false }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { assignedArm: { type: string } }, required: [assignedArm], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/research-studies/{studyId}/participant-links:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: issueStudyParticipantLink
+      summary: Issue a participant link and invalidate their previous link
+      security: [{ universitySession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { participantCode: { $ref: '#/components/schemas/ExternalStudyParticipant' } }, required: [participantCode], additionalProperties: false }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { path: { type: string } }, required: [path], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/research-studies/{studyId}/records:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: recordStudyObservation
+      summary: Record one observation per participant and wave
+      security: [{ universitySession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { participantCode: { $ref: '#/components/schemas/ExternalStudyParticipant' }, wave: { type: integer, minimum: 1 }, answers: { $ref: '#/components/schemas/ResearchAnswers' } }, required: [participantCode, wave, answers], additionalProperties: false }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { wave: { type: integer, minimum: 1 }, assignedArm: { type: string } }, required: [wave, assignedArm], additionalProperties: false }
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { wave: { type: integer, minimum: 1 }, assignedArm: { type: string } }, required: [wave, assignedArm], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/research-studies/{studyId}/withdrawals:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: withdrawStudyParticipant
+      summary: Stop further collection and exclude all participant waves from new exports, preserving held records until the hold ends
+      security: [{ universitySession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { participantCode: { $ref: '#/components/schemas/ExternalStudyParticipant' } }, required: [participantCode], additionalProperties: false }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { withdrawn: { type: boolean } }, required: [withdrawn], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/research-studies/{studyId}/export-jobs:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: queueResearchExport
+      summary: Queue an encrypted research archive with a maximum fifteen-minute lifetime
+      security: [{ universitySession: [] }]
+      responses:
+        '202':
+          description: Requester-scoped expiring export job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResearchExportJob' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: Study or export expired or invalidated }
+        '503': { description: Synthetic export worker key unavailable }
+  /workspaces/{workspaceId}/research-studies/{studyId}/export-jobs/{jobId}:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getResearchExportJob
+      summary: Check the requesting researcher's export and obtain a short-lived signed download path
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Requester-scoped expiring export job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResearchExportJob' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: Study or export expired or invalidated }
+        '503': { description: Synthetic export worker key unavailable }
+  /workspaces/{workspaceId}/research-studies/{studyId}/export-jobs/{jobId}/download/{signature}:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: signature, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' } }
+    get:
+      operationId: downloadResearchExportJob
+      summary: Download the current archive after requester, grant, withdrawal and expiry checks
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Encrypted-at-rest research ZIP authorised for this download
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Export is not ready }
+        '410': { description: Study or export expired or invalidated }
+        '503': { description: Synthetic export worker key unavailable }
+  /workspaces/{workspaceId}/research-studies/{studyId}/dispose:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: disposeExpiredStudy
+      summary: Dispose of an expired study when no pinned survey is held
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { disposed: { type: boolean } }, required: [disposed], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /workspaces/{workspaceId}/research-instruments/{surveyVersionId}:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: surveyVersionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: readStudyInstrument
+      summary: Read quantitative item codes from a compatible publication
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { items: { type: array, items: { type: object, properties: { code: { type: string }, label: { type: string }, type: { enum: [number, rating, nps] } }, required: [code, label, type], additionalProperties: false } } }, required: [items], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /study-participation:
+    post:
+      operationId: openResearchParticipation
+      summary: Read the study form and completed wave indicators for the current link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { link: { $ref: '#/components/schemas/ResearchParticipantLink' } }, required: [link], additionalProperties: false }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { title: { type: string }, items: { type: array, items: { $ref: '#/components/schemas/ResearchItem' } }, waves: { type: array, items: { type: object, properties: { wave: { type: integer, minimum: 1 }, label: { type: string }, completed: { type: boolean } }, required: [wave, label, completed], additionalProperties: false } }, waveItemTypes: { $ref: '#/components/schemas/StudyWaveItemTypes' }, expiresAt: { type: string, format: date-time } }, required: [title, items, waves, expiresAt, waveItemTypes], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /study-participation/records:
+    post:
+      operationId: submitResearchParticipation
+      summary: Submit a study wave through a current participant link
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { link: { $ref: '#/components/schemas/ResearchParticipantLink' }, wave: { type: integer, minimum: 1 }, answers: { $ref: '#/components/schemas/ResearchAnswers' } }, required: [link, wave, answers], additionalProperties: false }
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: { type: object, properties: { wave: { type: integer, minimum: 1 } }, required: [wave], additionalProperties: false }
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { type: object, properties: { wave: { type: integer, minimum: 1 } }, required: [wave], additionalProperties: false }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /health/live:
     get:
       tags:
@@ -1429,6 +1726,82 @@ paths:
           $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /admin/tools/research-studies:
+    get:
+      operationId: readResearchStudyToolSettings
+      description: Requires a University browser session and explicit system administrator authority.
+      security:
+      - universitySession: []
+      responses:
+        '200':
+          description: Current research studies mode and workspace approvals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearchConsentToolSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: changeResearchStudyToolSettings
+      description: Requires a University system administrator session and the configured same-origin request.
+      security:
+      - universitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                additionalProperties: false
+                required: [action, mode]
+                properties:
+                  action: { const: mode }
+                  mode: { enum: [off, university, approved] }
+              - type: object
+                additionalProperties: false
+                required: [action, workspaceId, subjectType, subjectId]
+                properties:
+                  action: { enum: [grant, revoke] }
+                  workspaceId: { type: string, format: uuid }
+                  subjectType: { enum: [user, group] }
+                  subjectId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Updated research studies mode and workspace approvals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearchConsentToolSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /workspaces/{workspaceId}/tools/research-studies:
+    parameters:
+    - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      operationId: readResearchStudyAccess
+      description: Checks runtime availability, University sign-in, workspace role and administrator policy.
+      security:
+      - universitySession: []
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Effective research studies access
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allowed]
+                properties:
+                  allowed: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorised'
   /admin/tools/research-consent:
     get:
       operationId: readResearchConsentToolSettings
@@ -2556,6 +2929,106 @@ components:
           schema:
             $ref: '#/components/schemas/ApiError'
   schemas:
+    ResearchParticipantLink:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+      description: Participant-only credential supplied in a link fragment and sent in the JSON body.
+    ExternalStudyParticipant:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{32,64}$'
+      description: Opaque externally assigned participant code, withheld from analytical exports.
+    ResearchAnswers:
+      type: object
+      additionalProperties: { type: [number, 'null'] }
+    StudyWaveItemTypes:
+      type: object
+      additionalProperties: { type: object, additionalProperties: { enum: [rating, nps, number] } }
+    ResearchItem:
+      type: object
+      additionalProperties: false
+      required: [code, label, min, max]
+      properties:
+        code: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+        label: { type: string }
+        min: { type: number }
+        max: { type: number }
+        measure:
+          type: string
+          enum: [nominal, ordinal, scale]
+          description: Numeric measurement level. New studies derive an omitted level from the published question types. Older stored studies can omit this field.
+        valueLabels: { type: object, additionalProperties: { type: string } }
+    ResearchScale:
+      type: object
+      additionalProperties: false
+      required: [code, label, items, method, minAnswered]
+      properties:
+        code: { type: string }
+        label: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, reverse]
+            properties:
+              code: { type: string }
+              reverse: { type: boolean }
+        method: { enum: [sum, mean] }
+        minAnswered: { type: integer, minimum: 1 }
+    ResearchExportJob:
+      type: object
+      required: [id, status, expiresAt, downloadUrl]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, completed, failed, too_large, expired, invalidated] }
+        expiresAt: { type: string, format: date-time }
+        downloadUrl: { type: [string, 'null'] }
+    NewResearchStudy:
+      type: object
+      required: [title, clearanceReference, retentionPolicyId, retentionDays, assignmentSeed, arms, items, scales, waves]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        clearanceReference: { type: string, minLength: 1, maxLength: 120 }
+        consentVersionReference: { type: string, minLength: 1, maxLength: 120 }
+        instrumentRightsReference: { type: string, minLength: 1, maxLength: 120 }
+        retentionPolicyId: { type: string, format: uuid }
+        retentionDays: { type: integer, minimum: 1 }
+        assignmentSeed: { type: string }
+        arms: { type: array, minItems: 2, maxItems: 32, items: { type: string } }
+        items: { type: array, minItems: 1, maxItems: 128, items: { $ref: '#/components/schemas/ResearchItem' } }
+        scales: { type: array, maxItems: 64, items: { $ref: '#/components/schemas/ResearchScale' } }
+        waves:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [wave, label, surveyVersionId]
+            properties:
+              wave: { type: integer, minimum: 1 }
+              label: { type: string }
+              surveyVersionId: { type: string, format: uuid }
+    ResearchStudySummary:
+      type: object
+      required: [id, title, workspaceId, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        workspaceId: { type: string, format: uuid }
+        title: { type: string }
+        expiresAt: { type: string, format: date-time }
+        noticeDue: { type: boolean, description: Included in list entries when evaluating the study's configured advance in-app notice window. }
+    ResearchStudy:
+      allOf:
+      - { $ref: '#/components/schemas/ResearchStudySummary' }
+      - { $ref: '#/components/schemas/NewResearchStudy' }
+      - type: object
+        required: [createdAt, waveVersionHashes, waveItemTypes]
+        properties:
+          createdAt: { type: string, format: date-time }
+          waveItemTypes: { $ref: '#/components/schemas/StudyWaveItemTypes' }
+          waveVersionHashes: { type: object, additionalProperties: { type: string, pattern: '^[a-f0-9]{64}$' } }
     TemplateCopySettings:
       type: object
       additionalProperties: false

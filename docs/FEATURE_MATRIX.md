@@ -25,7 +25,9 @@ This file tracks **development scope for all stages**. Production enablement is 
 
 ENG-016a covers one voluntary, fixed synthetic notice on each opted-in test distribution. Only anonymous single-choice surveys are supported in this path. The respondent sees the notice before completing the form. An accepted response and a separate minimal affirmative consent event commit together. The event stores no timestamp, actor, answer or response pointer. Declining sends no answer.
 
-The separate tables reduce direct data linkage. Privileged database transaction metadata and small cohorts can still support correlation. Academic consent wording, ethics approval, study authoring and retention, withdrawal, reproducible assignment, research scoring and export, longitudinal linking and production activation require separate evidence and approval.
+The separate tables reduce direct data linkage. Privileged database transaction metadata and small cohorts can still support correlation. The University manages academic consent wording and ethics approval before research starts.
+
+ENG-016 adds a separate pseudonymous study workflow for quantitative instruments. It covers repeat waves, reproducible allocation, scoring, withdrawal, retention and statistical exports. The research tool requires a University creator grant from the system administrator. See the [researcher guide](RESEARCH_STUDIES.md), [synthetic acceptance criteria](../evidence/ENG-016-studies/criteria.md) and [native JASP import](../evidence/ENG-016-studies/native-import.md). Production activation requires separate approval.
 
 ## Extended full-scope feature matrix
 
