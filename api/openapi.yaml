@@ -225,7 +225,7 @@ paths:
     get:
       tags: [Survey]
       operationId: listDueOwnerRetentionNotices
-      description: Current owners can read up to ten due notices across an entire workspace in expiry and survey ID order. Each page rechecks eligibility and active holds. A cursor from another workspace returns an empty page.
+      description: Current owners can read up to ten due notices across an entire workspace in expiry and survey ID order. Each page rechecks eligibility and active holds. A removed cursor or a cursor from another workspace returns an empty page.
       parameters:
       - name: cursor
         in: query

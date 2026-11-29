@@ -94,7 +94,9 @@ In **Workspace surveys**, a current owner can choose **View due notices** to
 find notices across the selected workspace. Each page lists up to ten surveys
 in earliest-deadline order, with survey ID as a tie-breaker. Choose
 **Next notices** or **Previous notices** to browse, or **Refresh notices** to
-return to the current first page. Choose the survey's review button to open
+return to the current first page. Each request reads current data. A removed
+cursor notice or an expired last page can leave a later page empty while
+earlier notices remain available. Choose the survey's review button to open
 its saved details and export. Changing workspaces closes the old notice list
 and survey details. Notices also appear on individual catalogue rows.
 

@@ -121,7 +121,11 @@ export function RetentionInbox({
             </ol>
           </>
         ) : (
-          <p role="status">No retention notices are due in this workspace.</p>
+          <p role="status">
+            {cursors.length === 1
+              ? "No retention notices are due in this workspace."
+              : "No further retention notices are due on this page."}
+          </p>
         ))}
       {page && cursors.length > 1 && (
         <button

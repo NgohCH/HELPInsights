@@ -6,7 +6,8 @@ import { retentionInboxFixture } from "../fixtures/retention-inbox.ts";
 test("an owner reviews and exports a due survey off the catalogue's first page, then changes workspace", async ({
   page,
 }, testInfo) => {
-  const { workspace, outside, ownerToken } = retentionInboxFixture();
+  const { workspace, outside, ownerToken, surveys, sql } =
+    retentionInboxFixture();
   await page.goto("/");
   await page.getByLabel("Development session token").fill(ownerToken);
   await page.getByRole("button", { name: "Open workspace" }).click();
@@ -51,6 +52,16 @@ test("an owner reviews and exports a due survey off the catalogue's first page, 
   expect(strFromU8(archive["responses.csv"])).toBe(
     "workshop_rating\r\nuseful\r\n",
   );
+  await inbox.getByRole("button", { name: "Previous notices" }).click();
+  await expect(inbox.getByRole("listitem")).toHaveCount(10);
+  sql(`UPDATE public.owner_retention_notices SET due_at=now()+interval '1 day'
+    WHERE survey_id IN ('${surveys[10]}','${surveys[11]}')`);
+  await inbox.getByRole("button", { name: "Next notices" }).click();
+  await expect(inbox.getByRole("status")).toHaveText(
+    "No further retention notices are due on this page.",
+  );
+  await inbox.getByRole("button", { name: "Previous notices" }).click();
+  await expect(inbox.getByRole("listitem")).toHaveCount(10);
   await page
     .getByRole("combobox", { name: "Workspace", exact: true })
     .selectOption(outside);
