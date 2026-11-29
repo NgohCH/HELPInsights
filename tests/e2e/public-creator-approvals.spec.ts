@@ -134,6 +134,69 @@ test("Admin Settings approves an existing public creator and revokes their signe
       FROM public.surveys WHERE workspace_id = '${workspace}' AND title = '${title}'`),
     ).toBe("multiple_choice");
 
+    const group = randomUUID();
+    sql(`INSERT INTO public.approved_identity_groups (id,label) VALUES ('${group}','Synthetic limits group');
+        INSERT INTO public.approved_identity_group_members VALUES ('${group}','${creator}');`);
+    await page.getByLabel("Creator tool").selectOption("response-limit");
+    await expect(page.getByLabel("Tool availability")).toHaveValue("all");
+    await page.getByLabel("Tool availability").selectOption("approved");
+    await page.getByRole("button", { name: "Save availability" }).click();
+    await expect(
+      page.getByText("Availability saved", { exact: true }),
+    ).toBeVisible();
+    async function openPublication() {
+      const checked = publicCreator.waitForResponse((r) =>
+        r.url().endsWith("/tools/response-limit"),
+      );
+      await saved.getByRole("button", { name: "Publish saved draft" }).click();
+      const access = await (await checked).json();
+      await saved
+        .getByRole("combobox", { name: "Audience" })
+        .selectOption("open");
+      return access.allowed;
+    }
+    expect(await openPublication()).toBe(false);
+    await expect(
+      saved.getByLabel("Response limit", { exact: true }),
+    ).toHaveCount(0);
+    await saved.getByRole("button", { name: "Cancel publication" }).click();
+    await page.getByLabel("Workspace ID", { exact: true }).fill(workspace);
+    await page.getByLabel("Approval type").selectOption("group");
+    await page.getByLabel("User or group ID").fill(group);
+    await page.getByRole("button", { name: "Add approval" }).click();
+    const revokeGroup = page.getByRole("button", {
+      name: "Revoke group " + group + " in workspace " + workspace,
+    });
+    await expect(revokeGroup).toBeVisible();
+    expect(await openPublication()).toBe(true);
+    await saved.getByLabel("Response limit", { exact: true }).fill("4");
+    await revokeGroup.click();
+    await expect(
+      page.getByText("Approval revoked", { exact: true }),
+    ).toBeVisible();
+    const deniedPublication = publicCreator.waitForResponse((r) =>
+      r.url().endsWith("/publish"),
+    );
+    await saved.getByRole("button", { name: "Publish version" }).click();
+    const rejected = await deniedPublication;
+    expect(rejected.request().postDataJSON().responseLimit).toBe(4);
+    expect(rejected.status()).toBe(403);
+    await expect(
+      saved.getByLabel("Response limit", { exact: true }),
+    ).toHaveValue("4");
+    await saved.getByRole("button", { name: "Cancel publication" }).click();
+    expect(await openPublication()).toBe(false);
+    const unlimitedPublication = publicCreator.waitForResponse((r) =>
+      r.url().endsWith("/publish"),
+    );
+    await saved.getByRole("button", { name: "Publish version" }).click();
+    expect((await unlimitedPublication).status()).toBe(201);
+    await page.getByLabel("Tool availability").selectOption("all");
+    await page.getByRole("button", { name: "Save availability" }).click();
+    await expect(
+      page.getByText("Availability saved", { exact: true }),
+    ).toBeVisible();
+
     const revoke = row.getByRole("button", { name: "Revoke approval" });
     sql(
       "DELETE FROM public.system_administrators WHERE user_id = '" +
@@ -186,6 +249,9 @@ test("Admin Settings approves an existing public creator and revokes their signe
       row.getByRole("button", { name: "Revoke approval" }),
     ).toHaveCount(0);
   } finally {
+    sql(
+      "UPDATE public.creator_tool_settings SET mode='all' WHERE tool='response-limit'",
+    );
     await context.close();
   }
 });

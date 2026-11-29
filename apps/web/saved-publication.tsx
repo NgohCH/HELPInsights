@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "./api.ts";
+import { useResponseLimit, ResponseLimitField } from "./response-limit.tsx";
 import { PublishAudience, usePublishAudience } from "./publish-audience.tsx";
 
 export type NewPublication = {
@@ -40,7 +41,6 @@ export function SavedPublication({
   onError: (message: string) => void;
 }) {
   const [form, setForm] = useState<"publish" | "end" | null>(null);
-  const [responseLimit, setResponseLimit] = useState("");
   const audience = usePublishAudience(
     form === "publish" ? workspaceId : "",
     token,
@@ -55,15 +55,17 @@ export function SavedPublication({
   useEffect(() => {
     if (form) formHeading.current?.focus();
   }, [form]);
-  const limit = responseLimit === "" ? undefined : Number(responseLimit);
-  const validLimit =
-    limit === undefined ||
-    (/^\d+$/.test(responseLimit) && limit >= 1 && limit <= 10_000);
+  const limit = useResponseLimit(
+    form === "publish" ? endpoint : "",
+    workspaceId,
+    token,
+    audience.mode === "open",
+  );
   const canPublish =
     hasQuestions &&
     !!audience.mode &&
     (audience.mode !== "university" || !!audience.policyId) &&
-    (audience.mode !== "open" || validLimit);
+    !limit.blocked;
 
   function cancel() {
     setForm(null);
@@ -90,13 +92,18 @@ export function SavedPublication({
             : {
                 eligibilityMode: mode,
                 ...(mode === "open" &&
-                  limit !== undefined && { responseLimit: limit }),
+                  limit.value !== undefined && { responseLimit: limit.value }),
               },
       });
       setForm(null);
       onPublished(data, mode === "open");
     } catch (failure) {
       if (audience.mode === "university") audience.refresh();
+      if (
+        limit.value !== undefined &&
+        (failure as { status?: number })?.status === 403
+      )
+        limit.refresh();
       onError(
         failure instanceof Error
           ? failure.message
@@ -138,7 +145,7 @@ export function SavedPublication({
             opener.current = event.currentTarget;
             audience.setMode("");
             audience.setSelectedId("");
-            setResponseLimit("");
+            limit.setText("");
             onError("");
             setForm("publish");
           }}
@@ -178,28 +185,7 @@ export function SavedPublication({
             disabled={saving}
             requiresSelection
           />
-          {audience.mode === "open" && (
-            <>
-              <label>
-                Response limit
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  aria-describedby={formId + "-response-limit"}
-                  aria-invalid={!validLimit}
-                  disabled={saving}
-                  value={responseLimit}
-                  onChange={(event) =>
-                    setResponseLimit(event.currentTarget.value)
-                  }
-                />
-              </label>
-              <p id={formId + "-response-limit"}>
-                Leave blank for unlimited responses, or enter a whole number
-                from 1 to 10,000.
-              </p>
-            </>
-          )}
+          <ResponseLimitField limit={limit} disabled={saving} />
           <div className="actions">
             <button
               type="button"

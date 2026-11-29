@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import test from "node:test";
 import { universityResearchAuthor } from "../fixtures/research-consent.ts";
 import { definition, surveyFixture } from "../fixtures/survey.ts";
@@ -76,6 +76,110 @@ async function conflict(response: Response, expectedMessage: string) {
   assert.match(requestId, /^[a-f0-9-]{36}$/);
   assert.deepEqual(body, { code: "CONFLICT", message: expectedMessage });
 }
+
+test("admin response-limit policy governs new versions and preserves existing receipts", async () => {
+  const fixture = await setup();
+  const { sql, publish, submit, workspace, stack } = fixture;
+  const principal = universityResearchAuthor(fixture);
+  const owner = sql(
+    `SELECT user_id FROM public.workspace_memberships WHERE workspace_id='${workspace}' AND role='owner'`,
+  );
+  const endpoint = stack.baseUrl() + "/api/v1/admin/tools/response-limit";
+  const settings = (body: object) =>
+    fetch(endpoint, {
+      method: "POST",
+      headers: principal,
+      body: JSON.stringify(body),
+    });
+  assert.equal((await settings({ action: "mode", mode: "off" })).status, 403);
+  sql(`INSERT INTO public.system_administrators VALUES ('${owner}')`);
+  const publicToken = randomBytes(32).toString("base64url");
+  const publicHash = createHash("sha256").update(publicToken).digest("hex");
+  const publicSubject = randomUUID();
+  const publicIssuer = "http://public-oidc-simulator:3002";
+  sql(`INSERT INTO public.workspace_memberships(workspace_id,user_id,role)
+        VALUES ('${fixture.outside}','${owner}','editor');
+      INSERT INTO public.public_creator_approvals(issuer,subject,user_id,workspace_id,approved_by)
+        VALUES ('${publicIssuer}','${publicSubject}','${owner}','${workspace}','${owner}');
+      SELECT public.issue_public_creator_session('${publicIssuer}','${publicSubject}',decode('${publicHash}','hex'));`);
+  const publicCreator = {
+    Cookie: "__Host-helpinsights-public-session=" + publicToken,
+    Origin: stack.baseUrl(),
+    "Content-Type": "application/json",
+  };
+  const set = async (body: object) =>
+    assert.equal((await settings(body)).status, 200);
+  try {
+    const original = await publish({ responseLimit: 1 });
+    assert.equal(original.status, 201);
+    const version = await original.json();
+    const key = randomUUID();
+    const first = await submit(version, key);
+    assert.equal(first.status, 201);
+    const receipt = await first.json();
+    await set({ action: "mode", mode: "off" });
+    assert.deepEqual(
+      sql(`BEGIN;
+      SET LOCAL ROLE helpinsights_app;
+      SET LOCAL helpinsights.actor_id = '${owner}';
+      INSERT INTO public.survey_versions (survey_id,version,definition,hash)
+      SELECT id,2,draft,repeat('0',64) FROM public.surveys WHERE id='${fixture.id}';
+      SELECT public.register_capped_publication(decode(repeat('a',64),'hex'),id,1)
+      FROM public.survey_versions WHERE survey_id='${fixture.id}' AND version=2;
+      SELECT has_function_privilege(current_user,'public.insert_capped_publication(bytea,uuid,integer)','EXECUTE');
+      ROLLBACK;`).split(/\r?\n/),
+      ["f", "f"],
+    );
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
+    assert.equal(
+      sql(
+        `SELECT count(*) FROM public.survey_versions WHERE survey_id='${fixture.id}'`,
+      ),
+      "1",
+    );
+    assert.equal((await publish({})).status, 201);
+    const retry = await submit(version, key);
+    assert.equal(retry.status, 200);
+    assert.deepEqual(await retry.json(), receipt);
+    await conflict(await submit(version), maxMessage);
+    await set({ action: "mode", mode: "university" });
+    assert.equal(
+      (await publish({ responseLimit: 1 }, publicCreator)).status,
+      403,
+    );
+    assert.equal((await publish({ responseLimit: 1 })).status, 403);
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 201);
+    await set({ action: "mode", mode: "approved" });
+    const grant = {
+      workspaceId: workspace,
+      subjectType: "user",
+      subjectId: owner,
+    };
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
+    await set({ action: "grant", ...grant });
+    assert.equal(
+      (await publish({ responseLimit: 1 }, publicCreator)).status,
+      201,
+    );
+    await set({ action: "grant", ...grant, workspaceId: fixture.outside });
+    const outside = await fetch(
+      stack.baseUrl() +
+        "/api/v1/workspaces/" +
+        fixture.outside +
+        "/tools/response-limit",
+      { headers: publicCreator },
+    );
+    assert.equal(outside.status, 200);
+    assert.deepEqual(await outside.json(), { allowed: false });
+    await set({ action: "revoke", ...grant, workspaceId: fixture.outside });
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 201);
+    await set({ action: "revoke", ...grant });
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
+  } finally {
+    await set({ action: "mode", mode: "all" });
+    sql(`DELETE FROM public.system_administrators WHERE user_id='${owner}'`);
+  }
+});
 
 test("a public publication cap atomically admits two new responses and preserves their exact retries", async () => {
   const { publish, submit, count, read, sql } = await setup();
@@ -355,6 +459,64 @@ test("migration 040 preserves a legacy receipt and restores a partially filled c
     END $$;`,
     );
     assert.equal(sql(after, count), "2/2");
+    const finalReceipt = sql(before, accept(limitedVersion, "b", "3"));
+    assert.match(finalReceipt, /^accepted\|/);
+    migrateThrough(41);
+    assert.equal(sql(before, count), "2/2");
+    const upgradeOwner = randomUUID();
+    sql(
+      before,
+      `INSERT INTO public.users(id,display_name) VALUES ('${upgradeOwner}','Sample publisher');
+      INSERT INTO public.workspace_memberships(workspace_id,user_id,role) VALUES ('${workspace}','${upgradeOwner}','owner')`,
+    );
+    function legacyRegistration() {
+      const newVersion = randomUUID();
+      return sql(
+        before,
+        `BEGIN;
+        SET LOCAL ROLE helpinsights_app;
+        SET LOCAL helpinsights.actor_id = '${upgradeOwner}';
+        INSERT INTO public.survey_versions(id,survey_id,version,definition,hash)
+        VALUES ('${newVersion}','${survey}',3,'{}',repeat('3',64));
+        SELECT public.register_capped_publication(${hash("c")},'${newVersion}',4);
+        ROLLBACK;`,
+      );
+    }
+    assert.equal(legacyRegistration(), "t");
+    assert.equal(
+      sql(
+        before,
+        "SELECT mode FROM public.creator_tool_settings WHERE tool='response-limit'",
+      ),
+      "all",
+    );
+    sql(
+      before,
+      "UPDATE public.creator_tool_settings SET mode='off' WHERE tool='response-limit'",
+    );
+    assert.equal(legacyRegistration(), "f");
+    assert.equal(
+      sql(before, accept(limitedVersion, "b", "2")),
+      limited.replace("accepted", "retry"),
+    );
+    assert.equal(
+      sql(before, accept(legacyVersion, "a", "1")),
+      receipt.replace("accepted", "retry"),
+    );
+    assert.equal(
+      sql(before, accept(limitedVersion, "b", "3")),
+      finalReceipt.replace("accepted", "retry"),
+    );
+    sql(
+      before,
+      `DO $$ BEGIN
+      PERFORM * FROM (${accept(limitedVersion, "b", "4")}) AS submission;
+      RAISE EXCEPTION 'Expected the upgraded cap to remain full';
+      EXCEPTION WHEN SQLSTATE 'P0401' THEN NULL;
+    END $$;`,
+    );
+    assert.match(sql(before, accept(legacyVersion, "a", "5")), /^accepted\|/);
+    assert.equal(sql(before, count), "2/2");
   } finally {
     postgres("dropdb", "-U", "helpinsights", after);
     postgres("dropdb", "-U", "helpinsights", before);

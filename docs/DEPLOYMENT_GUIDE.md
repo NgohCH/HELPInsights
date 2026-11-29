@@ -156,3 +156,9 @@ Set and approve actual RPO/RTO after a measured restore drill. Backups need sepa
 ## Public exposure policy
 
 Expose only necessary HTTPS survey endpoints and appropriately protected administrative routes. Do not expose PostgreSQL, Redis/queue, internal metrics, exception traces, server banners with precise versions, secrets or maintenance interfaces. Security is verified by testing rather than relying on obscurity.
+
+### Authorising response limits
+
+Migration 041 preserves existing published links and defaults the response-limit tool to All eligible creators. In Admin Settings, select **Public survey response limits** and choose Disabled, University creators, or Approved users and groups to narrow access. Each grant applies to the selected workspace. An approved public sign-in can use a local group grant there. Entra group grants require verified University membership. Changing the policy governs future limited publications. Existing limits and retries continue to work, and eligible creators can still publish an unlimited public survey.
+
+Use the matching application and migrated database. An older application cannot evaluate a restricted mode when registering a new cap and will reject that publication. During rehearsal, open the publication form with a synthetic creator, revoke permission before submitting, verify rejection, and check that an earlier limited link still honours its original receipt.

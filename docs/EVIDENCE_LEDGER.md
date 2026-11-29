@@ -340,6 +340,10 @@ WP-054 presenter keyboard recovery. Revised keyboard handoff and private-score r
 
 ENG-013 public survey response limit. Revision 73accd4 passed concurrent submission, invalid input, migration and restore checks. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
 
+ENG-013 administrator policy for response limits. Source `e409c11` passed 75 unit, five local PostgreSQL/HTTP and three Chromium tests. The upgrade retained filled quotas and receipts; a revoked public creator grant prevented creation of a new limited version. [Commands, corrections and review](../evidence/ENG-013-response-limit-policy/e409c11244a06cf1120f22f5e1e430c5bc6e6969.md)
+
+ENG-013 initial publication at `3983e89` passed 75 unit, five local database/API and three Chromium tests. The browser exercised first and saved publication, quota enforcement, a revoked grant and failure to refresh permission. [Commands, results and review](../evidence/ENG-013-first-publish-limit/3983e89add733be2fe3dfc699251f8867550bd7c.md)
+
 The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)
 
 Two synthetic mobile guests scanned the same capped public survey. PostgreSQL stored one answer and the second guest received the expected 409. The independent unlimited QR and export journeys passed. [Local commands and review](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
