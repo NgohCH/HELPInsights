@@ -278,6 +278,10 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 - Exact source `e7184309f1a0387b7a280807b63a504a9005b60d` passed four local PostgreSQL and HTTP cases and one Chromium and WebSocket journey. GitHub passed 62 unit, 108 PostgreSQL and HTTP, two security and 73 Chromium cases.
 - Review identified stale presenter authority and an expiry fixture that exceeded the existing database timeout. The reworked authorization and fresh fixture prove expired and revoked requests leave scores sealed. Both disposable stacks were removed. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md)
 
+WP-054 cohort at a11ff49. PostgreSQL stored 100 attempts. The local cohort and Chromium journey passed with isolated cleanup. [Exact evidence](../evidence/WP-054-game-cohort/a11ff492031ae2e3e854034135a5382ad44377d9.md)
+
 WP-054 presenter recovery. Source 7a6ec78 passed four PostgreSQL/HTTP cases and the real two-question Chromium journey. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
 
 WP-054 presenter keyboard recovery. Revised keyboard handoff and private-score restart passed alongside four database tests. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
+
+WP-054 real admission cooldown, fresh fixture HTTP connections, 13 serial integration tests and the Chromium restart journey passed with cleanup. [Cohort suite evidence](../evidence/WP-054-game-cohort/bff6b05d662a96ae3b43fa8e5ed4603ecb551d53.md)

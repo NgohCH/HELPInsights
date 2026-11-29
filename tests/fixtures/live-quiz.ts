@@ -43,6 +43,8 @@ export async function liveQuizFixture(
       headers: {
         ...(body ? { "Content-Type": "application/json" } : {}),
         ...(authorization ? { Authorization: authorization } : {}),
+        // Synchronous Docker assertions may outlast the server keep-alive window.
+        Connection: "close",
         ...defaultHeaders,
         ...headers,
       },
