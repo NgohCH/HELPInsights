@@ -329,3 +329,5 @@ WP-053 expired lobby QR. Source 4d7efc2 passed three local browser journeys and 
 - Review identified stale presenter authority and an expiry fixture that exceeded the existing database timeout. The reworked authorization and fresh fixture prove expired and revoked requests leave scores sealed. Both disposable stacks were removed. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md)
 
 ENG-018 release receipt. The synthetic CLI rehearsal preserved release identity for incomplete, failed and ready states. [Evidence and sample receipt](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)
+
+Source c87e9c63408c073e6e7f67ec7ad5026f08170420 passed 79 unit, 117 PostgreSQL/HTTP, two security and 82 Chromium tests. The runner confirmed cleanup of helpinsights-test-73323f7919db. Verified with gh run view 46204484185 --log. [Runtime results](https://github.com/NgohCH/HELPInsights/actions/runs/46204484185)
