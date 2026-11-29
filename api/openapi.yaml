@@ -3169,7 +3169,22 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Survey'
+            allOf:
+            - $ref: '#/components/schemas/Survey'
+            - type: object
+              properties:
+                retentionNotice:
+                  type: object
+                  description: Due advance notice visible to current workspace owners on an eligible closed survey.
+                  additionalProperties: false
+                  required: [expiryAt, protectedUntil]
+                  properties:
+                    expiryAt:
+                      type: string
+                      format: date-time
+                    protectedUntil:
+                      type: [string, 'null']
+                      format: date-time
         nextCursor:
           type:
           - string

@@ -353,3 +353,7 @@ ENG-018 release receipt. The synthetic CLI rehearsal preserved release identity 
 ## Operations test connections across synchronous fixtures
 
 Two operations tests in the Windows run at `be929a1` lost an HTTP socket. The repair closes connections around the synchronous test fixture setup and explicitly checks readiness after the restart. Windows passed five database/HTTP and three Chromium cases. Full CI on `6b2f4da` passed 80 unit, 122 database/HTTP, two security and 84 Chromium cases. [Commands, review and limitations](../evidence/ENG-017-operations-fixtures/6b2f4dadc4f90a38d3e4b2d153d77b3bd5a82763.md)
+
+## 2026-11-29 owner advance retention notice
+
+Exact source `2d9c1e8e0d83db4aa006a655d945d7a464016e0f` passed two focused PostgreSQL and HTTP tests, a Chromium export workflow, lint, type checking and 75 unit tests. The complete ordered local and hosted suites passed 118 PostgreSQL and HTTP, two security and 79 Chromium tests with disposable volume cleanup. A restored database preserved the notice and its original deadline. Independent review confirmed the existing closure transition rules and the owner read scope. The [evidence record](../evidence/ENG-010-owner-notices/2d9c1e8e0d83db4aa006a655d945d7a464016e0f.md) includes defects, remedies and remaining work.

@@ -14,6 +14,10 @@ Read `docs/PREFLIGHT_STOP_GATE.md`, `docs/EXECUTION_RUNBOOK.md`, `docs/CONTINUOU
 
 **Build mode:** all stages developed together in isolated branches; production deployment is gated. See [Autonomous Build Plan](docs/AUTONOMOUS_BUILD_PLAN.md).
 
+The local workspace can show an advance retention notice on an eligible closed
+survey and open its versioned export. The policy interval, owner visibility
+and remaining delivery work are described in the [retention guide](docs/DATA_RETENTION.md#owner-notices-before-expiry).
+
 ## What this is
 
 A self-hostable survey platform that combines low-friction authoring and respondent experience with advanced survey and academic research capabilities built under one integrated development programme. Modules can be deployed selectively after independent release verification. It is **not** a fork of LimeSurvey or Formbricks. No third-party proprietary code, UI assets or instruments may be copied without licensing review.
