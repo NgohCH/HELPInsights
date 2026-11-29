@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Pool } from "pg";
+import pg, { type Pool } from "pg";
 import { parseAnswers } from "../../packages/survey-runtime/answers.ts";
 import {
   InvalidInput,
@@ -232,6 +232,7 @@ export function respondentRoutes(
         throw universityEligibilityRequired();
       if (receipt.outcome === "consent_required") throw consentRequired();
       if (receipt.outcome === "closed") throw notFound();
+
       if (receipt.outcome === "conflict")
         throw new HttpError(
           409,
@@ -245,13 +246,19 @@ export function respondentRoutes(
     } catch (error) {
       writeClientError(
         response,
-        error instanceof RegistryUnavailable
+        error instanceof pg.DatabaseError && error.code === "P0401"
           ? new HttpError(
-              503,
-              "UNAVAILABLE",
-              "Eligibility verification is temporarily unavailable",
+              409,
+              "CONFLICT",
+              "This survey has reached its response limit",
             )
-          : error,
+          : error instanceof RegistryUnavailable
+            ? new HttpError(
+                503,
+                "UNAVAILABLE",
+                "Eligibility verification is temporarily unavailable",
+              )
+            : error,
         requestId,
       );
     }

@@ -92,3 +92,7 @@ WP-054 Game Show cohort is VERIFIED_LOCAL. Fifty guest connections completed two
 WP-054 presenter reload is VERIFIED_LOCAL for ended Game Shows awaiting score release. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
 
 WP-054 presenter keyboard recovery is VERIFIED_LOCAL on 6be03d9. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
+
+ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests and one mobile browser workflow passed. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
+
+Public survey QR and response limits are VERIFIED_LOCAL together on dc4562a. [Combined evidence](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)

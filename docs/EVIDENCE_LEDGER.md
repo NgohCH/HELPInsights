@@ -337,3 +337,9 @@ WP-054 cohort at a11ff49. PostgreSQL stored 100 attempts. The local cohort and C
 WP-054 presenter recovery. Source 7a6ec78 passed four PostgreSQL/HTTP cases and the real two-question Chromium journey. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
 
 WP-054 presenter keyboard recovery. Revised keyboard handoff and private-score restart passed alongside four database tests. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
+
+ENG-013 public survey response limit. Revision 73accd4 passed concurrent submission, invalid input, migration and restore checks. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
+
+The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)
+
+Two synthetic mobile guests scanned the same capped public survey. PostgreSQL stored one answer and the second guest received the expected 409. The independent unlimited QR and export journeys passed. [Local commands and review](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)

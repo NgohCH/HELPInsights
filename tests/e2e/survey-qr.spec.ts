@@ -1,5 +1,11 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Request } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type Page,
+  type Request,
+} from "@playwright/test";
 import { createRequire } from "node:module";
 import { definition, surveyFixture } from "../fixtures/survey.ts";
 
@@ -14,6 +20,22 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   browser,
   baseURL,
 }) => {
+  await verifyPublicQr(page, browser, baseURL, false);
+});
+test("a capped survey QR admits one mobile response and refuses the next scan", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await verifyPublicQr(page, browser, baseURL, true);
+});
+
+async function verifyPublicQr(
+  page: Page,
+  browser: Browser,
+  baseURL: string | undefined,
+  limited: boolean,
+) {
   const { workspace, ownerToken, retentionPolicy, sql } = surveyFixture();
   const headers = { Authorization: "Bearer " + ownerToken };
   const created = await page.request.post("/api/v1/surveys", {
@@ -38,13 +60,19 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   await page.getByLabel("Development session token").fill(ownerToken);
   await page.getByRole("button", { name: "Open workspace" }).click();
   await page.getByRole("button", { name: "Open " + definition.title }).click();
-  const details = page.getByRole("region", { name: "Saved survey details" });
-  const showQr = details.getByRole("button", { name: "Show survey QR code" });
+  const details = page.getByRole("region", {
+    name: "Saved survey details",
+  });
+  const showQr = details.getByRole("button", {
+    name: "Show survey QR code",
+  });
   await expect(showQr).toHaveCount(0);
   await details.getByRole("button", { name: "Publish saved draft" }).click();
   await details
     .getByRole("combobox", { name: "Audience" })
     .selectOption("open");
+  if (limited)
+    await details.getByLabel("Response limit", { exact: true }).fill("1");
   const traffic: Request[] = [];
   page.on("request", (request) => traffic.push(request));
   const publishing = page.waitForResponse((response) =>
@@ -54,7 +82,9 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   const published = await publishing;
   expect(published.status()).toBe(201);
   const version = await published.json();
-  const link = details.getByRole("link", { name: "Open new respondent link" });
+  const link = details.getByRole("link", {
+    name: "Open new respondent link",
+  });
   await expect(link).toHaveAttribute("href", "/respond/" + version.publicToken);
   const expectedUrl = new URL("/respond/" + version.publicToken, baseURL).href;
 
@@ -150,6 +180,39 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
       ),
     ).toEqual([[{ questionId: "rating", value: "useful" }]]);
 
+    if (limited) {
+      const laterGuest = await browser.newContext({
+        baseURL,
+        isMobile: true,
+        hasTouch: true,
+      });
+      try {
+        const later = await laterGuest.newPage();
+        await later.goto(decoded!.data);
+        await later
+          .getByRole("radio", { name: "Not useful", exact: true })
+          .check();
+        const submission = later.waitForResponse(
+          (response) =>
+            response.request().method() === "POST" &&
+            response.url().endsWith("/responses"),
+        );
+        await later.getByRole("button", { name: "Submit response" }).tap();
+        expect((await submission).status()).toBe(409);
+        await expect(later.getByRole("alert")).toHaveText(
+          "This survey has reached its response limit",
+        );
+        expect(
+          sql(
+            "SELECT count(*) FROM public.responses WHERE survey_version_id = '" +
+              version.id +
+              "'",
+          ),
+        ).toBe("1");
+      } finally {
+        await laterGuest.close();
+      }
+    }
     await details
       .getByRole("button", { name: "End response collection" })
       .click();
@@ -168,4 +231,4 @@ test("a public publication QR opens the pinned mobile survey and stops on closur
   } finally {
     await mobile.close();
   }
-});
+}
