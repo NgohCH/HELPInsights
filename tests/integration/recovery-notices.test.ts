@@ -4,11 +4,17 @@ import test from "node:test";
 import { recoveryNoticeFixture } from "../fixtures/recovery-notice.ts";
 import { surveyFixture } from "../fixtures/survey.ts";
 
+// The next fixture seeds its inbox using synchronous Docker and PostgreSQL calls.
+const requestHeaders = { Connection: "close" };
+const headers = (token: string) => ({
+  ...requestHeaders,
+  Authorization: "Bearer " + token,
+});
+
 test("only appointed operators see recovery notices and receipts are private and repeat-safe", async () => {
   const baseline = surveyFixture();
   const base = baseline.stack.baseUrl() + "/api/v1";
   const fixture = recoveryNoticeFixture(baseline);
-  const headers = (token: string) => ({ Authorization: "Bearer " + token });
   const list = (token: string, path = "/me/notices") =>
     fetch(base + path, { headers: headers(token) });
   const acknowledge = (token: string, id = fixture.recoveryId) =>
@@ -20,7 +26,10 @@ test("only appointed operators see recovery notices and receipts are private and
   const { first, second, recoveryId, detectionId, manualId } = fixture;
   const notices = await list(first.operatorToken);
   assert.equal(notices.status, 200);
-  assert.equal((await fetch(base + "/me/notices")).status, 401);
+  assert.equal(
+    (await fetch(base + "/me/notices", { headers: requestHeaders })).status,
+    401,
+  );
   for (const denied of [fixture.ownerToken, first.viewerToken]) {
     assert.equal((await list(denied)).status, 403);
     assert.equal((await acknowledge(denied)).status, 403);
@@ -30,7 +39,7 @@ test("only appointed operators see recovery notices and receipts are private and
   }
   const noSession = await fetch(
     base + "/me/notices/" + recoveryId + "/acknowledge",
-    { method: "POST" },
+    { method: "POST", headers: requestHeaders },
   );
   assert.equal(noSession.status, 401);
   const forged = await fetch(
@@ -155,7 +164,6 @@ test("a full inbox preserves older unread notices ahead of acknowledged history"
     RETURNING incident_id
   `).split("\n");
   const endpoint = stack.baseUrl() + "/api/v1/me/notices";
-  const headers = (token: string) => ({ Authorization: "Bearer " + token });
   const list = async (token: string) => {
     const response = await fetch(endpoint, { headers: headers(token) });
     assert.equal(response.status, 200);

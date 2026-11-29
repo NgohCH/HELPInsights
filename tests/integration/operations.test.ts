@@ -4,16 +4,23 @@ import { setTimeout as delay } from "node:timers/promises";
 import { event, operationsFixture } from "../fixtures/operations.ts";
 import { surveyFixture } from "../fixtures/survey.ts";
 
+// Synchronous Docker fixtures can outlive an idle connection between requests.
+const requestHeaders = { Connection: "close" };
+
 test("platform operations require an explicit role and preserve existing workspace boundaries", async () => {
   const fixture = surveyFixture();
   const api = fixture.stack.baseUrl() + "/api/v1";
   const authorize = (token: string) => ({
+    ...requestHeaders,
     Authorization: "Bearer " + token,
     "Content-Type": "application/json",
   });
   const incidentPath = api + "/admin/incidents";
   const healthPath = api + "/admin/health";
-  assert.equal((await fetch(healthPath)).status, 401);
+  assert.equal(
+    (await fetch(healthPath, { headers: requestHeaders })).status,
+    401,
+  );
 
   const owner = authorize(fixture.ownerToken);
   for (const path of [healthPath, incidentPath])
@@ -112,9 +119,13 @@ test("platform operations require an explicit role and preserve existing workspa
 test("only redacted append-only events persist across PostgreSQL and app restarts", async () => {
   const fixture = surveyFixture();
   const incidentPath = fixture.stack.baseUrl() + "/api/v1/admin/incidents";
-  assert.equal((await fetch(incidentPath)).status, 401);
+  assert.equal(
+    (await fetch(incidentPath, { headers: requestHeaders })).status,
+    401,
+  );
   const ops = operationsFixture(fixture);
   const headers = {
+    ...requestHeaders,
     Authorization: "Bearer " + ops.operatorToken,
     "Content-Type": "application/json",
   };
@@ -207,11 +218,16 @@ test("only redacted append-only events persist across PostgreSQL and app restart
   );
   const restartedBase = fixture.stack.baseUrl() + "/api/v1";
   const readyPath = restartedBase + "/health/ready";
+  let ready: Response | undefined;
   for (let attempt = 0; attempt < 20; attempt++) {
-    const ready = await fetch(readyPath).catch(() => undefined);
-    if (ready?.ok) break;
+    ready = await fetch(readyPath, { headers: requestHeaders }).catch(
+      () => undefined,
+    );
+    if (ready?.status === 200) break;
     await delay(250);
   }
+  assert.equal(ready?.status, 200, "restarted app must report ready");
+  assert.deepEqual(await ready.json(), { status: "ok" });
   assert.equal(
     fixture.sql(`
       SELECT component || ':' || state || ':' || severity || ':' || actor_id
