@@ -9,9 +9,11 @@ import { sendJson } from "./application.ts";
 import { researchConsentAllowed } from "./research-consent.ts";
 import {
   HttpError,
+  readCreatorProof,
   readSessionProof,
   readUniversitySessionProof,
   withActor,
+  withCreatorActor,
 } from "./sessions.ts";
 import { jsonBody, writeClientError } from "./surveys.ts";
 
@@ -26,7 +28,9 @@ export function toolSettingsRoutes(pool: Pool, researchConsentEnabled = false) {
     requestId: string,
   ) => {
     const workspaceTool =
-      /^\/api\/v1\/workspaces\/([^/]+)\/tools\/research-consent$/.exec(path);
+      /^\/api\/v1\/workspaces\/([^/]+)\/tools\/(research-consent|response-limit)$/.exec(
+        path,
+      );
     if (workspaceTool) {
       try {
         if (request.method !== "GET") {
@@ -34,6 +38,26 @@ export function toolSettingsRoutes(pool: Pool, researchConsentEnabled = false) {
           throw new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed");
         }
         const workspace = uuid(workspaceTool[1], "Workspace");
+        if (workspaceTool[2] === "response-limit") {
+          const proof = readCreatorProof(request);
+          const allowed = await withCreatorActor(
+            pool,
+            proof,
+            async (client) => {
+              const { rows } = await client.query<{ allowed: boolean }>(
+                "SELECT public.response_limit_allowed($1,$2,$3) AS allowed",
+                [
+                  proof.hash,
+                  proof.kind === "public" ? proof.issuer : null,
+                  workspace,
+                ],
+              );
+              return rows[0].allowed;
+            },
+          );
+          sendJson(response, 200, { allowed });
+          return true;
+        }
         const proof = readSessionProof(request);
         const allowed = await withActor(pool, proof, (client) =>
           researchConsentEnabled
@@ -47,7 +71,7 @@ export function toolSettingsRoutes(pool: Pool, researchConsentEnabled = false) {
       return true;
     }
     const tool =
-      /^\/api\/v1\/admin\/tools\/(template-copy|research-consent)$/.exec(
+      /^\/api\/v1\/admin\/tools\/(template-copy|research-consent|response-limit)$/.exec(
         path,
       )?.[1];
     if (!tool) return false;

@@ -16,6 +16,7 @@ type SurveySummary = {
   workspaceId: string;
   title: string;
   status: "draft" | "published" | "closed";
+  retentionNotice?: { expiryAt: string; protectedUntil: string | null };
 };
 type SurveyDetails = SurveySummary & {
   draft: SurveyDefinition | null;
@@ -141,6 +142,41 @@ export function WorkspaceSurveys({
                 Open {survey.title}
               </button>{" "}
               <span>{statusLabel[survey.status]}</span>
+              {survey.retentionNotice && (
+                <section aria-label={`Retention notice for ${survey.title}`}>
+                  <p>
+                    Retention period ends{" "}
+                    <time dateTime={survey.retentionNotice.expiryAt}>
+                      {new Date(
+                        survey.retentionNotice.expiryAt,
+                      ).toLocaleString()}
+                    </time>
+                    .
+                  </p>
+                  {survey.retentionNotice.protectedUntil && (
+                    <p>
+                      A hold protects this survey until{" "}
+                      <time dateTime={survey.retentionNotice.protectedUntil}>
+                        {new Date(
+                          survey.retentionNotice.protectedUntil,
+                        ).toLocaleString()}
+                      </time>
+                      .
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={editing || saving}
+                    onClick={(event) => {
+                      trigger.current = event.currentTarget;
+                      setSelectedId(survey.id);
+                    }}
+                  >
+                    Review survey and export
+                  </button>
+                </section>
+              )}
             </li>
           ))}
         </ul>
@@ -443,6 +479,7 @@ function SavedSurvey({
       )}
       {!editing && !preview && draft && etag && record?.survey.canEdit && (
         <SavedPublication
+          key={JSON.stringify([endpoint, workspaceId, publicCreator, token])}
           endpoint={endpoint}
           workspaceId={workspaceId}
           token={token}

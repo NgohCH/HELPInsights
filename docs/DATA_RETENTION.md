@@ -63,11 +63,37 @@ trigger bypass fall outside the row guards. A future disposal role must
 have narrowly scoped rights and no TRUNCATE or trigger-bypass privileges.
 This API provides no
 execution endpoint or worker for scheduled disposal. Workspace policy
-inheritance beyond the existing workspace default, notices, hold review
+inheritance beyond the existing workspace default, additional notifications, hold review
 and release workflows, derivative cleanup, and post-disposal tombstone
 replay remain separate acceptance scope. Removing the guard independently
 would remove hold protection. Preserve active holds and deadlines during
 any coordinated rollback or restore.
+
+## Owner notices before expiry
+
+A workspace retention policy can opt in to one advance interval. The optional
+`notice_days` is a whole number from one through the policy's
+`days_after_close`. Existing policies default to no interval. Synthetic policy
+provisioning sets it before closure. There is no platform-wide notice period.
+
+When an anonymous survey with ordinary open publications closes, PostgreSQL records
+one notice and its due time in the closure transaction. Later policy changes leave
+that notice intact. Earlier closures, surveys with restricted distributions, and
+surveys with a research consent version receive no notice in this release.
+
+A current workspace owner who loads the survey's page in **Workspace surveys**
+can see the notice from its due time until the original retention deadline.
+Choose **Review survey and export**, **View results** and **Export JASP CSV**
+to download an authorised version. On each read, the application checks the
+owner's membership and shows the latest active hold's expiry. If a hold
+extends past the retention deadline, the notice ends at the original deadline
+and the hold continues to protect the survey. Its status remains available
+in Operations.
+
+The workspace list is paginated. Owners must load or refresh the relevant
+page to see the notice. A cross-page reminder inbox, multiple advance
+intervals, post-deadline hold reminders, email delivery, policy administration
+and draft aging remain open. This workflow only displays an advance notice.
 
 ## Disposal preview and fixture proof
 

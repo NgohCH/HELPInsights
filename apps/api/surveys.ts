@@ -258,7 +258,9 @@ export function surveyRoutes(
             const cursorParam = url.searchParams.get("cursor");
             const cursor = cursorParam ? uuid(cursorParam, "Cursor") : null;
             const { rows } = await client.query(
-              `SELECT ${surveyColumns} FROM public.surveys
+              `SELECT ${surveyColumns}, CASE WHEN status = 'closed'
+                       THEN public.read_owner_retention_notice(id) END AS "retentionNotice"
+               FROM public.surveys
                WHERE workspace_id = $1 AND ($2::uuid IS NULL OR id > $2)
                ORDER BY id LIMIT $3`,
               [workspace, cursor, limit + 1],
@@ -266,7 +268,11 @@ export function surveyRoutes(
             return {
               status: 200,
               body: {
-                items: rows.slice(0, limit),
+                items: rows
+                  .slice(0, limit)
+                  .map(({ retentionNotice, ...survey }) =>
+                    retentionNotice ? { ...survey, retentionNotice } : survey,
+                  ),
                 nextCursor: rows.length > limit ? rows[limit - 1].id : null,
               },
             };
@@ -506,10 +512,21 @@ export function surveyRoutes(
             const {
               rows: [result],
             } = await client.query<{ registered: boolean }>(
-              "SELECT public.register_capped_publication($1, $2, $3) AS registered",
-              [tokenHash, version.id, responseLimit],
+              "SELECT public.register_capped_publication($1, $2, $3, $4, $5) AS registered",
+              [
+                tokenHash,
+                version.id,
+                responseLimit,
+                proof.hash,
+                proof.kind === "public" ? proof.issuer : null,
+              ],
             );
-            if (!result?.registered) throw conflict();
+            if (!result?.registered)
+              throw new HttpError(
+                403,
+                "FORBIDDEN",
+                "Response limits are unavailable for this creator in this workspace",
+              );
           }
           if (researchConsent === "synthetic") {
             const { rows } = await client.query<{ attached: boolean }>(

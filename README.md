@@ -14,6 +14,10 @@ Read `docs/PREFLIGHT_STOP_GATE.md`, `docs/EXECUTION_RUNBOOK.md`, `docs/CONTINUOU
 
 **Build mode:** all stages developed together in isolated branches; production deployment is gated. See [Autonomous Build Plan](docs/AUTONOMOUS_BUILD_PLAN.md).
 
+The local workspace can show an advance retention notice on an eligible closed
+survey and open its versioned export. The policy interval, owner visibility
+and remaining delivery work are described in the [retention guide](docs/DATA_RETENTION.md#owner-notices-before-expiry).
+
 ## What this is
 
 A self-hostable survey platform that combines low-friction authoring and respondent experience with advanced survey and academic research capabilities built under one integrated development programme. Modules can be deployed selectively after independent release verification. It is **not** a fork of LimeSurvey or Formbricks. No third-party proprietary code, UI assets or instruments may be copied without licensing review.
@@ -154,7 +158,7 @@ To publish a reopened draft, choose **Publish saved draft** and select who can r
 
 After publishing a public survey, select **Show survey QR code** beside the respondent link. Display it for scanning or use **Download survey QR code** to save a PNG. Save the image while the initial publication link is visible. The browser creates it locally using the current site address. Ending response collection also closes the link embedded in saved or printed copies.
 
-When publishing a saved survey for anyone with the link, enter an optional **Response limit** from 1 to 10,000. Leave it blank for unlimited responses. The limit applies to the new publication only. A full publication refuses new responses and still returns the original receipt for an identical retry. Earlier publication links keep their own settings.
+After saving the first draft, creators with access to **Public survey response limits** can enter a limit from 1 to 10,000 before choosing **Publish survey**. The same field is available when publishing a saved survey from the workspace. Choose anyone with the link and leave the field blank for unlimited responses. A full publication refuses new responses and still returns the original receipt for an identical retry. Earlier publication links keep their settings when an administrator changes tool access.
 
 The opted-in synthetic stack supports **Invitation link only** for an ordinary anonymous survey. The University or development creator publishes that audience, then generates one link for the current publication. Share the generated link with a synthetic test participant. Each link expires after 15 minutes and accepts one response. Opening it leaves the link available for submission. The results and JASP archive use the same publication as the accepted response.
 
@@ -166,7 +170,7 @@ During authoring, **Show a follow-up when** lets you attach a required text ques
 
 The disposable test stack also starts a private Person Registry simulator for synthetic eligibility checks. Tests publish a restricted test distribution, verify a synthetic credential, and collect an anonymous response. The default local stack uses open survey links. The temporary capability grants access to a restricted test link, and the separate `Idempotency-Key` handles retries of one submission. Simulator outages suspend new verification until recovery. Existing capabilities remain valid until expiry. [Project Listen development scope](docs/PROJECT_LISTEN.md#synthetic-registry-development-slice)
 
-Admin Settings manages template and synthetic research consent access by workspace, individually or through approved groups. The disposable test stack exercises Entra group claims and system-administrator registration, scoped use, renewal and revocation of integration clients. See the [API and administration guide](docs/API_GUIDE.md#creator-tool-settings).
+Admin Settings manages template copying, synthetic research consent and public survey response limits. Administrators can grant access by workspace to an individual or an approved group. The disposable test stack exercises Entra group claims and system-administrator registration, scoped use, renewal and revocation of integration clients. See the [API and administration guide](docs/API_GUIDE.md#creator-tool-settings).
 
 The disposable test runtime also supports a versioned, fixed synthetic consent notice on opted-in single-choice surveys. Declining leaves no response. Academic studies, governed research retention, and production activation require separate release evidence. [Research acceptance scope](docs/FEATURE_MATRIX.md#synthetic-research-consent-development-slice)
 
