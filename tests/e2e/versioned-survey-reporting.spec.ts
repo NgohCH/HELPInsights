@@ -1,7 +1,9 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { unzipSync } from "fflate";
+import type { Question } from "../../packages/survey-runtime/definition.ts";
+import type { Answer } from "../../packages/survey-runtime/answers.ts";
 import { definition, surveyFixture } from "../fixtures/survey.ts";
 
 test("authorized authors can inspect and export the older publication after closing the survey", async ({
@@ -30,23 +32,13 @@ test("authorized authors can inspect and export the older publication after clos
   const { id } = await created.json();
   const endpoint = "/api/v1/surveys/" + id;
   let revision = created.headers().etag;
-  async function publish(option: "useful" | "not_useful", count: number) {
+  async function publish(questions: Question[]) {
     const saved = await page.request.put(endpoint + "/draft", {
       headers: { ...headers, "If-Match": revision },
       data: {
         ...definition,
         title,
-        pages:
-          option === "useful"
-            ? definition.pages
-            : definition.pages.map((entry) => ({
-                ...entry,
-                questions: entry.questions.map((question) => ({
-                  ...question,
-                  code: "repeat_workshop",
-                  title: "Would you repeat the workshop?",
-                })),
-              })),
+        pages: [{ ...definition.pages[0], questions }],
       },
     });
     expect(saved.status()).toBe(200);
@@ -55,28 +47,77 @@ test("authorized authors can inspect and export the older publication after clos
       headers: { ...headers, "If-Match": revision },
     });
     expect(published.status()).toBe(201);
-    const version = (await published.json()) as {
-      id: string;
-      publicToken: string;
-    };
-    for (let index = 0; index < count; index++) {
-      const response = await page.request.post(
-        "/api/v1/public/s/" + version.publicToken + "/responses",
-        {
-          headers: { "Idempotency-Key": randomUUID() },
-          data: {
-            surveyVersionId: version.id,
-            answers: [{ questionId: "rating", value: option }],
-          },
-        },
-      );
-      expect(response.status()).toBe(201);
-    }
-    return version.id;
+    return (await published.json()) as { id: string; publicToken: string };
   }
-
-  const firstVersion = await publish("useful", 5);
-  const secondVersion = await publish("not_useful", 1);
+  async function submit(
+    version: { id: string; publicToken: string },
+    answers: Answer[],
+  ) {
+    const response = await page.request.post(
+      "/api/v1/public/s/" + version.publicToken + "/responses",
+      {
+        headers: { "Idempotency-Key": randomUUID() },
+        data: { surveyVersionId: version.id, answers },
+      },
+    );
+    expect(response.status()).toBe(201);
+  }
+  const rating: Question = {
+    ...definition.pages[0].questions[0],
+    type: "single_choice",
+  };
+  const first = await publish([
+    rating,
+    {
+      id: "mode",
+      code: "attendance_mode",
+      title: "Workshop attendance mode",
+      type: "dropdown",
+      required: false,
+      options: [
+        { code: "campus", label: "On campus" },
+        { code: "online", label: "Online" },
+      ],
+    },
+    {
+      id: "hours",
+      code: "practice_hours",
+      title: "Independent practice hours",
+      type: "number",
+      required: false,
+    },
+  ]);
+  const firstVersion = first.id;
+  await page.goto("/respond/" + first.publicToken);
+  await page.getByRole("radio", { name: "Useful", exact: true }).check();
+  await page
+    .getByRole("combobox", { name: "Workshop attendance mode" })
+    .selectOption("campus");
+  await page
+    .getByRole("spinbutton", { name: "Independent practice hours" })
+    .fill("1.25");
+  await page.getByRole("button", { name: "Submit response" }).click();
+  await expect(page.getByRole("status")).toHaveText("Response submitted");
+  for (const [mode, hours] of [
+    ["online", 0.5],
+    [null, 0],
+    ["campus", null],
+    ["online", 2.75],
+  ] as const) {
+    const answers: Answer[] = [{ questionId: "rating", value: "useful" }];
+    if (mode !== null) answers.push({ questionId: "mode", value: mode });
+    if (hours !== null) answers.push({ questionId: "hours", value: hours });
+    await submit(first, answers);
+  }
+  const later = await publish([
+    {
+      ...rating,
+      code: "repeat_workshop",
+      title: "Would you repeat the workshop?",
+    },
+  ]);
+  await submit(later, [{ questionId: "rating", value: "not_useful" }]);
+  const secondVersion = later.id;
   expect(
     (await page.request.post(endpoint + "/close", { headers })).status(),
   ).toBe(200);
@@ -216,9 +257,79 @@ test("authorized authors can inspect and export the older publication after clos
   const destination = test.info().outputPath("version-one.zip");
   await (await exported).saveAs(destination);
   const archive = unzipSync(await readFile(destination));
+  const decode = (name: string) =>
+    new TextDecoder("utf-8", { fatal: true }).decode(archive[name]);
+  const goldenRows = [
+    "useful,campus,1.25",
+    "useful,online,0.5",
+    "useful,,0",
+    "useful,campus,",
+    "useful,online,2.75",
+  ].sort();
+  const [header, ...rows] = decode("responses.csv").split("\r\n");
+  expect(rows.pop()).toBe("");
+  expect(header).toBe("workshop_rating,attendance_mode,practice_hours");
+  expect(rows.sort()).toEqual(goldenRows);
+  const stored: { rating: string; mode?: string; hours?: number }[] =
+    JSON.parse(
+      sql(`
+    SELECT jsonb_agg((SELECT jsonb_object_agg(a->>'questionId',a->'value') FROM jsonb_array_elements(r.answers) a))
+    FROM public.responses r WHERE r.survey_version_id='${firstVersion}'`),
+    );
+  for (const row of stored)
+    if (Object.hasOwn(row, "hours")) expect(typeof row.hours).toBe("number");
   expect(
-    new TextDecoder().decode(archive["responses.csv"]).split("\r\n"),
-  ).toEqual(["workshop_rating", ...Array(5).fill("useful"), ""]);
+    stored.map((row) => [row.rating, row.mode, row.hours].join(",")).sort(),
+  ).toEqual(goldenRows);
+
+  const book = decode("codebook.csv").split("\r\n");
+  expect(book).toEqual([
+    "variable_name,question_id,question_text,measurement_level,value_code,value_label,missing_codes,survey_version_id,questionnaire_version,order,transformation",
+    `workshop_rating,rating,How useful was the workshop?,nominal,useful,Useful,blank,${firstVersion},1,,coded option`,
+    `workshop_rating,rating,How useful was the workshop?,nominal,not_useful,Not useful,blank,${firstVersion},1,,coded option`,
+    `attendance_mode,mode,Workshop attendance mode,nominal,campus,On campus,blank,${firstVersion},1,,coded option`,
+    `attendance_mode,mode,Workshop attendance mode,nominal,online,Online,blank,${firstVersion},1,,coded option`,
+    `practice_hours,hours,Independent practice hours,scale,,,blank,${firstVersion},1,,`,
+    "",
+  ]);
+  expect(Object.keys(archive).sort()).toEqual([
+    "IMPORT_IN_JASP.md",
+    "codebook.csv",
+    "manifest.json",
+    "responses.csv",
+  ]);
+  const manifest = JSON.parse(decode("manifest.json"));
+  expect(manifest).toMatchObject({
+    surveyId: id,
+    surveyVersionId: firstVersion,
+    version: 1,
+    responseCount: 5,
+    format: "jasp_csv_bundle",
+    columns: ["workshop_rating", "attendance_mode", "practice_hours"],
+    privacyMode: "anonymous",
+    missingValues: "blank",
+  });
+  for (const name of ["responses.csv", "codebook.csv", "IMPORT_IN_JASP.md"]) {
+    expect(manifest.checksums[name]).toBe(
+      createHash("sha256").update(archive[name]).digest("hex"),
+    );
+  }
+  for (const name of Object.keys(archive)) {
+    const content = decode(name);
+    for (const privateValue of [
+      first.publicToken,
+      later.publicToken,
+      ownerToken,
+      outsiderToken,
+    ])
+      expect(content.includes(privateValue)).toBe(false);
+  }
+  await test
+    .info()
+    .attach("Synthetic multi-column JASP bundle", {
+      path: destination,
+      contentType: "application/zip",
+    });
 });
 
 test("an in-flight export stays on its publication when the creator publishes a new version", async ({
