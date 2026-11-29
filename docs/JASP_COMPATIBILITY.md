@@ -45,6 +45,8 @@ Generate `.sav` with supported variable labels, value labels and numeric types f
 - Manual: import Stage 1 bundle in the currently supported JASP desktop release and record variable-type corrections/screenshots; compare counts and values. Stage 3 manual `.sav` JASP import is a mandatory gate.
 - Report precise JASP version, OS, fixture version and test results in `docs/progress/WP-007.md` (Stage 1) or Stage 3 work package evidence.
 
+The [synthetic workshop import record](progress/WP-007.md) includes a browser-downloaded archive, golden values, codebook and exact checksums. JASP Desktop 0.99.0 on Windows inferred the two nominal columns and the scale column for this five-response sample. Its Descriptives output confirmed four numeric values, one missing, mean 1.125 and an observed minimum of zero.
+
 ## Explicit non-goals
 
 No JASP embedding, automated JASP analysis, forced JASP installation, reverse-engineered `.jasp` writer, or implied licence to redistribute JASP binaries. Do not claim that a CSV bundle automatically preserves native JASP column types/labels.

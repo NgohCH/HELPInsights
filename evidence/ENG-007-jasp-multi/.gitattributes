@@ -1,0 +1,2 @@
+# Keep the extracted browser download byte-identical to its ZIP members.
+*.csv -text
