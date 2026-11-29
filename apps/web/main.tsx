@@ -7,6 +7,7 @@ import { LiveQuiz } from "./live-quiz.tsx";
 import { Respondent } from "./respondent.tsx";
 import { FormalLearner, formalRoomPath } from "./live-formal-assessment.tsx";
 import { takeInvitationFromLocation } from "./survey-invitation.tsx";
+import { StudyParticipation, takeStudyLink } from "./study-participation.tsx";
 
 const target = document.getElementById("app");
 if (!target) throw new Error("Application root missing");
@@ -22,7 +23,10 @@ const syntheticInvitationLinks =
   target.dataset.syntheticInvitationLinks === "true";
 const publicCreatorSignIn = target.dataset.publicCreatorSignIn === "true";
 const assessmentRoom = formalRoomPath.exec(location.pathname)?.[1];
+const researchStudies = target.dataset.researchStudies === "true";
 if (token) root.render(<Respondent token={token} />);
+else if (researchStudies && location.pathname === "/study/participate")
+  root.render(<StudyParticipation link={takeStudyLink()} />);
 else if (syntheticInvitationLinks && location.pathname === "/invite")
   root.render(<Respondent invitation={takeInvitationFromLocation()} />);
 else if (location.pathname === "/live/assessment/join" || assessmentRoom)
@@ -36,6 +40,7 @@ else if (syntheticCaseHandoff && location.pathname === "/case-handoff")
 else if (location.pathname === "/admin/settings")
   root.render(
     <ToolSettings
+      researchStudies={researchStudies}
       universitySignIn={signInOptions.universitySignIn}
       publicCreatorSignIn={publicCreatorSignIn}
     />,
@@ -61,6 +66,7 @@ else if (
 else
   root.render(
     <Creator
+      researchStudies={researchStudies}
       {...signInOptions}
       publicCreatorSignIn={publicCreatorSignIn}
       syntheticCaseHandoff={syntheticCaseHandoff}

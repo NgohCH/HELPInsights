@@ -6,6 +6,7 @@ import { PublicCreatorApprovals } from "./public-creator-approvals.tsx";
 const tools = {
   "template-copy": "Template copying",
   "research-consent": "Research consent",
+  "research-studies": "Research studies",
   "response-limit": "Public survey response limits",
 } as const;
 type Tool = keyof typeof tools;
@@ -27,9 +28,11 @@ type Settings = { mode: Mode; grants: Grant[] };
 export function ToolSettings({
   universitySignIn,
   publicCreatorSignIn,
+  researchStudies = false,
 }: {
   universitySignIn: boolean;
   publicCreatorSignIn: boolean;
+  researchStudies?: boolean;
 }) {
   const [tool, setTool] = useState<Tool>("template-copy");
   const [adminAuthorized, setAdminAuthorized] = useState(false);
@@ -41,6 +44,7 @@ export function ToolSettings({
       <h1>Admin Settings</h1>
       <ToolPolicy
         key={tool}
+        researchStudies={researchStudies}
         universitySignIn={universitySignIn}
         tool={tool}
         setTool={setTool}
@@ -53,11 +57,13 @@ export function ToolSettings({
 }
 
 function ToolPolicy({
+  researchStudies,
   universitySignIn,
   tool,
   setTool,
   setAdminAuthorized,
 }: {
+  researchStudies: boolean;
   universitySignIn: boolean;
   tool: Tool;
   setTool: (tool: Tool) => void;
@@ -160,11 +166,15 @@ function ToolPolicy({
                 value={tool}
                 onChange={(event) => setTool(event.target.value as Tool)}
               >
-                {Object.entries(tools).map(([key, name]) => (
-                  <option value={key} key={key}>
-                    {name}
-                  </option>
-                ))}
+                {Object.entries(tools)
+                  .filter(
+                    ([key]) => key !== "research-studies" || researchStudies,
+                  )
+                  .map(([key, name]) => (
+                    <option value={key} key={key}>
+                      {name}
+                    </option>
+                  ))}
               </select>
             </label>
             <h2 id="tool-heading">{tools[tool]}</h2>
@@ -182,7 +192,7 @@ function ToolPolicy({
                 >
                   {Object.entries(modes)
                     .filter(
-                      ([key]) => tool !== "research-consent" || key !== "all",
+                      ([key]) => !tool.startsWith("research-") || key !== "all",
                     )
                     .map(([key, label]) => (
                       <option key={key} value={key}>

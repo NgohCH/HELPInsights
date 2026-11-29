@@ -1,0 +1,25 @@
+#research-studies fieldset {
+  min-width: 0;
+}
+#research-studies code {
+  overflow-wrap: anywhere;
+}
+#research-studies .research-study-view {
+  display: grid;
+  gap: 1rem;
+}
+#research-studies .research-study-view > h3,
+#research-studies .research-study-view > dl,
+#research-studies .research-study-view > p {
+  margin: 0;
+}
+#research-studies dt {
+  font-weight: 650;
+}
+#research-studies dd {
+  margin: 0 0 0.75rem;
+}
+#research-studies .research-study-view > .message:empty {
+  margin: 0;
+  padding: 0;
+}

@@ -28,5 +28,6 @@ corepack pnpm lint
 corepack pnpm typecheck
 corepack pnpm exec node --experimental-test-coverage --test tests/unit/*.test.ts
 corepack pnpm audit --audit-level=low
+node scripts/research-export-compatibility.ts
 corepack pnpm exec playwright install --with-deps chromium
 corepack pnpm test:stack

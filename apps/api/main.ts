@@ -26,6 +26,10 @@ import { retentionRoutes } from "./retention.ts";
 import { syntheticRegistry } from "./registry.ts";
 import { syntheticConsentEnabled } from "./research-consent.ts";
 import {
+  researchStudyRoutes,
+  syntheticStudiesEnabled,
+} from "./research-studies.ts";
+import {
   caseHandoffRoutes,
   syntheticCaseHandoffEnabled,
 } from "./case-handoff.ts";
@@ -157,6 +161,8 @@ const publicCreatorSignIn =
     : null;
 const registryGate = syntheticRegistry(process.env);
 const syntheticResearchConsent = syntheticConsentEnabled(process.env);
+const studiesEnabled = syntheticStudiesEnabled(process.env);
+const researchStudies = studiesEnabled ? researchStudyRoutes(pool) : null;
 const syntheticInvitationLinks = syntheticInvitationLinksEnabled(process.env);
 const invitations = syntheticInvitationLinks
   ? surveyInvitationRoutes(pool)
@@ -174,7 +180,11 @@ const respondents = respondentRoutes(
   syntheticResearchConsent,
   universityEligibility,
 );
-const toolSettings = toolSettingsRoutes(pool, syntheticResearchConsent);
+const toolSettings = toolSettingsRoutes(
+  pool,
+  syntheticResearchConsent,
+  studiesEnabled,
+);
 const publicCreatorApprovals =
   universitySignIn && publicProvider
     ? publicCreatorApprovalRoutes(pool, publicProvider.issuer)
@@ -261,6 +271,7 @@ const server = createApplication(
     (universitySignIn ? await universitySignIn(...args) : false) ||
     (publicCreatorSignIn ? await publicCreatorSignIn(...args) : false) ||
     (await sessions(...args)) ||
+    (researchStudies ? await researchStudies(...args) : false) ||
     (await features(...args)) ||
     (await surveys(...args)) ||
     (caseHandoffs ? await caseHandoffs(...args) : false) ||
@@ -287,6 +298,7 @@ const server = createApplication(
   syntheticTicketingDelivery,
   formalAssessmentEnabled,
   syntheticInvitationLinks,
+  studiesEnabled,
 );
 const closeLiveSockets = liveQuiz?.attachSockets(server);
 server.listen(3000, "0.0.0.0", () =>

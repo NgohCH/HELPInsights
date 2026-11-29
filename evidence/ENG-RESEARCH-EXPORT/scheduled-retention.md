@@ -1,0 +1,3 @@
+# Synthetic scheduled research retention
+
+The acceptance test uses real PostgreSQL, the restricted export worker role and an independently started worker in a labelled disposable Compose project. While the creator tool is disabled, an expired unheld study should be disposed, a held study should remain intact, and a future study should remain active. Clearing the pinned hold should trigger disposal of the expired study and cleanup of previously withdrawn participants in the future study. A retained disposal tombstone should suppress an older restored study. Repeat runs should preserve the resulting state. No institutional data or production worker is involved.

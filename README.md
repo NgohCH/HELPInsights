@@ -6,6 +6,8 @@ Read `docs/PREFLIGHT_STOP_GATE.md`, `docs/EXECUTION_RUNBOOK.md`, `docs/CONTINUOU
 
 # Survey Platform
 
+For quantitative studies, the synthetic development stack includes a University research workspace, participant wave forms, reproducible scoring and SPSS-format exports. [Research study guide](docs/RESEARCH_STUDIES.md)
+
 **Status:** Application development and synthetic acceptance are in progress.
 
 **Initial customer:** HELP University (Project Listen).  

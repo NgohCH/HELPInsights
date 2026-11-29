@@ -60,6 +60,7 @@ const accountSubjects = [
   "approval-member-api",
   "approval-admin-ui",
   "approval-member-ui",
+  "research-study-author",
 ];
 const publicSubjects = [
   "public-approved",

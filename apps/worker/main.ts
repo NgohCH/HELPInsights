@@ -17,6 +17,10 @@ const pool = new pg.Pool({
   statement_timeout: 10_000,
 });
 const recordIncidents = process.env.HELPINSIGHTS_EXPORT_INCIDENTS === "1";
+const syntheticStudyRetention =
+  process.env.NODE_ENV === "test" &&
+  process.env.HELPINSIGHTS_DEV_RESEARCH_RETENTION === "synthetic";
+const studyRetentionInterval = 5_000;
 const regularPollDelay = 300;
 const maxPollDelay = 2_400;
 const transportCodes = new Set([
@@ -136,9 +140,21 @@ function processExport() {
 
 try {
   let pollDelay = regularPollDelay;
+  let nextStudyRetention = 0;
   while (!shutdown.signal.aborted) {
     try {
       await processExport();
+      if (syntheticStudyRetention && Date.now() >= nextStudyRetention) {
+        nextStudyRetention = Date.now() + studyRetentionInterval;
+        // Autocommit each batch separately so study and survey locks release between queues.
+        try {
+          await pool.query("SELECT public.study_dispose_next_expired()");
+          await pool.query("SELECT public.study_purge_next_withdrawn()");
+        } catch (error) {
+          if (isTransportFailure(error)) throw error;
+          console.error("Synthetic research retention batch failed");
+        }
+      }
       await writeFile(
         "/tmp/helpinsights-export-worker.ready",
         String(Date.now()),

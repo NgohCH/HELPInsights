@@ -58,6 +58,7 @@ export function createApplication(
   syntheticTicketingDelivery = false,
   formalAssessment = false,
   syntheticInvitationLinks = false,
+  researchStudies = false,
 ) {
   return createServer(
     { requestTimeout: 15000, headersTimeout: 10000 },
@@ -73,6 +74,7 @@ export function createApplication(
       const requestId = randomUUID();
       const path = request.url?.split("?", 1)[0] ?? "";
       const publicPage =
+        (researchStudies && path === "/study/participate") ||
         /^\/respond\/[A-Za-z0-9_-]{43}$/.test(path) ||
         (syntheticCaseHandoff && path === "/case-handoff") ||
         (syntheticInvitationLinks && path === "/invite") ||
@@ -170,6 +172,8 @@ export function createApplication(
               syntheticTicketingDelivery +
               '" data-synthetic-invitation-links="' +
               syntheticInvitationLinks +
+              '" data-research-studies="' +
+              researchStudies +
               '"',
           ),
         );

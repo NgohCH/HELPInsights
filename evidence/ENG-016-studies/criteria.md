@@ -1,0 +1,12 @@
+# Synthetic quantitative study acceptance
+
+On Windows the entry checks ran on clean main at 5d5e443d13328a07a71810cd90eb3a9785a3c902. The preflight reported GitHub ADMIN, Docker 29.9.2, Compose v5.6.1, Node 24.22.1 and Corepack 0.36.0. The development branch uses pnpm 10.34.9. The local desktop-linux engine pulled postgres:16-alpine. The SQL test created and inserted a row, recovered its value after restart and removed the survey-preflight-eebf22e9988a container, network and volume. Git combined the previously verified export and fixture branches at 8569ec3 on the isolated research branch.
+
+The gap is RES-01 and RES-02 from the build plan. University research clearance and participant consent happen externally. For this development exercise a University researcher records synthetic observations under a study-specific pseudonym. An anonymous ordinary survey has no participant identifier and cannot be used to reconstruct study histories.
+
+- A system administrator explicitly enables the research studies tool for a University creator or approved workspace user/group. Exercise default-off, permitted use and revocation. The synthetic runtime has its own opt-in.
+- Create an externally cleared study with an immutable quantitative instrument, seeded allocation, scored scales and two waves pinned to compatible published versions in the same workspace. Reject an incompatible version. A department cannot broaden the retention period beyond its workspace policy.
+- Allocate a participant before an observation. A later wave must keep the same assignment, and concurrent or repeated recording must never duplicate or silently replace a wave. Compare stored numeric values, missing answers and reverse-scored scales with independently worked examples.
+- Download a reproducible labelled SAV and R-ready data, score and wave definitions, codebook and checksums in the browser. Verify with independent readers and JASP. Omit external participant codes, raw identities, session material and clearance references from analytical data.
+- Withdraw a participant across waves. Observe the database and download after withdrawal, and check that an old code cannot repopulate removed records. Exercise expiry, hold, disposal and database restore, including the disposition of withdrawn data after restoring an older archive.
+- Run focused tests first, followed by the complete real PostgreSQL and Chromium suites, hosted CI and independent source review. Native desktop import and production acceptance are recorded separately.
