@@ -81,6 +81,7 @@
 | ENG-010 workspace-wide due notices | VERIFIED_INTEGRATION | Owner-only paginated notice list, hold visibility, survey export and workspace switching passed in local Chromium and PostgreSQL and the full hosted suite. [Evidence and UI screenshots](../evidence/ENG-010-retention-inbox/694f7ad6aebfca7dca39eef3b84049b5520962f3.md). |
 | Combined publication, retention and operations candidate | VERIFIED_INTEGRATION | Exact `c7b4f72` passed 80 unit, 125 PostgreSQL/HTTP, two security and 86 Chromium tests on Windows and in hosted CI. [Verification and UI walkthroughs](../evidence/ENG-INTEGRATION/c7b4f7269c150ae1ea6c64af2991b608f501d266.md) |
 | Combined publication permissions and workspace owner inbox | VERIFIED_INTEGRATION | Exact `5988723` passed 80 unit, 126 PostgreSQL/HTTP, two security and 88 Chromium tests on Windows and GitHub. [Four UI screenshots, commands and outcomes](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md) |
+| ENG-007 mixed-column JASP import | VERIFIED_NATIVE_SAMPLE | Real Chromium exported five anonymous responses. JASP Desktop 0.99.0 preserved nominal codes, two missing cells and numeric zero, and reproduced the practice-hours summary. [Archive and desktop evidence](progress/WP-007.md). |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
