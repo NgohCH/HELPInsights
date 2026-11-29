@@ -81,3 +81,5 @@
 See [the evidence ledger](EVIDENCE_LEDGER.md).
 
 ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests and one mobile browser workflow passed. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
+
+Public survey QR and response limits are VERIFIED_LOCAL together on dc4562a. [Combined evidence](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
