@@ -14,8 +14,8 @@ Read `docs/PREFLIGHT_STOP_GATE.md`, `docs/EXECUTION_RUNBOOK.md`, `docs/CONTINUOU
 
 **Build mode:** all stages developed together in isolated branches; production deployment is gated. See [Autonomous Build Plan](docs/AUTONOMOUS_BUILD_PLAN.md).
 
-The local workspace can show an advance retention notice on an eligible closed
-survey and open its versioned export. The policy interval, owner visibility
+Workspace owners can review due retention notices across all catalogue pages
+and open the selected survey's versioned export. The policy interval, owner visibility
 and remaining delivery work are described in the [retention guide](docs/DATA_RETENTION.md#owner-notices-before-expiry).
 
 ## What this is

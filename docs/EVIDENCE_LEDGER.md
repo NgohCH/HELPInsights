@@ -344,6 +344,8 @@ ENG-013 administrator policy for response limits. Source `e409c11` passed 75 uni
 
 ENG-013 initial publication at `3983e89` passed 75 unit, five local database/API and three Chromium tests. The browser exercised first and saved publication, quota enforcement, a revoked grant and failure to refresh permission. [Commands, results and review](../evidence/ENG-013-first-publish-limit/3983e89add733be2fe3dfc699251f8867550bd7c.md)
 
+ENG-013 delayed permissions at `f9863cc` passed 75 unit, five local database/API and one two-workspace Chromium test. The test delayed real permission results in both directions and asserted the stored publication settings. [Commands, results and review](../evidence/ENG-013-workspace-limit-switch/f9863ccca193460decadc639b6c7166b9c03a34d.md)
+
 The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)
 
 Two synthetic mobile guests scanned the same capped public survey. PostgreSQL stored one answer and the second guest received the expected 409. The independent unlimited QR and export journeys passed. [Local commands and review](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
@@ -362,6 +364,16 @@ On Windows, corepack.cmd pnpm test:stack at be929a141f9f633a07bffa5e58360f95a13b
 
 Combined candidate 771c615d47d8e3a8735aee9bd28526a1f50541e7 passed 80 unit, 122 PostgreSQL/HTTP, two security and 84 Chromium checks locally and on GitHub. Both stacks confirmed cleanup. [Commands, outcomes, source review and outstanding checks](../evidence/ENG-INTEGRATION/771c615d47d8e3a8735aee9bd28526a1f50541e7.md)
 
+## 2026-11-29 workspace-wide due notices
+
+Source `694f7ad6aebfca7dca39eef3b84049b5520962f3` passed the full hosted suite with 75 unit, 119 PostgreSQL and HTTP, two security and 80 Chromium tests. The focused local PostgreSQL and Chromium checks passed the workspace change and later-page empty-state regression, restored old and new notices, and inspected the indexed read on 4,014 synthetic notices. [Exact evidence and screenshots](../evidence/ENG-010-retention-inbox/694f7ad6aebfca7dca39eef3b84049b5520962f3.md)
+
 ## Combined initial publication, permissions and owner retention
 
 The Windows and GitHub source runs for `c7b4f7269c150ae1ea6c64af2991b608f501d266` each passed 80 unit, 125 PostgreSQL/HTTP, two security and 86 Chromium cases, including the operations regressions and migration restore paths. Both runs confirmed disposable cleanup. Independent review found no integration blocker. [Full record and UI walkthroughs](../evidence/ENG-INTEGRATION/c7b4f7269c150ae1ea6c64af2991b608f501d266.md)
+
+## Combined publication permissions and workspace owner inbox
+
+Exact `5988723258b3c6632ab74ac76b5f9ca6c06c39fe` passed 296 tests in each of two independent runs on Windows and GitHub, with confirmed disposal of both PostgreSQL volumes. The migrations matched the previously reviewed files and an independent source review checked the combined UI and access scopes. [Commands, outcomes, limits and UI walkthrough](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md) and [draft PR #90](https://github.com/NgohCH/HELPInsights/pull/90)
+
+On 29 November 2026 JASP Desktop 0.99.0 loaded the synthetic export from dc4562a on Windows. Python zipfile and hashlib confirmed the opened CSV matched the archived responses.csv. The imported column and five values matched the verified survey results. [Screenshot and CSV digest](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md#native-jasp-import)
