@@ -4,6 +4,7 @@ const flags = process.argv.slice(2);
 const optionalFlags = [
   "--public-creators",
   "--classroom",
+  "--game-show",
   "--formal-assessment",
 ];
 const usage =
@@ -20,6 +21,7 @@ if (flags.some((flag) => !optionalFlags.includes(flag))) {
 const components = {
   publicCreators: flags.includes("--public-creators"),
   classroom: flags.includes("--classroom"),
+  gameShow: flags.includes("--game-show"),
   formalAssessment: flags.includes("--formal-assessment"),
 };
 
@@ -101,6 +103,11 @@ const steps = [
     "classroom",
     "Verify HTTPS and WebSocket upgrade through the target proxy. Use a synthetic University presenter and two synthetic participants to prove the room survives reconnect, feedback stays private until the presenter reveals it and each participant sees only their own private score.",
     components.classroom,
+  ],
+  [
+    "game-show",
+    "Verify the Game Show prerequisites in the deployment guide and HTTPS WebSocket upgrades through the target proxy. Confirm an expired PIN refuses new guests. On the presenter screen, verify the PIN, QR preview and download disappear and the manual guest join link remains. After an app restart, reconnect two synthetic guests to the same room and verify the question deadline and submitted answers persist. End the game, confirm scores stay hidden, then release scores and verify each guest sees only their own score.",
+    components.gameShow,
   ],
   [
     "formal-assessment",
