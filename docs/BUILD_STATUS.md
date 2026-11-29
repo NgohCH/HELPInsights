@@ -76,6 +76,7 @@
 | WP-053 synthetic live lobby QR | VERIFIED_LOCAL | Exact c2a5317b6c4d passed four focused PostgreSQL and Chromium journeys with real WebSockets and the full hosted runtime. Physical and deployed-origin scanning remain open. [Exact evidence](../evidence/WP-053-live-join-qr/c2a5317b6c4de6d35904f79b34fd04fb2627117b.md) |
 | Combined synthetic survey and live lobby QR | VERIFIED_INTEGRATION | Exact 2f3e47ad6c1d passed 77 unit, 113 PostgreSQL and HTTP, two security, and 81 Chromium tests locally and on GitHub. [Exact evidence](../evidence/ENG-INTEGRATION/2f3e47ad6c1dd88c4d07d10e489596f82fe5111b.md) |
 | WP-054 synthetic Game Show private scores | VERIFIED_LOCAL | Exact e7184309f1a0 passed four focused PostgreSQL and HTTP cases, Chromium and WebSockets, and full GitHub runtime. Presenter reload before release remains open. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md) |
+| Combined survey, Game Show and deployment candidate | VERIFIED_INTEGRATION | Public response limits and QR, presenter reload, score release, 50 concurrent participants and deployment checks passed at 771c615 on Windows and GitHub. [Commands and results](../evidence/ENG-INTEGRATION/771c615d47d8e3a8735aee9bd28526a1f50541e7.md) |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
@@ -86,5 +87,17 @@ WP-053 lobby PIN expiry display is VERIFIED_INTEGRATION on the feature branch. [
 Production release remains BLOCKED. GitHub reports main is unprotected and the repository has one collaborator with write access. An additional eligible reviewer and maintainer authorization are required for enforced independent approvals. [Release gate](../evidence/ENG-INTEGRATION/main-release-gate-2026-11-29.md)
 
 Combined lobby expiry and score release remains IMPLEMENTED_UNVERIFIED pending a complete local rerun with both Registry test connections fixed.
+
+WP-054 Game Show cohort is VERIFIED_LOCAL. Fifty guest connections completed two timed questions and retrieved private scores. [Exact evidence](../evidence/WP-054-game-cohort/a11ff492031ae2e3e854034135a5382ad44377d9.md)
+
+WP-054 presenter reload is VERIFIED_LOCAL for ended Game Shows awaiting score release. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
+
+WP-054 presenter keyboard recovery is VERIFIED_LOCAL on 6be03d9. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
+
+ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests and one mobile browser workflow passed. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
+
+Public survey QR and response limits are VERIFIED_LOCAL together on dc4562a. [Combined evidence](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
+
+Deployment readiness receipt binding is VERIFIED_LOCAL at 2114c03. The synthetic rehearsal records the target and digest. [Evidence](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)
 
 Combined source be929a1 is BLOCKED on the Windows full-stack gate. The Registry recovery passed. Three other test fixtures lost an idle HTTP connection. Candidate verification continues on the development branches identified in the ledger.

@@ -39,6 +39,8 @@ If a required acceptance check fails, stop activation and record the failure. If
 
 Before a migration rehearsal, seed a synthetic template approval, a published synthetic consent notice and an integration client. Drain and stop earlier application instances before migrating from schema 019. Schema readiness checks require the running image and migration ledger to match. Start the matching candidate after migrations; prove template settings, existing consent and scoped client access and review the recorded audit. The template settings SQL entry points remain compatible through the upgrade. Synthetic consent publication uses the new application's protected database entry point.
 
+Before applying migration 040, drain and stop earlier application instances. Start only the matching application version after migration and wait for readiness to confirm the exact ledger. PostgreSQL rejects a new submission to a full publication even if an older application reaches the database. The matching application translates that refusal to the documented conflict response.
+
 Keep integration endpoints disabled while restoring a database. A snapshot may contain credentials or grants that were replaced or revoked after that backup. Reconcile grants and client state against the approved change record. Revoke and re-register affected clients if their current authorization cannot be established. Verify revoked credentials fail, scoped credentials work, and audit records are available before re-enabling access. Use a matching database backup and image if a schema downgrade is required.
 
 ## Local development first run
@@ -86,6 +88,14 @@ The normal installer and deployment checklist do not launch this rehearsal. Real
 
 ## Wizard checklist and readiness evidence
 
+For a release review, pass the approved target alias and the immutable application image digest together. The JSON receipt records them in `release.target` and `release.digest`, including on failed or incomplete runs. Use the target alias from the release record and a nonsecret digest verified separately against your artifact registry. A rehearsal run that omits both options produces an unbound receipt.
+
+Example for a fictional target and digest:
+
+```text
+corepack pnpm deploy:checklist --target=synthetic-campus --release-digest=sha256:abababababababababababababababababababababababababababababababab
+```
+
 The operator completes the checklist for the selected environment and audience. Show each check as pending, passed, failed, or skipped for a documented optional component. Record evidence and remediation for failed steps. Required checks must pass before the wizard marks the checklist ready for review. Keep the receipt with the exact deployment target, release digest and supporting evidence in the release record.
 
 - [ ] Release and host. Verify the release digest, supported runtime, DNS, HTTPS, network access, capacity, database and storage.
@@ -94,6 +104,7 @@ The operator completes the checklist for the selected environment and audience. 
 - [ ] Approved public creators. If enabled, verify the approved external issuer, app registration, exact /auth/public/callback URL and protected identity database access. Confirm an existing owner or editor can sign in through an active workspace approval. Revoke a synthetic grant and verify the active session loses access. Keep research and system administration unavailable to that public session.
 - [ ] Survey audiences. Submit to a public survey without University sign-in. For each enabled University-only distribution, verify its approved policy version, eligible acceptance and ineligible denial. Use authorised test accounts and synthetic answers.
 - [ ] Classroom Learning. If enabled, verify HTTPS and WebSocket upgrades through the proxy and validate stable connections with a synthetic University presenter and two synthetic guests. Confirm reconnect restores the same room, hints and feedback follow the presenter, and each participant sees only their own private score after reveal.
+- [ ] Game Show. If enabled, complete the [Game Show preparation and rehearsal](#game-show-preparation-and-rehearsal) and include `--game-show` in the checklist invocation.
 - [ ] Formal Assessment. If enabled, confirm the approved University provider and pinned eligibility policy, and verify an ineligible signed-in user is denied room access. Use synthetic participants to verify HTTPS and WebSocket upgrades through the target proxy, presenter-controlled private score release after ending, and recovery of the same attempts and individual scores after an app restart.
 - [ ] Integrations. For each enabled application, record its owner, approved permissions and workspace scope. Verify one permitted call, one out-of-scope denial and denial after revocation. Record any optional integration left off.
 - [ ] Data and recovery. Review the migration plan, verify database readiness, test backup restoration and smoke-test creation, publication, response and permitted export.
@@ -106,6 +117,14 @@ For a Formal Assessment target, add `--formal-assessment`. Select **University**
 Select public, University, or both, then indicate whether approved external API integrations are enabled. Answer each prompt after checking its evidence. The command prints a redacted `DEPLOYMENT_CHECKLIST` receipt with the operator's attestations. `READY_FOR_REVIEW` means all applicable steps were attested. `BLOCKED` and `INCOMPLETE` return a nonzero exit code. Activation and approval follow the University deployment process.
 
 The local installation demo verifies the disposable development journey independently. Production host provisioning, institutional verification, and approved activation remain open.
+
+### Game Show preparation and rehearsal
+
+1. Prepare a matching application image and PostgreSQL migration ledger including migrations 038 and 039 for timed questions and private score release. Set `LIVE_QUIZ_ENABLED=true` and `LIVE_GAME_SHOW_ENABLED=true` in the candidate environment. Supply a stable, protected `LIVE_QUIZ_PIN_KEY` of at least 32 bytes across instances and restarts. Use the University application HTTPS origin. If you specify `LIVE_QUIZ_ORIGIN`, it must match. Configure the reverse proxy to forward WebSocket upgrades at `/api/v1/live-sessions/{roomId}/socket` on that origin.
+2. Use a synthetic signed University workspace owner or editor to publish an open anonymous survey containing two unconditional single-choice questions. Choose **Present a Game Show**, set each correct answer and a duration from 5 to 120 seconds. In a separate rehearsal lobby, open the QR preview and keep the room in its lobby state until the issued 30-minute PIN expires. Confirm the presenter sees an expiry message, the PIN, QR preview and download disappear, and the manual guest join link remains. Verify a new guest cannot enter with the expired PIN.
+3. In the active rehearsal lobby, join two synthetic guests through `/live/join` before expiry. Use separate browser sessions and keep the guest pages open. Start a question and give the two guests different answers. Restart the application with its PostgreSQL data preserved. Confirm the presenter and guest sockets reconnect through the proxy to the same room and question. Check that the deadline did not reset and submitted votes were counted once.
+4. End the game and confirm neither guest can read a score. On the presenter page choose **Release scores**. Each guest who answered uses **View my score** and sees only their own expected total. Record the release digest, room state transitions and observed outcomes, excluding PINs and participant credentials.
+5. Run `corepack pnpm deploy:checklist --game-show`, adding other enabled component flags as needed. Answer the Game Show prompt against the rehearsal evidence. A failed or missing attestation prevents readiness.
 
 ## Required operational commands (to be implemented)
 

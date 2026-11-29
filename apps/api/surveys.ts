@@ -376,6 +376,7 @@ export function surveyRoutes(
                   "eligibilityMode",
                   "researchConsent",
                   "universityPolicyId",
+                  "responseLimit",
                 ]);
           const eligibilityMode =
             publishOptions.eligibilityMode === undefined
@@ -398,6 +399,22 @@ export function surveyRoutes(
               "FORBIDDEN",
               "Public creators can publish ordinary surveys for anyone with the link",
             );
+          const { responseLimit, researchConsent } = publishOptions;
+          if (responseLimit !== undefined) {
+            if (
+              typeof responseLimit !== "number" ||
+              !Number.isInteger(responseLimit) ||
+              responseLimit < 1 ||
+              responseLimit > 10_000
+            )
+              throw new InvalidInput(
+                "Response limit must be a whole number from 1 to 10,000",
+              );
+            if (eligibilityMode !== "open" || researchConsent !== undefined)
+              throw new InvalidInput(
+                "Response limits require an ordinary public survey",
+              );
+          }
           let policyId: string | null = null;
           if (eligibilityMode === "university") {
             if (!universityEligibility)
@@ -426,7 +443,6 @@ export function surveyRoutes(
               "A University policy requires a University-only survey",
             );
           }
-          const researchConsent = publishOptions.researchConsent;
           if (researchConsent !== undefined && eligibilityMode !== "open")
             throw new InvalidInput(
               eligibilityMode === "registry-synthetic"
@@ -480,10 +496,21 @@ export function surveyRoutes(
             [id, definition, digest(definition).toString("hex")],
           );
           const publicToken = randomBytes(32).toString("base64url");
-          await client.query(
-            "INSERT INTO public.distributions (token_hash, survey_version_id, eligibility_mode, university_policy_id) VALUES ($1, $2, $3, $4)",
-            [digest(publicToken), version.id, eligibilityMode, policyId],
-          );
+          const tokenHash = digest(publicToken);
+          if (responseLimit === undefined) {
+            await client.query(
+              "INSERT INTO public.distributions (token_hash, survey_version_id, eligibility_mode, university_policy_id) VALUES ($1, $2, $3, $4)",
+              [tokenHash, version.id, eligibilityMode, policyId],
+            );
+          } else {
+            const {
+              rows: [result],
+            } = await client.query<{ registered: boolean }>(
+              "SELECT public.register_capped_publication($1, $2, $3) AS registered",
+              [tokenHash, version.id, responseLimit],
+            );
+            if (!result?.registered) throw conflict();
+          }
           if (researchConsent === "synthetic") {
             const { rows } = await client.query<{ attached: boolean }>(
               "SELECT public.attach_synthetic_research_consent($1, $2, $3, $4) AS attached",

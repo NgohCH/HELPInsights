@@ -332,4 +332,20 @@ On 2026-11-29 the live GitHub API reported main at 5d5e443, protection disabled,
 
 At f467a8c the hosted runtime passed 77 unit, 117 PostgreSQL/HTTP, two security and 82 Chromium tests. The local run passed 116 of 117 PostgreSQL/HTTP cases before stopping on a closed reused loopback socket in Registry recovery. The first repair c063cb0 still reproduced the closed socket from the preceding fixture. Setting both Registry fixtures to close their own connections passed both focused checks, including the actual provider stop/restart, with volume cleanup for helpinsights-test-efa07e62511d. [Hosted baseline](https://github.com/NgohCH/HELPInsights/actions/runs/46202196329)
 
+WP-054 cohort at a11ff49. PostgreSQL stored 100 attempts. The local cohort and Chromium journey passed with isolated cleanup. [Exact evidence](../evidence/WP-054-game-cohort/a11ff492031ae2e3e854034135a5382ad44377d9.md)
+
+WP-054 presenter recovery. Source 7a6ec78 passed four PostgreSQL/HTTP cases and the real two-question Chromium journey. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
+
+WP-054 presenter keyboard recovery. Revised keyboard handoff and private-score restart passed alongside four database tests. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
+
+ENG-013 public survey response limit. Revision 73accd4 passed concurrent submission, invalid input, migration and restore checks. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
+
+The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)
+
+Two synthetic mobile guests scanned the same capped public survey. PostgreSQL stored one answer and the second guest received the expected 409. The independent unlimited QR and export journeys passed. [Local commands and review](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
+
+ENG-018 release receipt. The synthetic CLI rehearsal preserved release identity for incomplete, failed and ready states. [Evidence and sample receipt](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)
+
 On Windows, corepack.cmd pnpm test:stack at be929a141f9f633a07bffa5e58360f95a13b0703 passed 114 of 117 PostgreSQL/HTTP cases. The consent publication case in live-game-show.test.ts, append-only incident persistence in operations.test.ts and full inbox ordering in recovery-notices.test.ts each reported UND_ERR_SOCKET before receiving an HTTP response. The runner stopped before Chromium and verified cleanup of helpinsights-test-3f5dca3f7669. The Registry recovery passed on this run. The subsequent fixture changes use fresh HTTP connections across blocking Docker operations and retain every business and database assertion. [Game Show repair](https://github.com/NgohCH/HELPInsights/pull/78) and [operations repair](https://github.com/NgohCH/HELPInsights/pull/82).
+
+Combined candidate 771c615d47d8e3a8735aee9bd28526a1f50541e7 passed 80 unit, 122 PostgreSQL/HTTP, two security and 84 Chromium checks locally and on GitHub. Both stacks confirmed cleanup. [Commands, outcomes, source review and outstanding checks](../evidence/ENG-INTEGRATION/771c615d47d8e3a8735aee9bd28526a1f50541e7.md)

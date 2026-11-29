@@ -154,6 +154,8 @@ To publish a reopened draft, choose **Publish saved draft** and select who can r
 
 After publishing a public survey, select **Show survey QR code** beside the respondent link. Display it for scanning or use **Download survey QR code** to save a PNG. Save the image while the initial publication link is visible. The browser creates it locally using the current site address. Ending response collection also closes the link embedded in saved or printed copies.
 
+When publishing a saved survey for anyone with the link, enter an optional **Response limit** from 1 to 10,000. Leave it blank for unlimited responses. The limit applies to the new publication only. A full publication refuses new responses and still returns the original receipt for an identical retry. Earlier publication links keep their own settings.
+
 The opted-in synthetic stack supports **Invitation link only** for an ordinary anonymous survey. The University or development creator publishes that audience, then generates one link for the current publication. Share the generated link with a synthetic test participant. Each link expires after 15 minutes and accepts one response. Opening it leaves the link available for submission. The results and JASP archive use the same publication as the accepted response.
 
 Open a saved survey and use **Reporting publication** to choose an earlier version. **View results** applies the publication's own question wording and privacy thresholds. **Export JASP CSV** uses the displayed publication and remains available after collection closes for authorised users.
