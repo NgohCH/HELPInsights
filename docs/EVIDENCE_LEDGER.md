@@ -344,6 +344,8 @@ ENG-013 administrator policy for response limits. Source `e409c11` passed 75 uni
 
 ENG-013 initial publication at `3983e89` passed 75 unit, five local database/API and three Chromium tests. The browser exercised first and saved publication, quota enforcement, a revoked grant and failure to refresh permission. [Commands, results and review](../evidence/ENG-013-first-publish-limit/3983e89add733be2fe3dfc699251f8867550bd7c.md)
 
+ENG-013 delayed permissions at `f9863cc` passed 75 unit, five local database/API and one two-workspace Chromium test. The test delayed real permission results in both directions and asserted the stored publication settings. [Commands, results and review](../evidence/ENG-013-workspace-limit-switch/f9863ccca193460decadc639b6c7166b9c03a34d.md)
+
 The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)
 
 Two synthetic mobile guests scanned the same capped public survey. PostgreSQL stored one answer and the second guest received the expected 409. The independent unlimited QR and export journeys passed. [Local commands and review](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)

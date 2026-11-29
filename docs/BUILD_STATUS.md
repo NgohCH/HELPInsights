@@ -108,3 +108,5 @@ ENG-013 administrator policy for response limits is VERIFIED_LOCAL on `e409c11`.
 ENG-013 initial publication response limit is VERIFIED_LOCAL on `3983e89`. A signed-in creator set the quota before sharing their first link and explicitly removed a stale limit before publishing an unlimited version. [Verification record](../evidence/ENG-013-first-publish-limit/3983e89add733be2fe3dfc699251f8867550bd7c.md)
 
 Combined source be929a1 is BLOCKED on the Windows full-stack gate. The Registry recovery passed. Three other test fixtures lost an idle HTTP connection. Candidate verification continues on the development branches identified in the ledger.
+
+ENG-013 late workspace permission decisions are VERIFIED_LOCAL on `f9863cc`. The two-workspace browser journey verifies current form availability, typed limits, both persisted publications and the existing grants. [Verification record](../evidence/ENG-013-workspace-limit-switch/f9863ccca193460decadc639b6c7166b9c03a34d.md)
