@@ -300,3 +300,7 @@ The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two securit
 ## 2026-11-29 owner advance retention notice
 
 Exact source `2d9c1e8e0d83db4aa006a655d945d7a464016e0f` passed two focused PostgreSQL and HTTP tests, a Chromium export workflow, lint, type checking and 75 unit tests. The complete ordered local and hosted suites passed 118 PostgreSQL and HTTP, two security and 79 Chromium tests with disposable volume cleanup. A restored database preserved the notice and its original deadline. Independent review confirmed the existing closure transition rules and the owner read scope. The [evidence record](../evidence/ENG-010-owner-notices/2d9c1e8e0d83db4aa006a655d945d7a464016e0f.md) includes defects, remedies and remaining work.
+
+## 2026-11-29 workspace-wide due notices
+
+Source `694f7ad6aebfca7dca39eef3b84049b5520962f3` passed the full hosted suite with 75 unit, 119 PostgreSQL and HTTP, two security and 80 Chromium tests. The focused local PostgreSQL and Chromium checks passed the workspace change and later-page empty-state regression, restored old and new notices, and inspected the indexed read on 4,014 synthetic notices. [Exact evidence and screenshots](../evidence/ENG-010-retention-inbox/694f7ad6aebfca7dca39eef3b84049b5520962f3.md)
