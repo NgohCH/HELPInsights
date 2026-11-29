@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
+import { definition } from "../fixtures/survey.ts";
 import { runningTestStack } from "../../scripts/test-docker.ts";
 
 test("migration 042 preserves earlier closures and restores the single opted-in notice", () => {
@@ -59,7 +60,7 @@ test("migration 042 preserves earlier closures and restores the single opted-in 
       `INSERT INTO public.surveys(id,workspace_id,title,privacy_mode,status,retention_policy_id)
         VALUES ('${survey}','${workspace}','Synthetic closure','anonymous','published','${policy}');
       INSERT INTO public.survey_versions(id,survey_id,version,definition,hash)
-        VALUES ('${version}','${survey}',1,'{}',repeat('a',64));
+        VALUES ('${version}','${survey}',1,$fixture$${JSON.stringify(definition)}$fixture$::jsonb,repeat('a',64));
       INSERT INTO public.distributions(token_hash,survey_version_id,eligibility_mode)
         VALUES (decode(replace('${version}','-','') || replace('${version}','-',''),'hex'),'${version}','${mode === "research" ? "open" : mode}');
       ${

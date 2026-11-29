@@ -42,6 +42,7 @@ test("an opted-in closure schedules a single owner notice and rechecks current h
       authorization,
     );
     assert.equal(r.status, 200);
+    assert.equal(r.headers.get("cache-control"), "no-store");
     return (await r.json()).items.find((s: { id: string }) => s.id === survey);
   };
   assert.equal((await list(owner)).retentionNotice, undefined);
