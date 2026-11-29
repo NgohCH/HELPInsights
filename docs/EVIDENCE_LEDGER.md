@@ -367,3 +367,7 @@ Combined candidate 771c615d47d8e3a8735aee9bd28526a1f50541e7 passed 80 unit, 122 
 ## 2026-11-29 workspace-wide due notices
 
 Source `694f7ad6aebfca7dca39eef3b84049b5520962f3` passed the full hosted suite with 75 unit, 119 PostgreSQL and HTTP, two security and 80 Chromium tests. The focused local PostgreSQL and Chromium checks passed the workspace change and later-page empty-state regression, restored old and new notices, and inspected the indexed read on 4,014 synthetic notices. [Exact evidence and screenshots](../evidence/ENG-010-retention-inbox/694f7ad6aebfca7dca39eef3b84049b5520962f3.md)
+
+## Combined initial publication, permissions and owner retention
+
+The Windows and GitHub source runs for `c7b4f7269c150ae1ea6c64af2991b608f501d266` each passed 80 unit, 125 PostgreSQL/HTTP, two security and 86 Chromium cases, including the operations regressions and migration restore paths. Both runs confirmed disposable cleanup. Independent review found no integration blocker. [Full record and UI walkthroughs](../evidence/ENG-INTEGRATION/c7b4f7269c150ae1ea6c64af2991b608f501d266.md)
