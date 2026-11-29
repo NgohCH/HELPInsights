@@ -98,3 +98,5 @@ ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests
 Public survey QR and response limits are VERIFIED_LOCAL together on dc4562a. [Combined evidence](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
 
 Deployment readiness receipt binding is VERIFIED_LOCAL at 2114c03. The synthetic rehearsal records the target and digest. [Evidence](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)
+
+Operations HTTP fixture repair is VERIFIED_INTEGRATION at `6b2f4da`. Windows checks cover redaction, append-only incidents, restarts, inbox ordering and receipt isolation. The source and pull request runtime passed. [Verified evidence](../evidence/ENG-017-operations-fixtures/6b2f4dadc4f90a38d3e4b2d153d77b3bd5a82763.md)
