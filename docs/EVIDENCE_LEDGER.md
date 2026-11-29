@@ -375,3 +375,5 @@ The Windows and GitHub source runs for `c7b4f7269c150ae1ea6c64af2991b608f501d266
 ## Combined publication permissions and workspace owner inbox
 
 Exact `5988723258b3c6632ab74ac76b5f9ca6c06c39fe` passed 296 tests in each of two independent runs on Windows and GitHub, with confirmed disposal of both PostgreSQL volumes. The migrations matched the previously reviewed files and an independent source review checked the combined UI and access scopes. [Commands, outcomes, limits and UI walkthrough](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md) and [draft PR #90](https://github.com/NgohCH/HELPInsights/pull/90)
+
+On 29 November 2026 JASP Desktop 0.99.0 loaded the synthetic export from dc4562a on Windows. Python zipfile and hashlib confirmed the opened CSV matched the archived responses.csv. The imported column and five values matched the verified survey results. [Screenshot and CSV digest](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md#native-jasp-import)

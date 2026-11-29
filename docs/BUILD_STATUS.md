@@ -113,3 +113,5 @@ ENG-013 initial publication response limit is VERIFIED_LOCAL on `3983e89`. A sig
 Combined source be929a1 is BLOCKED on the Windows full-stack gate. The Registry recovery passed. Three other test fixtures lost an idle HTTP connection. Candidate verification continues on the development branches identified in the ledger.
 
 ENG-013 late workspace permission decisions are VERIFIED_LOCAL on `f9863cc`. The two-workspace browser journey verifies current form availability, typed limits, both persisted publications and the existing grants. [Verification record](../evidence/ENG-013-workspace-limit-switch/f9863ccca193460decadc639b6c7166b9c03a34d.md)
+
+Native JASP import is VERIFIED_LOCAL for the five-response single-choice example. [Desktop verification](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md#native-jasp-import)
