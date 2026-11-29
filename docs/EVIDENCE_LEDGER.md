@@ -381,3 +381,11 @@ On 29 November 2026 JASP Desktop 0.99.0 loaded the synthetic export from dc4562a
 ## 2026-11-29 mixed-column native JASP import
 
 The existing versioned reporting journey at `64c9f60b2906ccd628e61533741fa436aa4ee788` produced an anonymous three-column browser download with five responses, matching their stored PostgreSQL JSON values. Sample commit `25507ed7115a4b0fee1ae99ef38a88bddc50c02e` preserves the exact ZIP and CSV members. Lint, type checking and 80 unit tests passed at that revision. JASP Desktop 0.99.0 on Windows inferred two nominal columns and one scale column. Descriptives displayed four valid values, one missing, mean 1.125, standard deviation 1.199, minimum zero and maximum 2.75. [Golden rows, commands, codebook and screenshots](progress/WP-007.md)
+
+## Synthetic invitation fixture input
+
+At `799de65d71d157fd3b7ba54075e8030a1ab4927a`, the focused Windows Docker check preserved a leading hyphen on standard input and verified the issued invitation against PostgreSQL and Chromium. Both hosted runtimes passed. The source run completed 80 unit, 126 PostgreSQL and HTTP, two security and 88 Chromium tests with confirmed cleanup. [Failure, remedy, commands and independent review](../evidence/ENG-005-invitation-fixture/799de65d71d157fd3b7ba54075e8030a1ab4927a.md) · [Draft PR #91](https://github.com/NgohCH/HELPInsights/pull/91)
+
+The full Windows run on this SHA stopped after two other HTTP fixtures encountered a closed socket. It passed 124 of 126 integration cases, cleaned up its database volume and exited 1. [Affected cases and repair criteria](../evidence/ENG-005-invitation-fixture/test-criteria.md)
+
+The follow-up `3711fe15b164670f1ca56be2284fe4ceb34094d6` passed all nine focused Windows PostgreSQL/HTTP tests, three Chromium journeys and the 296-test hosted runtime. Both affected data integrity cases passed, including their original SQL assertions. [Commands, independent challenge and full run records](../evidence/ENG-005-invitation-fixture/3711fe15b164670f1ca56be2284fe4ceb34094d6.md)

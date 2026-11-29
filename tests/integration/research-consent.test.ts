@@ -5,6 +5,13 @@ import { researchFixture } from "../fixtures/research-consent.ts";
 import { definition } from "../fixtures/survey.ts";
 
 const answers = [{ questionId: "rating", value: "useful" }];
+const transportHeaders = { Connection: "close" };
+async function publishedSurvey(endpoint: string) {
+  const response = await fetch(endpoint, { headers: transportHeaders });
+  assert.equal(response.status, 200);
+  return response.json();
+}
+
 const submitTo = (
   version: { endpoint: string; id: string },
   consent?: object,
@@ -13,6 +20,7 @@ const submitTo = (
   fetch(version.endpoint + "/responses", {
     method: "POST",
     headers: {
+      ...transportHeaders,
       "Content-Type": "application/json",
       "Idempotency-Key": key,
     },
@@ -24,26 +32,26 @@ const submitTo = (
   });
 
 test("only affirmative consent to the exact immutable notice creates an anonymous response and a separate opt-in", async () => {
-  const { prepare, publish, sql, workspace } = researchFixture();
+  const { prepare, publish, sql, workspace } =
+    researchFixture(transportHeaders);
   const { request } = await prepare();
   const oldOpen = await publish(request, false);
   const first = await publish(request);
-  const firstPublic = await (await fetch(first.endpoint)).json();
+  const firstPublic = await publishedSurvey(first.endpoint);
   const firstNotice = firstPublic.researchConsent;
   assert.equal(firstNotice?.studyKey, "synthetic-consent-study");
   assert.equal(firstNotice.revision, 2);
   assert.match(firstNotice.notice, /voluntary/i);
   const second = await publish(request);
-  const secondNotice = (await (await fetch(second.endpoint)).json())
-    .researchConsent;
+  const secondNotice = (await publishedSurvey(second.endpoint)).researchConsent;
   assert.equal(secondNotice.revision, 3);
   assert.notEqual(secondNotice.id, firstNotice.id);
   assert.deepEqual(
-    (await (await fetch(first.endpoint)).json()).researchConsent,
+    (await publishedSurvey(first.endpoint)).researchConsent,
     firstNotice,
   );
   assert.equal(
-    (await (await fetch(oldOpen.endpoint)).json()).researchConsent,
+    (await publishedSurvey(oldOpen.endpoint)).researchConsent,
     undefined,
   );
   assert.equal((await submitTo(oldOpen)).status, 201);
@@ -62,7 +70,7 @@ test("only affirmative consent to the exact immutable notice creates an anonymou
     END $probe$;
   `);
   assert.equal(
-    (await (await fetch(oldOpen.endpoint)).json()).researchConsent,
+    (await publishedSurvey(oldOpen.endpoint)).researchConsent,
     undefined,
   );
 
@@ -145,10 +153,10 @@ test("only affirmative consent to the exact immutable notice creates an anonymou
 });
 
 test("a consent event write fault rolls back the response and the same submission can recover", async () => {
-  const { prepare, publish, sql } = researchFixture();
+  const { prepare, publish, sql } = researchFixture(transportHeaders);
   const { request } = await prepare();
   const version = await publish(request);
-  const publicSurvey = await (await fetch(version.endpoint)).json();
+  const publicSurvey = await publishedSurvey(version.endpoint);
   const consent = {
     versionId: publicSurvey.researchConsent?.id,
     accepted: true,
@@ -181,7 +189,7 @@ test("a consent event write fault rolls back the response and the same submissio
 });
 
 test("the synthetic publication path rejects invalid options and non-choice data collection", async () => {
-  const { prepare, sql } = researchFixture();
+  const { prepare, sql } = researchFixture(transportHeaders);
   const plain = await prepare();
   assert.equal((await plain.request({ researchConsent: null })).status, 400);
   const shortText = await prepare({
