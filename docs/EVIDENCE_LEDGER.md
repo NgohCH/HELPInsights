@@ -295,4 +295,6 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 
 ENG-013 public survey response limit. Revision 73accd4 passed concurrent submission, invalid input, migration and restore checks. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
 
+ENG-013 administrator policy for response limits. Source `e409c11` passed 75 unit, five local PostgreSQL/HTTP and three Chromium tests. The upgrade retained filled quotas and receipts; a revoked public creator grant prevented creation of a new limited version. [Commands, corrections and review](../evidence/ENG-013-response-limit-policy/e409c11244a06cf1120f22f5e1e430c5bc6e6969.md)
+
 The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)

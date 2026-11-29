@@ -152,7 +152,7 @@ Add **Dropdown** to a saved draft to offer 2 to 25 options in a labelled select.
 
 To publish a reopened draft, choose **Publish saved draft** and select who can respond. A University-only publication requires an approved workspace policy. Each publication has its own respondent link. **End response collection** closes the survey's ordinary respondent links after confirmation. The previously collected responses and published versions are retained.
 
-When publishing a saved survey for anyone with the link, enter an optional **Response limit** from 1 to 10,000. Leave it blank for unlimited responses. The limit applies to the new publication only. A full publication refuses new responses and still returns the original receipt for an identical retry. Earlier publication links keep their own settings.
+When publishing a saved survey for anyone with the link, creators with access to **Public survey response limits** can enter a limit from 1 to 10,000. Leave it blank for unlimited responses. A full publication refuses new responses and still returns the original receipt for an identical retry. Earlier publication links keep their settings when an administrator changes tool access.
 
 The opted-in synthetic stack supports **Invitation link only** for an ordinary anonymous survey. The University or development creator publishes that audience, then generates one link for the current publication. Share the generated link with a synthetic test participant. Each link expires after 15 minutes and accepts one response. Opening it leaves the link available for submission. The results and JASP archive use the same publication as the accepted response.
 
@@ -162,7 +162,7 @@ During authoring, **Show a follow-up when** lets you attach a required text ques
 
 The disposable test stack also starts a private Person Registry simulator for synthetic eligibility checks. Tests publish a restricted test distribution, verify a synthetic credential, and collect an anonymous response. The default local stack uses open survey links. The temporary capability grants access to a restricted test link, and the separate `Idempotency-Key` handles retries of one submission. Simulator outages suspend new verification until recovery. Existing capabilities remain valid until expiry. [Project Listen development scope](docs/PROJECT_LISTEN.md#synthetic-registry-development-slice)
 
-Admin Settings manages template and synthetic research consent access by workspace, individually or through approved groups. The disposable test stack exercises Entra group claims and system-administrator registration, scoped use, renewal and revocation of integration clients. See the [API and administration guide](docs/API_GUIDE.md#creator-tool-settings).
+Admin Settings manages template copying, synthetic research consent and public survey response limits. Administrators can grant access by workspace to an individual or an approved group. The disposable test stack exercises Entra group claims and system-administrator registration, scoped use, renewal and revocation of integration clients. See the [API and administration guide](docs/API_GUIDE.md#creator-tool-settings).
 
 The disposable test runtime also supports a versioned, fixed synthetic consent notice on opted-in single-choice surveys. Declining leaves no response. Academic studies, governed research retention, and production activation require separate release evidence. [Research acceptance scope](docs/FEATURE_MATRIX.md#synthetic-research-consent-development-slice)
 

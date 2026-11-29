@@ -41,6 +41,26 @@ export function SavedPublication({
 }) {
   const [form, setForm] = useState<"publish" | "end" | null>(null);
   const [responseLimit, setResponseLimit] = useState("");
+  const [limitAllowed, setLimitAllowed] = useState(false);
+  useEffect(() => {
+    if (form !== "publish") return;
+    const controller = new AbortController();
+    api<{ allowed: boolean }>(
+      "/workspaces/" + workspaceId + "/tools/response-limit",
+      {
+        token,
+        signal: controller.signal,
+      },
+    ).then(
+      ({ data }) => {
+        if (!controller.signal.aborted) setLimitAllowed(data.allowed);
+      },
+      () => {
+        if (!controller.signal.aborted) setLimitAllowed(false);
+      },
+    );
+    return () => controller.abort();
+  }, [form, token, workspaceId]);
   const audience = usePublishAudience(
     form === "publish" ? workspaceId : "",
     token,
@@ -63,7 +83,8 @@ export function SavedPublication({
     hasQuestions &&
     !!audience.mode &&
     (audience.mode !== "university" || !!audience.policyId) &&
-    (audience.mode !== "open" || validLimit);
+    (audience.mode !== "open" ||
+      (validLimit && (limit === undefined || limitAllowed)));
 
   function cancel() {
     setForm(null);
@@ -139,6 +160,7 @@ export function SavedPublication({
             audience.setMode("");
             audience.setSelectedId("");
             setResponseLimit("");
+            setLimitAllowed(false);
             onError("");
             setForm("publish");
           }}
@@ -178,7 +200,7 @@ export function SavedPublication({
             disabled={saving}
             requiresSelection
           />
-          {audience.mode === "open" && (
+          {audience.mode === "open" && limitAllowed && (
             <>
               <label>
                 Response limit
@@ -199,6 +221,12 @@ export function SavedPublication({
                 from 1 to 10,000.
               </p>
             </>
+          )}
+          {audience.mode === "open" && !limitAllowed && limit !== undefined && (
+            <p role="alert">
+              Response limit access changed. Cancel and reopen the publication
+              to review your options.
+            </p>
           )}
           <div className="actions">
             <button

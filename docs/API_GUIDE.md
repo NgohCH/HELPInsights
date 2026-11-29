@@ -45,6 +45,8 @@ Before replacing the configured public issuer, review and revoke outstanding app
 
 ## Creator tool settings
 
+The administrator endpoint `/api/v1/admin/tools/response-limit` supports the same mode and grant operations as template copying. Creators can read their effective permission at `GET /api/v1/workspaces/{workspaceId}/tools/response-limit`. Publishing with `responseLimit` checks permission again inside the publication transaction. A revoked grant returns HTTP 403, and the draft remains available for another publication. Existing limited links and previously issued receipts remain usable.
+
 At `/admin/settings`, a signed-in University account with an explicit system administrator assignment can configure template copying. `GET /api/v1/admin/tools/template-copy` returns the current mode and scoped approvals. `POST` applies a mode change, an individual or group grant, or a revocation. Settings writes require the configured same-origin request. The administrator provides the workspace ID and the existing user or approved identity group ID. The database records the acting administrator and effective changes.
 
 Modes are disabled, all eligible creators, University creators, and approved users and groups. Template copying always requires workspace owner or editor authority. In approved mode, a direct user grant or current membership in a granted group must apply to the destination workspace. Preview remains a separate read operation. The migration preserves existing copying for eligible creators in all mode.

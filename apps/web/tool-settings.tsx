@@ -6,6 +6,7 @@ import { PublicCreatorApprovals } from "./public-creator-approvals.tsx";
 const tools = {
   "template-copy": "Template copying",
   "research-consent": "Research consent",
+  "response-limit": "Public survey response limits",
 } as const;
 type Tool = keyof typeof tools;
 const modes = {
