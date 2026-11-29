@@ -96,3 +96,5 @@ WP-054 presenter keyboard recovery is VERIFIED_LOCAL on 6be03d9. [Exact keyboard
 ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests and one mobile browser workflow passed. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
 
 Public survey QR and response limits are VERIFIED_LOCAL together on dc4562a. [Combined evidence](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
+
+Deployment readiness receipt binding is VERIFIED_LOCAL at 2114c03. The synthetic rehearsal records the target and digest. [Evidence](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)
