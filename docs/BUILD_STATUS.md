@@ -79,3 +79,5 @@ ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests
 ENG-013 administrator policy for response limits is VERIFIED_LOCAL on `e409c11`. Five database/API cases and three browser journeys cover creator permissions, already issued receipts and the 040 to 041 upgrade. [Verification record](../evidence/ENG-013-response-limit-policy/e409c11244a06cf1120f22f5e1e430c5bc6e6969.md)
 
 ENG-013 initial publication response limit is VERIFIED_LOCAL on `3983e89`. A signed-in creator set the quota before sharing their first link and explicitly removed a stale limit before publishing an unlimited version. [Verification record](../evidence/ENG-013-first-publish-limit/3983e89add733be2fe3dfc699251f8867550bd7c.md)
+
+ENG-013 late workspace permission decisions are VERIFIED_LOCAL on `f9863cc`. The two-workspace browser journey verifies current form availability, typed limits, both persisted publications and the existing grants. [Verification record](../evidence/ENG-013-workspace-limit-switch/f9863ccca193460decadc639b6c7166b9c03a34d.md)
