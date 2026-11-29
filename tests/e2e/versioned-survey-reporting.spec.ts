@@ -324,12 +324,10 @@ test("authorized authors can inspect and export the older publication after clos
     ])
       expect(content.includes(privateValue)).toBe(false);
   }
-  await test
-    .info()
-    .attach("Synthetic multi-column JASP bundle", {
-      path: destination,
-      contentType: "application/zip",
-    });
+  await test.info().attach("Synthetic multi-column JASP bundle", {
+    path: destination,
+    contentType: "application/zip",
+  });
 });
 
 test("an in-flight export stays on its publication when the creator publishes a new version", async ({

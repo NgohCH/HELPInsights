@@ -1,0 +1,6 @@
+variable_name,question_id,question_text,measurement_level,value_code,value_label,missing_codes,survey_version_id,questionnaire_version,order,transformation
+workshop_rating,rating,How useful was the workshop?,nominal,useful,Useful,blank,46634a00-70f4-4122-b892-9976731979b7,1,,coded option
+workshop_rating,rating,How useful was the workshop?,nominal,not_useful,Not useful,blank,46634a00-70f4-4122-b892-9976731979b7,1,,coded option
+attendance_mode,mode,Workshop attendance mode,nominal,campus,On campus,blank,46634a00-70f4-4122-b892-9976731979b7,1,,coded option
+attendance_mode,mode,Workshop attendance mode,nominal,online,Online,blank,46634a00-70f4-4122-b892-9976731979b7,1,,coded option
+practice_hours,hours,Independent practice hours,scale,,,blank,46634a00-70f4-4122-b892-9976731979b7,1,,
