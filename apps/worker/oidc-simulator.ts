@@ -40,6 +40,7 @@ const accountSubjects = [
   "settings-admin",
   "settings-member",
   "publish-creator",
+  "initial-limit-creator",
   "publish-eligible",
   "research-admin",
   "research-creator",
