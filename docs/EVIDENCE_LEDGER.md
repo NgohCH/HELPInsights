@@ -327,3 +327,8 @@ WP-053 expired lobby QR. Source 4d7efc2 passed three local browser journeys and 
 
 - Exact source `e7184309f1a0387b7a280807b63a504a9005b60d` passed four local PostgreSQL and HTTP cases and one Chromium and WebSocket journey. GitHub passed 62 unit, 108 PostgreSQL and HTTP, two security and 73 Chromium cases.
 - Review identified stale presenter authority and an expiry fixture that exceeded the existing database timeout. The reworked authorization and fresh fixture prove expired and revoked requests leave scores sealed. Both disposable stacks were removed. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md)
+
+## Game Show deployment checklist and restart verification
+
+- `59ffb617b931eeecc9be3b6c4446c63ade90217a` passed four local PostgreSQL/HTTP and three Chromium cases. The full hosted gate passed 78 unit, 117 database/HTTP, two security and 82 Chromium tests. [Evidence and review](../evidence/WP-054-game-show-readiness/59ffb617b931eeecc9be3b6c4446c63ade90217a.md)
+- The prior source run exposed a lost JavaScript bundle request after the first-admin restart. The repaired test starts Chromium after the Docker network change and requires both the asset and the hydrated page before verifying administrator acceptance and member denial.

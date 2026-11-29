@@ -82,3 +82,5 @@
 See [the evidence ledger](EVIDENCE_LEDGER.md).
 
 WP-053 lobby PIN expiry display is VERIFIED_INTEGRATION on the feature branch. [Verification](../evidence/WP-053-live-lobby-expiry/4d7efc29efc0821347f8c1fc9e0dcefe99b23cb4.md)
+
+WP-054 Game Show deployment checklist is VERIFIED_INTEGRATION at `59ffb61`. The operator guide, checklist receipt and first-admin restart browser journey passed source and PR runtime verification. [Evidence](../evidence/WP-054-game-show-readiness/59ffb617b931eeecc9be3b6c4446c63ade90217a.md)
