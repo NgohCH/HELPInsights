@@ -77,6 +77,7 @@
 | Combined synthetic survey and live lobby QR | VERIFIED_INTEGRATION | Exact 2f3e47ad6c1d passed 77 unit, 113 PostgreSQL and HTTP, two security, and 81 Chromium tests locally and on GitHub. [Exact evidence](../evidence/ENG-INTEGRATION/2f3e47ad6c1dd88c4d07d10e489596f82fe5111b.md) |
 | WP-054 synthetic Game Show private scores | VERIFIED_LOCAL | Exact e7184309f1a0 passed four focused PostgreSQL and HTTP cases, Chromium and WebSockets, and full GitHub runtime. Presenter reload before release remains open. [Exact evidence](../evidence/WP-054-game-score-release/e7184309f1a0387b7a280807b63a504a9005b60d.md) |
 | ENG-010 owner advance notice | VERIFIED_INTEGRATION | One opt-in notice on the closed survey's catalogue page, with owner export and current hold status. Cross-page reminders, historical closures and external delivery remain open. [Full local and hosted evidence](../evidence/ENG-010-owner-notices/2d9c1e8e0d83db4aa006a655d945d7a464016e0f.md). |
+| Combined survey, Game Show and deployment candidate | VERIFIED_INTEGRATION | Public response limits and QR, presenter reload, score release, 50 concurrent participants and deployment checks passed at 771c615 on Windows and GitHub. [Commands and results](../evidence/ENG-INTEGRATION/771c615d47d8e3a8735aee9bd28526a1f50541e7.md) |
 | Remaining platform features | IN_PROGRESS | Remaining advanced authoring, Formal Assessment acceptance, research, distribution and other [task graph work](TASK_GRAPH.md) remain open. |
 | Production release | BLOCKED | Branch protection, required evidence and authorised approval remain pending. |
 
@@ -105,3 +106,5 @@ Operations HTTP fixture repair is VERIFIED_INTEGRATION at `6b2f4da`. Windows che
 ENG-013 administrator policy for response limits is VERIFIED_LOCAL on `e409c11`. Five database/API cases and three browser journeys cover creator permissions, already issued receipts and the 040 to 041 upgrade. [Verification record](../evidence/ENG-013-response-limit-policy/e409c11244a06cf1120f22f5e1e430c5bc6e6969.md)
 
 ENG-013 initial publication response limit is VERIFIED_LOCAL on `3983e89`. A signed-in creator set the quota before sharing their first link and explicitly removed a stale limit before publishing an unlimited version. [Verification record](../evidence/ENG-013-first-publish-limit/3983e89add733be2fe3dfc699251f8867550bd7c.md)
+
+Combined source be929a1 is BLOCKED on the Windows full-stack gate. The Registry recovery passed. Three other test fixtures lost an idle HTTP connection. Candidate verification continues on the development branches identified in the ledger.
