@@ -29,6 +29,7 @@ import {
 } from "./live-formal-assessment.tsx";
 import { FeatureCatalogue } from "./features.tsx";
 import { DraftPreview } from "./draft-preview.tsx";
+import { useResponseLimit, ResponseLimitField } from "./response-limit.tsx";
 import { PublishAudience, usePublishAudience } from "./publish-audience.tsx";
 import { FeedbackFields, readFeedbackDefinition } from "./guided-feedback.tsx";
 import { TemplateLibrary } from "./templates.tsx";
@@ -127,7 +128,14 @@ export function Creator({
     );
   const incompatibleAudience =
     audience.mode === "university" && offerResearchConsent;
+  const responseLimit = useResponseLimit(
+    savedDefinition && draft ? draft.id : "",
+    workspaceId,
+    token,
+    audience.mode === "open" && !offerResearchConsent,
+  );
   const publishBlocked =
+    responseLimit.blocked ||
     (audience.mode === "university" && !audience.policyId) ||
     incompatibleAudience ||
     (offerResearchConsent && !canOfferResearchConsent);
@@ -517,12 +525,20 @@ export function Creator({
                 }
               : offerResearchConsent
                 ? { researchConsent: "synthetic" }
-                : undefined,
+                : responseLimit.value !== undefined
+                  ? { responseLimit: responseLimit.value }
+                  : undefined,
         },
       ).catch((error: unknown) => {
         if (audience.mode === "university") audience.refresh();
+        if (
+          responseLimit.value !== undefined &&
+          (error as { status?: number })?.status === 403
+        )
+          responseLimit.refresh();
         throw error;
       });
+      responseLimit.setText("");
       setPublicLink("/respond/" + data.publicToken);
       const questions = savedDefinition?.pages.flatMap(
         (page) => page.questions,
@@ -934,6 +950,10 @@ export function Creator({
               </div>
             </form>
             <PublishAudience audience={audience} disabled={pending} />
+            <ResponseLimitField
+              limit={responseLimit}
+              disabled={pending || !ready}
+            />
             {(canOfferResearchConsent || offerResearchConsent) && (
               <label>
                 <input
