@@ -41,6 +41,26 @@ export function SavedPublication({
 }) {
   const [form, setForm] = useState<"publish" | "end" | null>(null);
   const [responseLimit, setResponseLimit] = useState("");
+  const [limitAllowed, setLimitAllowed] = useState(false);
+  useEffect(() => {
+    if (form !== "publish") return;
+    const controller = new AbortController();
+    api<{ allowed: boolean }>(
+      "/workspaces/" + workspaceId + "/tools/response-limit",
+      {
+        token,
+        signal: controller.signal,
+      },
+    ).then(
+      ({ data }) => {
+        if (!controller.signal.aborted) setLimitAllowed(data.allowed);
+      },
+      () => {
+        if (!controller.signal.aborted) setLimitAllowed(false);
+      },
+    );
+    return () => controller.abort();
+  }, [form, token, workspaceId]);
   const audience = usePublishAudience(
     form === "publish" ? workspaceId : "",
     token,
@@ -55,7 +75,8 @@ export function SavedPublication({
   useEffect(() => {
     if (form) formHeading.current?.focus();
   }, [form]);
-  const limit = responseLimit === "" ? undefined : Number(responseLimit);
+  const limit =
+    !limitAllowed || responseLimit === "" ? undefined : Number(responseLimit);
   const validLimit =
     limit === undefined ||
     (/^\d+$/.test(responseLimit) && limit >= 1 && limit <= 10_000);
@@ -139,6 +160,7 @@ export function SavedPublication({
             audience.setMode("");
             audience.setSelectedId("");
             setResponseLimit("");
+            setLimitAllowed(false);
             onError("");
             setForm("publish");
           }}
@@ -178,7 +200,7 @@ export function SavedPublication({
             disabled={saving}
             requiresSelection
           />
-          {audience.mode === "open" && (
+          {audience.mode === "open" && limitAllowed && (
             <>
               <label>
                 Response limit

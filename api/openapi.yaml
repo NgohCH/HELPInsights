@@ -1336,6 +1336,61 @@ paths:
           $ref: '#/components/responses/Unauthorised'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /admin/tools/response-limit:
+    get:
+      operationId: readResponseLimitSettings
+      description: Requires a University browser session and explicit system administrator authority.
+      security:
+      - universitySession: []
+      responses:
+        '200':
+          description: Current response-limit mode and workspace approvals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateCopySettings'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: changeResponseLimitSettings
+      description: Requires a University system administrator session and the configured same-origin request.
+      security:
+      - universitySession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                additionalProperties: false
+                required: [action, mode]
+                properties:
+                  action: { const: mode }
+                  mode: { enum: [off, all, university, approved] }
+              - type: object
+                additionalProperties: false
+                required: [action, workspaceId, subjectType, subjectId]
+                properties:
+                  action: { enum: [grant, revoke] }
+                  workspaceId: { type: string, format: uuid }
+                  subjectType: { enum: [user, group] }
+                  subjectId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Updated response-limit mode and workspace approvals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateCopySettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /admin/tools/research-consent:
     get:
       operationId: readResearchConsentToolSettings
@@ -1403,6 +1458,28 @@ paths:
       responses:
         '200':
           description: Effective research consent access
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allowed]
+                properties:
+                  allowed: { type: boolean }
+        '401':
+          $ref: '#/components/responses/Unauthorised'
+  /workspaces/{workspaceId}/tools/response-limit:
+    parameters:
+    - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      operationId: readResponseLimitAccess
+      description: Checks creator eligibility and response-limit policy in this workspace.
+      security:
+      - universitySession: []
+      - bearerAuth: []
+      - publicCreatorSession: []
+      responses:
+        '200':
+          description: Permission to publish with a response limit
           content:
             application/json:
               schema:

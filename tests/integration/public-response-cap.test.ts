@@ -77,6 +77,77 @@ async function conflict(response: Response, expectedMessage: string) {
   assert.deepEqual(body, { code: "CONFLICT", message: expectedMessage });
 }
 
+test("admin response-limit policy governs new versions and preserves existing receipts", async () => {
+  const fixture = await setup();
+  const { sql, publish, submit, workspace, stack } = fixture;
+  const principal = universityResearchAuthor(fixture);
+  const owner = sql(
+    `SELECT user_id FROM public.workspace_memberships WHERE workspace_id='${workspace}' AND role='owner'`,
+  );
+  const endpoint = stack.baseUrl() + "/api/v1/admin/tools/response-limit";
+  const settings = (body: object) =>
+    fetch(endpoint, {
+      method: "POST",
+      headers: principal,
+      body: JSON.stringify(body),
+    });
+  assert.equal((await settings({ action: "mode", mode: "off" })).status, 403);
+  sql(`INSERT INTO public.system_administrators VALUES ('${owner}')`);
+  const set = async (body: object) =>
+    assert.equal((await settings(body)).status, 200);
+  try {
+    const original = await publish({ responseLimit: 1 });
+    assert.equal(original.status, 201);
+    const version = await original.json();
+    const key = randomUUID();
+    const first = await submit(version, key);
+    assert.equal(first.status, 201);
+    const receipt = await first.json();
+    await set({ action: "mode", mode: "off" });
+    assert.equal(
+      sql(`BEGIN;
+      SET LOCAL ROLE helpinsights_app;
+      SET LOCAL helpinsights.actor_id = '${owner}';
+      INSERT INTO public.survey_versions (survey_id,version,definition,hash)
+      SELECT id,2,draft,repeat('0',64) FROM public.surveys WHERE id='${fixture.id}';
+      SELECT public.register_capped_publication(decode(repeat('a',64),'hex'),id,1)
+      FROM public.survey_versions WHERE survey_id='${fixture.id}' AND version=2;
+      SELECT has_function_privilege(current_user,'public.insert_capped_publication(bytea,uuid,integer)','EXECUTE');
+      ROLLBACK;`).split(/\r?\n/),
+      ["f", "f"],
+    );
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
+    assert.equal(
+      sql(
+        `SELECT count(*) FROM public.survey_versions WHERE survey_id='${fixture.id}'`,
+      ),
+      "1",
+    );
+    assert.equal((await publish({})).status, 201);
+    const retry = await submit(version, key);
+    assert.equal(retry.status, 200);
+    assert.deepEqual(await retry.json(), receipt);
+    await conflict(await submit(version), maxMessage);
+    await set({ action: "mode", mode: "university" });
+    assert.equal((await publish({ responseLimit: 1 })).status, 403);
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 201);
+    await set({ action: "mode", mode: "approved" });
+    const grant = {
+      workspaceId: workspace,
+      subjectType: "user",
+      subjectId: owner,
+    };
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
+    await set({ action: "grant", ...grant });
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 201);
+    await set({ action: "revoke", ...grant });
+    assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
+  } finally {
+    await set({ action: "mode", mode: "all" });
+    sql(`DELETE FROM public.system_administrators WHERE user_id='${owner}'`);
+  }
+});
+
 test("a public publication cap atomically admits two new responses and preserves their exact retries", async () => {
   const { publish, submit, count, read, sql } = await setup();
   const published = await publish({ responseLimit: 2 });
@@ -355,6 +426,29 @@ test("migration 040 preserves a legacy receipt and restores a partially filled c
     END $$;`,
     );
     assert.equal(sql(after, count), "2/2");
+    migrateThrough(41);
+    assert.equal(sql(before, count), "1/2");
+    assert.equal(
+      sql(
+        before,
+        "SELECT mode FROM public.creator_tool_settings WHERE tool='response-limit'",
+      ),
+      "all",
+    );
+    sql(
+      before,
+      "UPDATE public.creator_tool_settings SET mode='off' WHERE tool='response-limit'",
+    );
+    assert.equal(
+      sql(before, accept(limitedVersion, "b", "2")),
+      limited.replace("accepted", "retry"),
+    );
+    assert.equal(
+      sql(before, accept(legacyVersion, "a", "1")),
+      receipt.replace("accepted", "retry"),
+    );
+    assert.match(sql(before, accept(limitedVersion, "b", "3")), /^accepted\|/);
+    assert.equal(sql(before, count), "2/2");
   } finally {
     postgres("dropdb", "-U", "helpinsights", after);
     postgres("dropdb", "-U", "helpinsights", before);

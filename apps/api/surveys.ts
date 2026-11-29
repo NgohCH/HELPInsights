@@ -506,10 +506,21 @@ export function surveyRoutes(
             const {
               rows: [result],
             } = await client.query<{ registered: boolean }>(
-              "SELECT public.register_capped_publication($1, $2, $3) AS registered",
-              [tokenHash, version.id, responseLimit],
+              "SELECT public.register_capped_publication($1, $2, $3, $4, $5) AS registered",
+              [
+                tokenHash,
+                version.id,
+                responseLimit,
+                proof.hash,
+                proof.kind === "public" ? proof.issuer : null,
+              ],
             );
-            if (!result?.registered) throw conflict();
+            if (!result?.registered)
+              throw new HttpError(
+                403,
+                "FORBIDDEN",
+                "Response limits are unavailable for this creator in this workspace",
+              );
           }
           if (researchConsent === "synthetic") {
             const { rows } = await client.query<{ attached: boolean }>(

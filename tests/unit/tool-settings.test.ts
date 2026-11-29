@@ -15,8 +15,10 @@ test("tool settings reject an unauthenticated request before reading policy", as
   context.after(() => server.close());
   const address = server.address();
   assert.ok(address && typeof address === "object");
-  const response = await fetch(
-    "http://127.0.0.1:" + address.port + "/api/v1/admin/tools/template-copy",
-  );
-  assert.equal(response.status, 401);
+  for (const tool of ["template-copy", "response-limit"]) {
+    const response: Response = await fetch(
+      "http://127.0.0.1:" + address.port + "/api/v1/admin/tools/" + tool,
+    );
+    assert.equal(response.status, 401, tool);
+  }
 });
