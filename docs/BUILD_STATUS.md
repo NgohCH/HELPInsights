@@ -75,3 +75,5 @@ WP-054 Game Show cohort is VERIFIED_LOCAL. Fifty guest connections completed two
 WP-054 presenter reload is VERIFIED_LOCAL for ended Game Shows awaiting score release. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
 
 WP-054 presenter keyboard recovery is VERIFIED_LOCAL on 6be03d9. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
+
+WP-054 Game Show cohort and subsequent ordinary workflows are VERIFIED_LOCAL on bff6b05. [Cohort suite evidence](../evidence/WP-054-game-cohort/bff6b05d662a96ae3b43fa8e5ed4603ecb551d53.md)

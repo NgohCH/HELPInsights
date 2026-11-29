@@ -283,3 +283,5 @@ WP-054 cohort at a11ff49. PostgreSQL stored 100 attempts. The local cohort and C
 WP-054 presenter recovery. Source 7a6ec78 passed four PostgreSQL/HTTP cases and the real two-question Chromium journey. [Exact evidence](../evidence/WP-054-game-score-release/7a6ec78e48ccb0233c5ddaf9ac72436771ca9207.md)
 
 WP-054 presenter keyboard recovery. Revised keyboard handoff and private-score restart passed alongside four database tests. [Exact keyboard evidence](../evidence/WP-054-game-score-release/6be03d97033d4c579062e0896c6802561f8ac4fe.md)
+
+WP-054 real admission cooldown, fresh fixture HTTP connections, 13 serial integration tests and the Chromium restart journey passed with cleanup. [Cohort suite evidence](../evidence/WP-054-game-cohort/bff6b05d662a96ae3b43fa8e5ed4603ecb551d53.md)
