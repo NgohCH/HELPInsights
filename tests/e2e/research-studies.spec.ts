@@ -47,7 +47,15 @@ async function prepareStudyWorkspace() {
   sql(
     `INSERT INTO public.system_administrators SELECT user_id FROM public.workspace_memberships WHERE workspace_id = '${administrator.workspace}' AND role = 'owner'`,
   );
-  return { workspace, sql, draft, version, author, adminHeaders };
+  return {
+    workspace,
+    sql,
+    draft,
+    version,
+    author,
+    adminHeaders,
+    stack: fixture.stack,
+  };
 }
 
 let prepared: Awaited<ReturnType<typeof prepareStudyWorkspace>>;
@@ -305,34 +313,27 @@ test("University researcher pins two waves, records and exports repeat measures,
       expect(csv).not.toContain(code);
       return csv.trim().split(/\r?\n/);
     }
-    // Hold the status request at the browser boundary so cancellation is deterministic
-    // even when the real worker completes the disposable job immediately.
-    const statusPattern = "**/export-jobs/*";
-    let releaseStatus!: () => void;
-    const heldStatus = new Promise<void>((resolve) => {
-      releaseStatus = resolve;
-    });
-    const observedStatus = page.waitForRequest(
-      (request) =>
-        request.method() === "GET" &&
-        /\/export-jobs\/[a-f0-9-]+$/.test(request.url()),
-    );
+    // Keep the real job queued while the researcher cancels the browser wait.
+    let statusUrl = "";
     let cancelledDownloads = 0;
     const countDownload = () => {
       cancelledDownloads++;
     };
     page.on("download", countDownload);
-    await page.route(statusPattern, async (route) => {
-      await heldStatus;
-      await route.continue().catch((error) => {
-        if (!route.request().failure()) throw error;
-      });
-    });
+    prepared.stack.compose("pause", "worker");
     try {
+      const observedStatus = page.waitForResponse(
+        (reply) =>
+          reply.request().method() === "GET" &&
+          /\/export-jobs\/[a-f0-9-]+$/.test(reply.url()),
+      );
       await panel
         .getByRole("button", { name: "Download study export" })
         .click();
-      await observedStatus;
+      const queuedStatus = await observedStatus;
+      expect(queuedStatus.status()).toBe(200);
+      expect((await queuedStatus.json()).status).toBe("queued");
+      statusUrl = queuedStatus.url();
       await panel.getByRole("button", { name: "Cancel export wait" }).click();
       await expect(panel.getByRole("status")).toHaveText(
         "Stopped waiting for the study export.",
@@ -341,10 +342,14 @@ test("University researcher pins two waves, records and exports repeat measures,
         panel.getByRole("button", { name: "Download study export" }),
       ).toBeEnabled();
     } finally {
-      releaseStatus();
-      await page.unroute(statusPattern);
-      page.off("download", countDownload);
+      prepared.stack.compose("unpause", "worker");
     }
+    await expect
+      .poll(
+        async () => (await (await page.request.get(statusUrl)).json()).status,
+      )
+      .toBe("completed");
+    page.off("download", countDownload);
     expect(cancelledDownloads).toBe(0);
     const rows = await exportData(true);
     expect(
