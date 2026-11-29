@@ -345,3 +345,7 @@ The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two securit
 Two synthetic mobile guests scanned the same capped public survey. PostgreSQL stored one answer and the second guest received the expected 409. The independent unlimited QR and export journeys passed. [Local commands and review](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
 
 ENG-018 release receipt. The synthetic CLI rehearsal preserved release identity for incomplete, failed and ready states. [Evidence and sample receipt](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)
+
+## Operations test connections across synchronous fixtures
+
+Two operations tests in the Windows run at `be929a1` lost an HTTP socket. The repair closes connections around the synchronous test fixture setup and explicitly checks readiness after the restart. Windows passed five database/HTTP and three Chromium cases. Full CI on `6b2f4da` passed 80 unit, 122 database/HTTP, two security and 84 Chromium cases. [Commands, review and limitations](../evidence/ENG-017-operations-fixtures/6b2f4dadc4f90a38d3e4b2d153d77b3bd5a82763.md)
