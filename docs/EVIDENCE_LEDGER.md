@@ -2,6 +2,8 @@
 
 ## ENG-016 synthetic quantitative studies
 
+Final research revision `66a606441a773c142478141feadcbf91cf8bbd20` passed 90 unit tests, 133 real PostgreSQL and HTTP tests, two security checks and 90 Chromium journeys on Windows and in GitHub source and PR runtimes. The signed study export reproduced both scores in JASP and R. The final browser regression observed a genuinely queued job before cancelling the wait, then verified worker completion without a download. [Commands, results, UI and samples](../evidence/ENG-016-studies/66a606441a773c142478141feadcbf91cf8bbd20.md) · [Defects and remedies](../evidence/ENG-016-studies/review.md)
+
 The initial candidate `ad0e9a3bdfd533eabf511198812d6884243f4f7b` passed 87 unit, 131 PostgreSQL/HTTP, two security and 90 Chromium checks in the complete hosted runtime. The runner confirmed disposable volume cleanup. Independent JASP and R reads of the browser archive reproduced two waves and scores of 2.5 and 3.5. Review identified further changes before acceptance. [Hosted runtime](https://github.com/NgohCH/HELPInsights/actions/runs/46220286342) · [Preflight and criteria](../evidence/ENG-016-studies/criteria.md) · [Native import](../evidence/ENG-016-studies/native-import.md) · [Review findings](../evidence/ENG-016-studies/review.md)
 
 For each PR record the exact revision, environment, image digest, commands and exit codes, migration checksum, browser and direct SQL assertions, fault or restore checks and independent reviewer findings.
