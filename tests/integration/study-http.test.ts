@@ -39,14 +39,15 @@ test("a workspace research grant controls the study catalogue and research downl
       (await get(url.replace(fixture.workspace, fixture.outside))).status,
       403,
     );
-    const uncreated = url + "/" + randomUUID() + "/export";
-    assert.equal((await get(uncreated)).status, 404);
+    const uncreated = url + "/" + randomUUID() + "/export-jobs";
+    const queueExport = () => fetch(uncreated, { method: "POST", headers });
+    assert.equal((await queueExport()).status, 404);
     const invalid = await fetch(url, { method: "POST", headers, body: "{}" });
     assert.equal(invalid.status, 400);
     fixture.sql(
       `DELETE FROM public.creator_tool_grants WHERE tool='research-studies' AND workspace_id='${fixture.workspace}'`,
     );
-    assert.equal((await get(uncreated)).status, 403);
+    assert.equal((await queueExport()).status, 403);
   } finally {
     fixture.sql(`DELETE FROM public.creator_tool_grants WHERE tool='research-studies' AND workspace_id='${fixture.workspace}';
     UPDATE public.creator_tool_settings SET mode='${before}' WHERE tool='research-studies'`);

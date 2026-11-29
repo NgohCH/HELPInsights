@@ -22,6 +22,9 @@ test("a disposal failure degrades worker readiness while the separate withdrawal
   t.after(() => {
     if (container) stack.docker(["stop", "--time", "3", container]);
     sql("DROP TABLE IF EXISTS public.synthetic_study_disposal_dependency");
+    sql(
+      `DELETE FROM public.research_studies WHERE workspace_id='${workspace}' AND id IN ('${expired}','${future}')`,
+    );
   });
   container = stack
     .compose(
@@ -70,7 +73,13 @@ test("a disposal failure degrades worker readiness while the separate withdrawal
     return result.stdout + result.stderr;
   }
   await waitFor(rows, "1:0:0");
-  assert.equal(ready(), "false");
+  // In a cumulative run an earlier expired study may have used the initial
+  // disposal slot while this study's unrelated withdrawal was already purged.
+  await waitFor(
+    () => String(logs().includes("Study retention disposal failed")),
+    "true",
+  );
+  await waitFor(ready, "false");
   assert.match(logs(), /Study retention disposal failed/);
   assert.ok(!logs().includes(expired));
   assert.ok(!logs().includes("synthetic_study_disposal_dependency"));
