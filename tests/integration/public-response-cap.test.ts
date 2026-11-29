@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import test from "node:test";
 import { universityResearchAuthor } from "../fixtures/research-consent.ts";
 import { definition, surveyFixture } from "../fixtures/survey.ts";
@@ -93,6 +93,20 @@ test("admin response-limit policy governs new versions and preserves existing re
     });
   assert.equal((await settings({ action: "mode", mode: "off" })).status, 403);
   sql(`INSERT INTO public.system_administrators VALUES ('${owner}')`);
+  const publicToken = randomBytes(32).toString("base64url");
+  const publicHash = createHash("sha256").update(publicToken).digest("hex");
+  const publicSubject = randomUUID();
+  const publicIssuer = "http://public-oidc-simulator:3002";
+  sql(`INSERT INTO public.workspace_memberships(workspace_id,user_id,role)
+        VALUES ('${fixture.outside}','${owner}','editor');
+      INSERT INTO public.public_creator_approvals(issuer,subject,user_id,workspace_id,approved_by)
+        VALUES ('${publicIssuer}','${publicSubject}','${owner}','${workspace}','${owner}');
+      SELECT public.issue_public_creator_session('${publicIssuer}','${publicSubject}',decode('${publicHash}','hex'));`);
+  const publicCreator = {
+    Cookie: "__Host-helpinsights-public-session=" + publicToken,
+    Origin: stack.baseUrl(),
+    "Content-Type": "application/json",
+  };
   const set = async (body: object) =>
     assert.equal((await settings(body)).status, 200);
   try {
@@ -129,6 +143,10 @@ test("admin response-limit policy governs new versions and preserves existing re
     assert.deepEqual(await retry.json(), receipt);
     await conflict(await submit(version), maxMessage);
     await set({ action: "mode", mode: "university" });
+    assert.equal(
+      (await publish({ responseLimit: 1 }, publicCreator)).status,
+      403,
+    );
     assert.equal((await publish({ responseLimit: 1 })).status, 403);
     assert.equal((await publish({ responseLimit: 1 }, principal)).status, 201);
     await set({ action: "mode", mode: "approved" });
@@ -139,6 +157,21 @@ test("admin response-limit policy governs new versions and preserves existing re
     };
     assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
     await set({ action: "grant", ...grant });
+    assert.equal(
+      (await publish({ responseLimit: 1 }, publicCreator)).status,
+      201,
+    );
+    await set({ action: "grant", ...grant, workspaceId: fixture.outside });
+    const outside = await fetch(
+      stack.baseUrl() +
+        "/api/v1/workspaces/" +
+        fixture.outside +
+        "/tools/response-limit",
+      { headers: publicCreator },
+    );
+    assert.equal(outside.status, 200);
+    assert.deepEqual(await outside.json(), { allowed: false });
+    await set({ action: "revoke", ...grant, workspaceId: fixture.outside });
     assert.equal((await publish({ responseLimit: 1 }, principal)).status, 201);
     await set({ action: "revoke", ...grant });
     assert.equal((await publish({ responseLimit: 1 }, principal)).status, 403);
