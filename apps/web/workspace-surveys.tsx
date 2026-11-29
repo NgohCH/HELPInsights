@@ -6,6 +6,11 @@ import type { LiveLaunchPublication } from "../api/live-quiz.ts";
 import type { FormalPublication } from "./live-formal-assessment.tsx";
 import { LivePresentationActions, type ShowPresenter } from "./live-quiz.tsx";
 import { Results } from "./results.tsx";
+import {
+  NoticeDates,
+  RetentionInbox,
+  type RetentionDates,
+} from "./retention-inbox.tsx";
 import { SavedDraftEditor } from "./saved-draft-editor.tsx";
 import { SavedPublication, type NewPublication } from "./saved-publication.tsx";
 import { SavedInvitation } from "./survey-invitation.tsx";
@@ -16,14 +21,18 @@ type SurveySummary = {
   workspaceId: string;
   title: string;
   status: "draft" | "published" | "closed";
-  retentionNotice?: { expiryAt: string; protectedUntil: string | null };
+  retentionNotice?: RetentionDates;
 };
 type SurveyDetails = SurveySummary & {
   draft: SurveyDefinition | null;
   canEdit: boolean;
   canViewResults: boolean;
 };
-type SurveyList = { items: SurveySummary[]; nextCursor: string | null };
+type SurveyList = {
+  canViewRetentionNotices?: boolean;
+  items: SurveySummary[];
+  nextCursor: string | null;
+};
 type Version = Omit<NewPublication, "publicToken">;
 type ShowFormalPresenter = (
   publication: FormalPublication,
@@ -126,6 +135,18 @@ export function WorkspaceSurveys({
           <p>There are no surveys in this workspace yet.</p>
         )}
       </div>
+      {catalogue?.canViewRetentionNotices && (
+        <RetentionInbox
+          key={JSON.stringify([workspaceId, token])}
+          workspaceId={workspaceId}
+          token={token}
+          disabled={editing || saving}
+          onReview={(id, button) => {
+            trigger.current = button;
+            setSelectedId(id);
+          }}
+        />
+      )}
       {!!catalogue?.items.length && (
         <ul>
           {catalogue.items.map((survey) => (
@@ -144,26 +165,7 @@ export function WorkspaceSurveys({
               <span>{statusLabel[survey.status]}</span>
               {survey.retentionNotice && (
                 <section aria-label={`Retention notice for ${survey.title}`}>
-                  <p>
-                    Retention period ends{" "}
-                    <time dateTime={survey.retentionNotice.expiryAt}>
-                      {new Date(
-                        survey.retentionNotice.expiryAt,
-                      ).toLocaleString()}
-                    </time>
-                    .
-                  </p>
-                  {survey.retentionNotice.protectedUntil && (
-                    <p>
-                      A hold protects this survey until{" "}
-                      <time dateTime={survey.retentionNotice.protectedUntil}>
-                        {new Date(
-                          survey.retentionNotice.protectedUntil,
-                        ).toLocaleString()}
-                      </time>
-                      .
-                    </p>
-                  )}
+                  <NoticeDates notice={survey.retentionNotice} />
                   <button
                     type="button"
                     className="secondary"
