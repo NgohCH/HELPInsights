@@ -296,3 +296,7 @@ The default sandbox denied access to the local Docker named pipe and GitHub API.
 ENG-013 public survey response limit. Revision 73accd4 passed concurrent submission, invalid input, migration and restore checks. [Verified local response limit](../evidence/ENG-013-response-cap/73accd4dd1f33a237730afbe66087a05248e0388.md)
 
 The full hosted gate at 73accd4 passed 75 unit, 115 PostgreSQL/HTTP, two security and 78 Chromium tests, with disposable volume cleanup. [Hosted run](https://github.com/NgohCH/HELPInsights/actions/runs/46202061081)
+
+## 2026-11-29 owner advance retention notice
+
+Exact source `2d9c1e8e0d83db4aa006a655d945d7a464016e0f` passed two focused PostgreSQL and HTTP tests, a Chromium export workflow, lint, type checking and 75 unit tests. The complete ordered local and hosted suites passed 118 PostgreSQL and HTTP, two security and 79 Chromium tests with disposable volume cleanup. A restored database preserved the notice and its original deadline. Independent review confirmed the existing closure transition rules and the owner read scope. The [evidence record](../evidence/ENG-010-owner-notices/2d9c1e8e0d83db4aa006a655d945d7a464016e0f.md) includes defects, remedies and remaining work.
