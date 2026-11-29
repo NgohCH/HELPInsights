@@ -98,3 +98,5 @@ ENG-013 public survey response limit is VERIFIED_LOCAL. Four real database tests
 Public survey QR and response limits are VERIFIED_LOCAL together on dc4562a. [Combined evidence](../evidence/ENG-INTEGRATION/dc4562a68be8c46c2362abbc57c0eb1c18befdf3.md)
 
 Deployment readiness receipt binding is VERIFIED_LOCAL at 2114c03. The synthetic rehearsal records the target and digest. [Evidence](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)
+
+Combined source be929a1 is BLOCKED on the Windows full-stack gate. The Registry recovery passed. Three other test fixtures lost an idle HTTP connection. Candidate verification continues on the development branches identified in the ledger.
