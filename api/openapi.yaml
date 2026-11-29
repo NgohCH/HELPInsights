@@ -488,7 +488,7 @@ paths:
       tags:
       - Survey
       operationId: publishSurvey
-      description: Validate and snapshot an immutable survey version. NPS authoring requires an active workspace approval. Supply the saved draft ETag to require the same revision. Disposable test environments support optional synthetic Registry eligibility and versioned consent. University-only publication requires an enabled deployment and an approved policy version from the survey workspace. Invitation-only publication is an opt-in synthetic audience for ordinary anonymous surveys and requires a University or development creator session.
+      description: Validate and snapshot an immutable survey version. NPS authoring requires an active workspace approval. Supply the saved draft ETag to require the same revision. Disposable test environments support optional synthetic Registry eligibility and versioned consent. University-only publication requires an enabled deployment and an approved policy version from the survey workspace. Invitation-only publication is an opt-in synthetic audience for ordinary anonymous surveys and requires a University or development creator session. An optional response limit applies only to an ordinary open anonymous publication without a consent notice.
       requestBody:
         required: false
         content:
@@ -501,6 +501,11 @@ paths:
                   type: string
                   enum: [open, registry-synthetic, university, invitation]
                   default: open
+                responseLimit:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+                  description: Maximum accepted responses for this publication. Omit for unlimited responses.
                 researchConsent:
                   const: synthetic
                   description: Available in the synthetic runtime for an authorized University creator. Requires workspace editor or owner authority and the configured research tool policy.
@@ -517,6 +522,15 @@ paths:
               else:
                 not:
                   required: [universityPolicyId]
+              allOf:
+              - if:
+                  required: [responseLimit]
+                then:
+                  properties:
+                    eligibilityMode:
+                      const: open
+                  not:
+                    required: [researchConsent]
               not:
                 required: [eligibilityMode, researchConsent]
                 properties:
@@ -1045,7 +1059,7 @@ paths:
       tags:
       - Respondent
       operationId: submitResponse
-      description: Public submissions need no session. Synthetic Registry distributions require the X-Survey-Capability header. University-only distributions require an eligible University session cookie and the configured same-origin request.
+      description: Public submissions need no session. Synthetic Registry distributions require the X-Survey-Capability header. University-only distributions require an eligible University session cookie and the configured same-origin request. When an ordinary publication reaches its optional response limit, new submissions receive 409 without a response count. Identical retries of an accepted submission still return its original receipt.
       security: []
       parameters:
       - $ref: '#/components/parameters/SurveyCapability'
@@ -1083,7 +1097,11 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/Conflict'
+          description: The submission key was previously used with different answers, or the publication reached its response limit. A full publication returns "This survey has reached its response limit".
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
