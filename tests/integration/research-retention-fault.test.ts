@@ -83,6 +83,15 @@ test("a disposal failure degrades worker readiness while the separate withdrawal
   assert.match(logs(), /Study retention disposal failed/);
   assert.ok(!logs().includes(expired));
   assert.ok(!logs().includes("synthetic_study_disposal_dependency"));
+  // Introduce a fresh withdrawal after confirmed degradation. This proves the
+  // purge keeps working during the failure, even if the first purge preceded it.
+  const laterParticipant = randomUUID();
+  sql(`INSERT INTO public.research_study_participants VALUES
+        ('${future}',sha256(uuid_send('${laterParticipant}')),'${laterParticipant}');
+      INSERT INTO public.research_study_withdrawals VALUES
+        ('${workspace}','${future}',sha256(uuid_send('${laterParticipant}')));`);
+  await waitFor(rows, "1:0:0");
+  assert.equal(ready(), "false");
   sql("DROP TABLE public.synthetic_study_disposal_dependency");
   await waitFor(rows, "0:0:1");
   await waitFor(ready, "true");
