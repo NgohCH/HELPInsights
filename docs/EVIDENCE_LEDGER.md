@@ -381,3 +381,5 @@ On 29 November 2026 JASP Desktop 0.99.0 loaded the synthetic export from dc4562a
 ## Synthetic invitation fixture input
 
 At `799de65d71d157fd3b7ba54075e8030a1ab4927a`, the focused Windows Docker check preserved a leading hyphen on standard input and verified the issued invitation against PostgreSQL and Chromium. Both hosted runtimes passed. The source run completed 80 unit, 126 PostgreSQL and HTTP, two security and 88 Chromium tests with confirmed cleanup. [Failure, remedy, commands and independent review](../evidence/ENG-005-invitation-fixture/799de65d71d157fd3b7ba54075e8030a1ab4927a.md) · [Draft PR #91](https://github.com/NgohCH/HELPInsights/pull/91)
+
+The full Windows run on this SHA stopped after two other HTTP fixtures encountered a closed socket. It passed 124 of 126 integration cases, cleaned up its database volume and exited 1. [Affected cases and repair criteria](../evidence/ENG-005-invitation-fixture/test-criteria.md)

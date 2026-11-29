@@ -117,3 +117,5 @@ ENG-013 late workspace permission decisions are VERIFIED_LOCAL on `f9863cc`. The
 Native JASP import is VERIFIED_LOCAL for the five-response single-choice example. [Desktop verification](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md#native-jasp-import)
 
 ENG-005 invitation fixture input is VERIFIED_INTEGRATION at `799de65`. Its six focused Windows database and browser cases passed. The full GitHub run passed all 296 tests, including the formerly intermittent default-off test. [Verification record](../evidence/ENG-005-invitation-fixture/799de65d71d157fd3b7ba54075e8030a1ab4927a.md)
+
+The cumulative Windows gate at `799de65` is BLOCKED after two HTTP fixture connections closed during anonymous response and consent rollback coverage. [Windows result](../evidence/ENG-005-invitation-fixture/799de65d71d157fd3b7ba54075e8030a1ab4927a.md#full-windows-result-and-follow-up)
