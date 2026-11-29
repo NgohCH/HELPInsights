@@ -371,3 +371,7 @@ Source `694f7ad6aebfca7dca39eef3b84049b5520962f3` passed the full hosted suite w
 ## Combined initial publication, permissions and owner retention
 
 The Windows and GitHub source runs for `c7b4f7269c150ae1ea6c64af2991b608f501d266` each passed 80 unit, 125 PostgreSQL/HTTP, two security and 86 Chromium cases, including the operations regressions and migration restore paths. Both runs confirmed disposable cleanup. Independent review found no integration blocker. [Full record and UI walkthroughs](../evidence/ENG-INTEGRATION/c7b4f7269c150ae1ea6c64af2991b608f501d266.md)
+
+## Combined publication permissions and workspace owner inbox
+
+Exact `5988723258b3c6632ab74ac76b5f9ca6c06c39fe` passed 296 tests in each of two independent runs on Windows and GitHub, with confirmed disposal of both PostgreSQL volumes. The migrations matched the previously reviewed files and an independent source review checked the combined UI and access scopes. [Commands, outcomes, limits and UI walkthrough](../evidence/ENG-INTEGRATION/5988723258b3c6632ab74ac76b5f9ca6c06c39fe.md) and [draft PR #90](https://github.com/NgohCH/HELPInsights/pull/90)
