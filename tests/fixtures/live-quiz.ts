@@ -55,6 +55,6 @@ export async function liveQuizFixture(
     owner,
   );
   assert.equal(published.status, 201);
-  const { id: quizVersionId } = await published.json();
-  return { ...fixture, api, owner, outsider, quizVersionId };
+  const { id: quizVersionId, publicToken } = await published.json();
+  return { ...fixture, api, owner, outsider, quizVersionId, publicToken };
 }
