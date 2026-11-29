@@ -37,6 +37,7 @@ test("a public deployment can be reviewed when required checks pass and optional
   ]);
   assert.equal(status, 0);
   assert.equal(receipt.status, "READY_FOR_REVIEW");
+  assert.equal(Object.hasOwn(receipt, "release"), false);
   assert.equal(receipt.evidence, "operator-attestation");
   assert.equal(receipt.activation, "not-performed");
   assert.equal(
@@ -186,6 +187,7 @@ test("Formal Assessment adds University policy, proxy, private release and recov
       .status,
     "passed",
   );
+  assert.equal(Object.hasOwn(receipt, "release"), false);
   assert.equal(receipt.evidence, "operator-attestation");
   assert.equal(receipt.activation, "not-performed");
   assert.match(stdout, /University provider/i);
@@ -274,6 +276,7 @@ test("a rehearsal can identify its target and immutable release, including on in
       digest,
     });
     assert.equal(run.receipt.status, status);
+    assert.equal(run.status, status === "READY_FOR_REVIEW" ? 0 : 1);
     assert.equal(run.receipt.activation, "not-performed");
   }
 });

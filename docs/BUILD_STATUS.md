@@ -82,3 +82,5 @@
 See [the evidence ledger](EVIDENCE_LEDGER.md).
 
 WP-053 lobby PIN expiry display is VERIFIED_INTEGRATION on the feature branch. [Verification](../evidence/WP-053-live-lobby-expiry/4d7efc29efc0821347f8c1fc9e0dcefe99b23cb4.md)
+
+Deployment readiness receipt binding is VERIFIED_LOCAL at 2114c03. The synthetic rehearsal records the target and digest. [Evidence](../evidence/ENG-018-release-receipt/2114c0381b6c5662cf99ea6292a4f8e28215dfc7.md)

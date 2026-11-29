@@ -1,0 +1,58 @@
+﻿{
+    "status":  "INCOMPLETE",
+    "audience":  "both",
+    "integrations":  "no",
+    "components":  {
+                       "publicCreators":  false,
+                       "classroom":  false,
+                       "formalAssessment":  false
+                   },
+    "release":  {
+                    "target":  "synthetic-campus",
+                    "digest":  "sha256:abababababababababababababababababababababababababababababababab"
+                },
+    "evidence":  "operator-attestation",
+    "activation":  "not-performed",
+    "checks":  [
+                   {
+                       "id":  "host",
+                       "status":  "pending"
+                   },
+                   {
+                       "id":  "configuration",
+                       "status":  "pending"
+                   },
+                   {
+                       "id":  "identity",
+                       "status":  "pending"
+                   },
+                   {
+                       "id":  "public-creators",
+                       "status":  "skipped"
+                   },
+                   {
+                       "id":  "audience",
+                       "status":  "pending"
+                   },
+                   {
+                       "id":  "classroom",
+                       "status":  "skipped"
+                   },
+                   {
+                       "id":  "formal-assessment",
+                       "status":  "skipped"
+                   },
+                   {
+                       "id":  "integrations",
+                       "status":  "skipped"
+                   },
+                   {
+                       "id":  "recovery",
+                       "status":  "pending"
+                   },
+                   {
+                       "id":  "release",
+                       "status":  "pending"
+                   }
+               ]
+}
