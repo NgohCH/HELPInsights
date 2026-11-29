@@ -7,9 +7,7 @@ import {
   universityResearchAuthor,
 } from "../fixtures/research-consent.ts";
 
-test("University researcher pins two waves, records and exports repeat measures, then withdraws a participant", async ({
-  page,
-}) => {
+async function prepareStudyWorkspace() {
   const fixture = researchFixture();
   const { workspace, sql } = fixture;
   const draft = await fixture.prepare({
@@ -29,7 +27,7 @@ test("University researcher pins two waves, records and exports repeat measures,
           {
             id: "clarity",
             code: "clarity",
-            type: "rating",
+            type: "number",
             title: "Workshop clarity",
             required: false,
           },
@@ -38,15 +36,29 @@ test("University researcher pins two waves, records and exports repeat measures,
     ],
   });
   const version = await fixture.publish(draft.request, false);
-  const code = randomBytes(32).toString("base64url");
   const author = sql(
     `SELECT user_id FROM public.workspace_memberships WHERE workspace_id = '${workspace}' AND role = 'owner'`,
   );
-  const administrator = researchFixture();
+  const administrator = { ...fixture, workspace: fixture.outside };
+  sql(
+    `UPDATE public.retention_policies SET notice_days=14 WHERE id='${fixture.retentionPolicy}'`,
+  );
   const adminHeaders = universityResearchAuthor(administrator);
   sql(
     `INSERT INTO public.system_administrators SELECT user_id FROM public.workspace_memberships WHERE workspace_id = '${administrator.workspace}' AND role = 'owner'`,
   );
+  return { workspace, sql, draft, version, author, adminHeaders };
+}
+
+let prepared: Awaited<ReturnType<typeof prepareStudyWorkspace>>;
+test.beforeAll(async () => {
+  prepared = await prepareStudyWorkspace();
+});
+test("University researcher pins two waves, records and exports repeat measures, then withdraws a participant", async ({
+  page,
+}) => {
+  const { workspace, sql, draft, version, author, adminHeaders } = prepared;
+  const code = randomBytes(32).toString("base64url");
   const settings = "/api/v1/admin/tools/research-studies";
   const grant = {
     workspaceId: workspace,
@@ -115,12 +127,21 @@ test("University researcher pins two waves, records and exports repeat measures,
     await expect(panel.getByLabel("Instrument question")).toBeVisible();
     await panel.getByLabel("Instrument question").selectOption("rating");
     await panel.getByLabel("Item label").fill("Workshop rating");
+    await expect(panel.getByLabel("Measurement level")).toHaveValue("ordinal");
+
     await panel.getByLabel("Minimum value").fill("1");
     await panel.getByLabel("Maximum value").fill("5");
     await panel.getByRole("button", { name: "Add item" }).click();
     const second = panel.getByRole("group", { name: "Item 2", exact: true });
     await second.getByLabel("Instrument question").selectOption("clarity");
     await second.getByLabel("Item label").fill("Workshop clarity");
+    await expect(second.getByLabel("Measurement level")).toHaveValue("scale");
+    await second
+      .getByLabel("Value labels (optional)")
+      .fill("1=Low endpoint\n5=High endpoint");
+    await second.getByLabel("Measurement level").selectOption("nominal");
+    await second.getByLabel("Measurement level").selectOption("scale");
+
     await panel.getByRole("button", { name: "Add scale" }).click();
     await panel.getByLabel("Scale code").fill("adjusted");
     await panel.getByLabel("Scale label").fill("Adjusted rating");
@@ -144,6 +165,9 @@ test("University researcher pins two waves, records and exports repeat measures,
       panel.getByRole("heading", { name: "Synthetic workshop follow-up" }),
     ).toBeVisible();
     await page.reload();
+    await expect(
+      panel.getByText(/Download an authorised copy before the study expires/),
+    ).toBeVisible();
     await panel
       .getByRole("button", { name: "Open Synthetic workshop follow-up" })
       .click();
@@ -162,6 +186,11 @@ test("University researcher pins two waves, records and exports repeat measures,
         `SELECT config->>'retentionDays' FROM public.research_studies WHERE id = '${study}'`,
       ),
     ).toBe("14");
+    expect(
+      sql(
+        `SELECT (config#>>'{items,0,measure}') || '|' || (config#>>'{items,1,measure}') FROM public.research_studies WHERE id='${study}'`,
+      ),
+    ).toBe("ordinal|scale");
     const pinnedHash = sql(
       `SELECT hash FROM public.survey_versions WHERE id = '${version.id}'`,
     );
@@ -196,6 +225,15 @@ test("University researcher pins two waves, records and exports repeat measures,
     ]) {
       await record.getByLabel("External participant code").fill(code);
       await record.getByLabel("Study wave").selectOption(wave);
+      await expect(record.getByLabel("Workshop rating")).toHaveAttribute(
+        "step",
+        "1",
+      );
+      // Endpoint labels do not turn a Number question into an integer input.
+      await expect(record.getByLabel("Workshop clarity")).toHaveAttribute(
+        "step",
+        "any",
+      );
       await record.getByLabel("Workshop rating").fill(answer);
       await record.getByLabel("Workshop clarity").fill("3");
       await record.getByRole("button", { name: "Save wave record" }).click();
@@ -207,13 +245,28 @@ test("University researcher pins two waves, records and exports repeat measures,
       );
     }
     async function exportData(capture = false) {
+      const queued = page.waitForResponse(
+        (reply) =>
+          reply.request().method() === "POST" &&
+          reply.url().endsWith("/export-jobs"),
+      );
+      const delivered = page.waitForResponse(
+        (reply) =>
+          reply.url().includes("/export-jobs/") &&
+          reply.url().includes("/download/"),
+      );
       const downloading = page.waitForEvent("download");
       await panel
         .getByRole("button", { name: "Download study export" })
         .click();
       const file = await downloading;
+      expect((await queued).status()).toBe(202);
+      expect((await delivered).status()).toBe(200);
       if (capture && process.env.HELPINSIGHTS_CAPTURE_RESEARCH_EXPORT === "1") {
         await file.saveAs("runtime-evidence/final-study.zip");
+        await panel.screenshot({
+          path: "runtime-evidence/research-workspace.png",
+        });
       }
       const archive = unzipSync(await readFile((await file.path())!));
       expect(Object.keys(archive)).toEqual(
@@ -252,6 +305,47 @@ test("University researcher pins two waves, records and exports repeat measures,
       expect(csv).not.toContain(code);
       return csv.trim().split(/\r?\n/);
     }
+    // Hold the status request at the browser boundary so cancellation is deterministic
+    // even when the real worker completes the disposable job immediately.
+    const statusPattern = "**/export-jobs/*";
+    let releaseStatus!: () => void;
+    const heldStatus = new Promise<void>((resolve) => {
+      releaseStatus = resolve;
+    });
+    const observedStatus = page.waitForRequest(
+      (request) =>
+        request.method() === "GET" &&
+        /\/export-jobs\/[a-f0-9-]+$/.test(request.url()),
+    );
+    let cancelledDownloads = 0;
+    const countDownload = () => {
+      cancelledDownloads++;
+    };
+    page.on("download", countDownload);
+    await page.route(statusPattern, async (route) => {
+      await heldStatus;
+      await route.continue().catch((error) => {
+        if (!route.request().failure()) throw error;
+      });
+    });
+    try {
+      await panel
+        .getByRole("button", { name: "Download study export" })
+        .click();
+      await observedStatus;
+      await panel.getByRole("button", { name: "Cancel export wait" }).click();
+      await expect(panel.getByRole("status")).toHaveText(
+        "Stopped waiting for the study export.",
+      );
+      await expect(
+        panel.getByRole("button", { name: "Download study export" }),
+      ).toBeEnabled();
+    } finally {
+      releaseStatus();
+      await page.unroute(statusPattern);
+      page.off("download", countDownload);
+    }
+    expect(cancelledDownloads).toBe(0);
     const rows = await exportData(true);
     expect(
       sql(

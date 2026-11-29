@@ -189,4 +189,6 @@ The machine-readable design contract includes `POST /live-sessions`, `GET /live-
 
 ## Quantitative study API
 
+For an authorised study, post to `/workspaces/{workspaceId}/research-studies/{studyId}/export-jobs` under the v1 API. Poll the job ID under the same collection until a completed job supplies its download URL. Use the requesting researcher's session for polling and download. After the 15-minute limit, study expiry, withdrawal or loss of access, the original URL cannot deliver that dataset.
+
 Study managers use `/api/v1/workspaces/{workspaceId}/research-studies`. The collection supports listing and creation. Each study has operations for allocation, link issuance, researcher data entry, withdrawal, export and expiry disposal. The participant form uses the separate `/api/v1/study-participation` endpoints. Admin Settings governs the `research-studies` tool independently of synthetic anonymous consent. See the [API contract](../api/openapi.yaml) and [research workflow and limits](RESEARCH_STUDIES.md).

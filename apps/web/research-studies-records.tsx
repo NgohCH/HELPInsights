@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "./api.ts";
+import { waveNumberInput, type WaveItemTypes } from "./research-wave-input.ts";
 import type { StudySetup } from "./research-studies-setup.tsx";
 
 export type SavedStudy = StudySetup & {
   id: string;
   workspaceId: string;
   expiresAt: string;
+  waveItemTypes: WaveItemTypes;
 };
 type Operation =
   "assign" | "link" | "record" | "withdraw" | "export" | "dispose";
@@ -39,6 +41,7 @@ export function StudyRecords({
   onBack: () => void;
 }) {
   const [pending, setPending] = useState<Operation | null>(null);
+  const [selectedWave, setSelectedWave] = useState(study.waves[0].wave);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [disposalOpen, setDisposalOpen] = useState(false);
@@ -53,10 +56,15 @@ export function StudyRecords({
     try {
       setNotice(await work());
     } catch (failure) {
+      if (operation === "export" && downloadRequest.current?.signal.aborted) {
+        setNotice("Stopped waiting for the study export.");
+        return;
+      }
       setError(
         failure instanceof Error ? failure.message : "Study request failed.",
       );
     } finally {
+      if (operation === "export") downloadRequest.current = null;
       setPending(null);
     }
   }
@@ -115,6 +123,7 @@ export function StudyRecords({
         { token: "", method: "POST", body: { participantCode, wave, answers } },
       );
       form.reset();
+      setSelectedWave(study.waves[0].wave);
       return "Wave " + wave + " saved. Assigned arm: " + result.assignedArm;
     });
   }
@@ -122,7 +131,37 @@ export function StudyRecords({
     await run("export", async () => {
       const controller = new AbortController();
       downloadRequest.current = controller;
-      const response = await fetch("/api/v1" + path + "/export", {
+      const signal = controller.signal;
+      const jobs = path + "/export-jobs";
+      type Job = {
+        id: string;
+        status: string;
+        expiresAt: string;
+        downloadUrl: string | null;
+      };
+      const { data: queued } = await api<Job>(jobs, {
+        token: "",
+        method: "POST",
+        signal,
+      });
+      setNotice("Preparing study export.");
+      let job = queued;
+      while (
+        job.status === "queued" &&
+        Date.now() < Date.parse(queued.expiresAt)
+      ) {
+        await new Promise((resolve) => window.setTimeout(resolve, 400));
+        signal.throwIfAborted();
+        job = (await api<Job>(jobs + "/" + queued.id, { token: "", signal }))
+          .data;
+      }
+      if (job.status === "too_large")
+        throw new Error("The study exceeds the research export size limit.");
+      if (job.status !== "completed" || !job.downloadUrl)
+        throw new Error(
+          "This study export is unavailable. Request a new export.",
+        );
+      const response = await fetch(job.downloadUrl, {
         credentials: "same-origin",
         cache: "no-store",
         signal: controller.signal,
@@ -199,7 +238,8 @@ export function StudyRecords({
         <ul>
           {study.items.map((item) => (
             <li key={item.code}>
-              {item.label} ({item.code}), {item.min} to {item.max}
+              {item.label} ({item.code}), {item.min} to {item.max},{" "}
+              {item.measure ?? (item.valueLabels ? "ordinal" : "scale")}
             </li>
           ))}
         </ul>
@@ -279,7 +319,11 @@ export function StudyRecords({
           <ParticipantCode />
           <label>
             Study wave
-            <select name="wave">
+            <select
+              name="wave"
+              value={selectedWave}
+              onChange={(e) => setSelectedWave(Number(e.target.value))}
+            >
               {study.waves.map((w) => (
                 <option key={w.wave} value={w.wave}>
                   {w.wave} · {w.label}
@@ -289,14 +333,12 @@ export function StudyRecords({
           </label>
           <p>Leave an unanswered item blank. A saved wave record is fixed.</p>
           {study.items.map((item) => (
-            <label key={item.code}>
+            <label key={selectedWave + "-" + item.code}>
               {item.label}
               <input
                 type="number"
                 name={"answer-" + item.code}
-                step="any"
-                min={item.min}
-                max={item.max}
+                {...waveNumberInput(item, selectedWave, study.waveItemTypes)}
                 placeholder={item.min + " to " + item.max}
               />
               {item.valueLabels && (
@@ -319,6 +361,15 @@ export function StudyRecords({
       >
         Download study export
       </button>
+      {pending === "export" && (
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => downloadRequest.current?.abort()}
+        >
+          Cancel export wait
+        </button>
+      )}
       <form
         aria-label="Withdraw participant"
         onSubmit={(e) => enter(e, "withdraw")}

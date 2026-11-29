@@ -27,3 +27,11 @@ empty_sav <- foreign::read.spss("research.sav", to.data.frame = TRUE, use.value.
 stopifnot(identical(dim(empty_sav), c(0L, 9L)), identical(names(empty_sav), names(expected)))
 stopifnot(identical(dim(research), c(0L, 10L)), identical(names(research), c(names(expected), "arm_label")))
 cat("Empty CSV, R and SAV retain their dictionaries and contain zero observations.\n")
+setwd("../extreme")
+source("import.R", encoding = "UTF-8")
+large_sav <- foreign::read.spss("research.sav", to.data.frame = TRUE, use.value.labels = FALSE)
+for (data in list(research, large_sav)) {
+  stopifnot(identical(data$large_mean, c(1e308, 0, 1e308 / 3)))
+  stopifnot(identical(data$large_sum, c(NA_real_, NA_real_, 1e308)))
+}
+cat("Extreme positive and opposite-signed means and a cancellation sum agree across R, CSV and SAV.\n")

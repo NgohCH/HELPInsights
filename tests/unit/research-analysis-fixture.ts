@@ -76,3 +76,35 @@ export const rows: ResearchWaveRow[] = [
     answers: { clarity: 4, difficulty: 2, hours: 0 },
   },
 ];
+
+const largeItems = [
+  { code: "a", label: "Positive A", min: 0, max: 1e308 },
+  { code: "b", label: "Positive B", min: 0, max: 1e308 },
+  { code: "c", label: "Negative C", min: -1.1e308, max: -1e308 },
+];
+const largeMembers = largeItems.map(({ code }) => ({ code, reverse: false }));
+export const largeConfig: ResearchAnalysisConfig = {
+  ...config,
+  items: largeItems,
+  scales: [
+    {
+      code: "large_mean",
+      label: "Available mean",
+      method: "mean",
+      minAnswered: 1,
+      items: largeMembers,
+    },
+    {
+      code: "large_sum",
+      label: "Complete sum",
+      method: "sum",
+      minAnswered: 3,
+      items: largeMembers,
+    },
+  ],
+};
+export const largeRows: ResearchWaveRow[] = [
+  { participantKey: a, wave: 1, answers: { a: 1e308, b: 1e308 } },
+  { participantKey: a, wave: 2, answers: { a: 1e308, c: -1e308 } },
+  { participantKey: b, wave: 1, answers: { a: 1e308, b: 1e308, c: -1e308 } },
+];

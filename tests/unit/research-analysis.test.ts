@@ -15,7 +15,14 @@ import {
   ResearchExportLimitError,
 } from "../../packages/research/export.ts";
 
-import { config, rows, a, b } from "./research-analysis-fixture.ts";
+import {
+  config,
+  rows,
+  a,
+  b,
+  largeConfig,
+  largeRows,
+} from "./research-analysis-fixture.ts";
 
 test("research scoring uses the full item bounds and declared incomplete-case policy", () => {
   const [sum, mean] = config.scales;
@@ -69,6 +76,27 @@ test("a seed and study-only key reproduce the allocation across waves", () => {
       a.toUpperCase(),
     ),
     "Workshop",
+  );
+});
+test("representable extreme means and cancellation survive intermediate overflow, and unrepresentable sums fail design validation", () => {
+  const {
+    items,
+    scales: [mean, sum],
+  } = largeConfig;
+  const observations = largeRows.map((row) => row.answers);
+  assert.deepEqual(
+    observations.map((answers) => scoreResearchScale(mean, items, answers)),
+    [1e308, 0, 1e308 / 3],
+  );
+  assert.equal(scoreResearchScale(sum, items, observations[2]), 1e308);
+  assert.doesNotThrow(() => validateResearchConfig(largeConfig));
+  assert.throws(
+    () =>
+      validateResearchConfig({
+        ...largeConfig,
+        scales: [{ ...sum, minAnswered: 1 }],
+      }),
+    /sum/i,
   );
 });
 test("variable names must have distinct SPSS dictionary aliases", () => {

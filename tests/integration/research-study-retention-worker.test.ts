@@ -26,21 +26,28 @@ test("the synthetic retention worker respects pinned survey holds, writes durabl
     randomUUID(),
   );
   const pinnedSurvey = randomUUID(),
+    unheldSurvey = randomUUID(),
+    pinnedVersion = randomUUID(),
+    unheldVersion = randomUUID(),
     hold = randomUUID(),
     participant = randomUUID();
   sql(`INSERT INTO public.surveys(id,workspace_id,title,privacy_mode,status,retention_policy_id)
-    VALUES ('${pinnedSurvey}','${workspace}','Synthetic retained survey','anonymous','published','${retentionPolicy}');
+    VALUES ('${pinnedSurvey}','${workspace}','Synthetic retained survey','anonymous','published','${retentionPolicy}'),
+           ('${unheldSurvey}','${workspace}','Synthetic completed survey','anonymous','published','${retentionPolicy}');
+    INSERT INTO public.survey_versions(id,survey_id,version,definition,hash)
+      VALUES('${pinnedVersion}','${pinnedSurvey}',1,'{}',repeat('d',64)),('${unheldVersion}','${unheldSurvey}',1,'{}',repeat('e',64));
     INSERT INTO public.research_studies(id,workspace_id,config,created_at,expires_at)
     SELECT id::uuid,'${workspace}','{}',now()-interval '4 days',deadline FROM (VALUES
       ('${held}',now()-interval '3 days'),('${first}',now()-interval '2 days'),
       ('${second}',now()-interval '1 day'),('${future}',now()+interval '1 day')) x(id,deadline);
-    INSERT INTO public.research_study_waves VALUES('${held}',1,'${pinnedSurvey}',gen_random_uuid(),repeat('d',64),'{}');
+    INSERT INTO public.research_study_waves VALUES('${held}',1,'${pinnedSurvey}','${pinnedVersion}',repeat('d',64),'{}'),
+       ('${first}',1,'${unheldSurvey}','${unheldVersion}',repeat('e',64),'{}'),('${second}',1,'${unheldSurvey}','${unheldVersion}',repeat('e',64),'{}');
     INSERT INTO public.research_study_participants VALUES('${held}',sha256(uuid_send('${participant}')),'${participant}');
     INSERT INTO public.research_study_records VALUES('${held}','${participant}',1,'{"score":3}');
     INSERT INTO public.research_study_links SELECT sha256(uuid_send('${hold}')),'${held}','${participant}',user_id
       FROM public.workspace_memberships WHERE workspace_id='${workspace}' AND role='owner';
     INSERT INTO public.research_study_withdrawals VALUES('${workspace}','${held}',sha256(uuid_send('${hold}')));
-    INSERT INTO public.research_study_waves VALUES('${future}',1,'${pinnedSurvey}',gen_random_uuid(),repeat('d',64),'{}');
+    INSERT INTO public.research_study_waves VALUES('${future}',1,'${pinnedSurvey}','${pinnedVersion}',repeat('d',64),'{}');
     INSERT INTO public.research_study_participants(study_id,code_digest)
       SELECT '${future}',sha256(convert_to('synthetic-' || n,'UTF8')) FROM generate_series(1,27) n;
     INSERT INTO public.research_study_withdrawals
@@ -59,21 +66,31 @@ test("the synthetic retention worker respects pinned survey holds, writes durabl
   assert.equal(remaining(first), "0");
   assert.equal(remaining(second), "1");
   assert.equal(tombstoneCount(first), "1");
-  const container = stack
-    .compose(
-      "run",
-      "--rm",
-      "--detach",
-      "--no-deps",
-      "-e",
-      "NODE_ENV=test",
-      "-e",
-      "HELPINSIGHTS_DEV_RESEARCH_RETENTION=synthetic",
-      "worker",
-    )
-    .trim();
-  assert.match(container, /^[0-9a-f]{64}$/);
-  t.after(() => stack.docker(["stop", "--time", "3", container]));
+  let container: string | undefined;
+  const startWorker = () => {
+    container = stack
+      .compose(
+        "run",
+        "--rm",
+        "--detach",
+        "--no-deps",
+        "-e",
+        "NODE_ENV=test",
+        "-e",
+        "HELPINSIGHTS_DEV_RESEARCH_RETENTION=synthetic",
+        "worker",
+      )
+      .trim();
+    assert.match(container, /^[0-9a-f]{64}$/);
+  };
+  const stopWorker = () => {
+    if (container) {
+      stack.docker(["stop", "--time", "3", container]);
+      container = undefined;
+    }
+  };
+  t.after(stopWorker);
+  startWorker();
   const waitForDisposal = async (id: string) => {
     const deadline = Date.now() + 30000;
     while (Date.now() < deadline) {
@@ -97,9 +114,16 @@ test("the synthetic retention worker respects pinned survey holds, writes durabl
     ),
     "1",
   );
+  stopWorker();
   sql(
     `UPDATE public.retention_holds SET applied_at=now()-interval '2 days',expires_at=now()-interval '1 day' WHERE id='${hold}'`,
   );
+  assert.equal(
+    sql(`SET ROLE ${workerRole}; SELECT public.study_purge_next_withdrawn()`),
+    "25",
+  );
+  assert.equal(participantCount(), "2");
+  startWorker();
   await waitForDisposal(held);
   const purgeDeadline = Date.now() + 30000;
   while (Date.now() < purgeDeadline && participantCount() !== "1")

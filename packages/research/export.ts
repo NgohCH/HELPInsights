@@ -59,7 +59,8 @@ function columnsFor(config: ResearchAnalysisConfig): Column[] {
       name: item.code,
       label: item.label,
       kind: "number",
-      measure: item.valueLabels ? "ordinal" : "scale",
+      // Older stored designs predate explicit measurement levels. Keep their original dictionary.
+      measure: item.measure ?? (item.valueLabels ? "ordinal" : "scale"),
       ...(item.valueLabels ? { labels: item.valueLabels } : {}),
     })),
     ...config.scales.map((scale): Column => ({
@@ -81,7 +82,7 @@ function rScoringCheck(scale: ResearchScale, config: ResearchAnalysisConfig) {
   });
   return `values <- cbind(${terms.join(", ")})
 answered <- rowSums(!is.na(values))
-score <- rowSums(values, na.rm = TRUE)${scale.method === "mean" ? " / pmax(answered, 1)" : ""}
+score <- ${scale.method === "mean" ? "rowMeans" : "rowSums"}(values, na.rm = TRUE)
 score[answered < ${scale.minAnswered}] <- NA_real_
 stopifnot(isTRUE(all.equal(as.numeric(score), research[[${rString(scale.code)}]])))`;
 }

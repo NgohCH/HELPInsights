@@ -12,6 +12,7 @@ export type ResearchItem = {
   min: number;
   max: number;
   valueLabels?: Record<string, string>;
+  measure?: "nominal" | "ordinal" | "scale";
 };
 export type ResearchScale = {
   code: string;
@@ -125,7 +126,14 @@ function finite(value: unknown) {
   return value;
 }
 function itemConfig(value: unknown): ResearchItem {
-  const x = object(value, ["code", "label", "min", "max", "valueLabels"]);
+  const x = object(value, [
+    "code",
+    "label",
+    "min",
+    "max",
+    "valueLabels",
+    "measure",
+  ]);
   const min = finite(x.min),
     max = finite(x.max);
   if (min >= max || !Number.isFinite(max - min))
@@ -136,6 +144,15 @@ function itemConfig(value: unknown): ResearchItem {
     min,
     max,
   };
+  if (x.measure !== undefined) {
+    if (
+      x.measure !== "nominal" &&
+      x.measure !== "ordinal" &&
+      x.measure !== "scale"
+    )
+      throw new InvalidInput("Choose a valid measurement level");
+    item.measure = x.measure;
+  }
   if (x.valueLabels !== undefined) {
     if (
       !x.valueLabels ||
@@ -179,12 +196,38 @@ function scaleConfig(value: unknown, items: ResearchItem[]): ResearchScale {
   );
   if (x.method !== "sum" && x.method !== "mean")
     throw new InvalidInput("Invalid scale scoring method");
+  const minAnswered = integer(
+    x.minAnswered,
+    1,
+    members.length,
+    "minimum answered",
+  );
+  if (x.method === "sum") {
+    const fields = members.map((member) =>
+      items.find((item) => item.code === member.code)!,
+    );
+    // Every subset meeting minAnswered is permitted. Include all favourable bounds
+    // and as many of the other bounds as the minimum answer count requires.
+    const upper = fields
+      .map((field) => field.max)
+      .sort((a, b) => b - a)
+      .filter((v, index) => index < minAnswered || v > 0);
+    const lower = fields
+      .map((field) => field.min)
+      .sort((a, b) => a - b)
+      .filter((v, index) => index < minAnswered || v < 0);
+    const floor = reduceScore(lower, 1);
+    if (floor <= -Number.MAX_VALUE || !Number.isFinite(reduceScore(upper, 1)))
+      throw new InvalidInput(
+        "Scale sum exceeds the representable SPSS numeric range",
+      );
+  }
   return {
     code: identifier(x.code),
     label: boundedLabel(x.label, "Scale label"),
     items: members,
     method: x.method,
-    minAnswered: integer(x.minAnswered, 1, members.length, "minimum answered"),
+    minAnswered,
   };
 }
 
@@ -301,17 +344,53 @@ export function scoreValidatedResearchScale(
   items: ReadonlyMap<string, ResearchItem>,
   answers: Record<string, number | null>,
 ): number | null {
-  let total = 0,
-    count = 0;
+  const values: number[] = [];
   for (const member of scale.items) {
     const response = answers[member.code];
     if (response == null) continue;
     const item = items.get(member.code)!;
-    total += member.reverse ? item.max - (response - item.min) : response;
-    count++;
+    values.push(member.reverse ? item.max - (response - item.min) : response);
   }
-  if (count < scale.minAnswered) return null;
-  return finite(scale.method === "sum" ? total : total / count);
+  if (values.length < scale.minAnswered) return null;
+  return finite(
+    reduceScore(values, scale.method === "mean" ? values.length : 1),
+  );
+}
+
+function reduceScore(values: number[], divisor: number): number {
+  const sum = values.reduce((total, value) => total + value, 0);
+  if (Number.isFinite(sum)) return sum / divisor;
+  // An intermediate sum may overflow before cancellation or division. In this
+  // rare case add exact integer multiples of the smallest binary64 subnormal.
+  const bits = new DataView(new ArrayBuffer(8));
+  const implicitBit = 1n << 52n;
+  let units = 0n;
+  for (const value of values) {
+    bits.setFloat64(0, Math.abs(value));
+    const raw = bits.getBigUint64(0);
+    const exponent = Number(raw >> 52n);
+    const fraction = raw & (implicitBit - 1n);
+    const magnitude =
+      exponent === 0
+        ? fraction
+        : (implicitBit + fraction) << BigInt(exponent - 1);
+    units += value < 0 ? -magnitude : magnitude;
+  }
+  if (units === 0n) return 0;
+  const magnitude = units < 0n ? -units : units;
+  const d = BigInt(divisor);
+  const wholeUnits = magnitude / d;
+  const shift = Math.max(0, wholeUnits.toString(2).length - 53);
+  const denominator = d << BigInt(shift);
+  let significand = magnitude / denominator;
+  const twiceRemainder = 2n * (magnitude % denominator);
+  if (
+    twiceRemainder > denominator ||
+    (twiceRemainder === denominator && significand % 2n === 1n)
+  )
+    significand += 1n;
+  const rounded = Number(significand) * 2 ** (shift - 1074);
+  return units < 0n ? -rounded : rounded;
 }
 
 export const assignmentAlgorithm = "hmac-sha256-uint32-rejection-v1";

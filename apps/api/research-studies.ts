@@ -1,3 +1,8 @@
+import {
+  analysisConfig,
+  type StoredResearchStudy as Study,
+} from "../../packages/research/export-study.ts";
+import { researchExportJobRoutes } from "./research-export-jobs.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
@@ -5,9 +10,6 @@ import {
   assignResearchArm,
   validateResearchDesign,
   validateResearchWaveAnswers,
-  type ResearchAnalysisConfig,
-  type ResearchDesign,
-  type ResearchWaveRow,
 } from "../../packages/research/analysis.ts";
 import {
   InvalidInput,
@@ -28,27 +30,6 @@ export function syntheticStudiesEnabled(env: NodeJS.ProcessEnv) {
     env.NODE_ENV === "test" &&
     env.HELPINSIGHTS_DEV_RESEARCH_STUDIES === "synthetic"
   );
-}
-
-type Study = ResearchDesign & {
-  id: string;
-  title: string;
-  workspaceId: string;
-  waveVersionHashes: Record<string, string>;
-};
-function analysisConfig(study: Study): ResearchAnalysisConfig {
-  const { id, arms, assignmentSeed, waves, items, scales } = study;
-  return {
-    studyId: id,
-    studyVersion: 1,
-    instrumentVersion: "1",
-    scoringVersion: "1",
-    arms,
-    assignmentSeed,
-    waves,
-    items,
-    scales,
-  };
 }
 
 function newStudy(raw: unknown) {
@@ -116,7 +97,6 @@ const studyCalls = {
   record: "study_record($1,$2,$3,$4,$5,$6::jsonb)",
   withdraw: "study_withdraw($1,$2,$3,$4)",
   dispose: "study_dispose($1,$2,$3)",
-  export: "study_export($1,$2,$3)",
 } as const;
 
 const studyErrors: Record<string, [number, string, string]> = {
@@ -167,12 +147,14 @@ function externalCode(value: unknown) {
 
 type Reply = { status: number; body: unknown };
 export function researchStudyRoutes(pool: Pool) {
+  const exportJobs = researchExportJobRoutes(pool);
   return async (
     request: IncomingMessage,
     response: ServerResponse,
     path: string,
     requestId: string,
   ) => {
+    if (await exportJobs(request, response, path, requestId)) return true;
     const instrument =
       /^\/api\/v1\/workspaces\/([^/]+)\/research-instruments\/([^/]+)$/.exec(
         path,
@@ -259,7 +241,7 @@ export function researchStudyRoutes(pool: Pool) {
       return true;
     }
     const route =
-      /^\/api\/v1\/workspaces\/([^/]+)\/research-studies(?:\/([^/]+)(?:\/(participants|participant-links|records|withdrawals|export|dispose))?)?$/.exec(
+      /^\/api\/v1\/workspaces\/([^/]+)\/research-studies(?:\/([^/]+)(?:\/(participants|participant-links|records|withdrawals|dispose))?)?$/.exec(
         path,
       );
     if (!route) return false;
@@ -267,11 +249,7 @@ export function researchStudyRoutes(pool: Pool) {
       const workspace = uuid(route[1], "Workspace");
       const studyId = route[2] ? uuid(route[2], "Study") : undefined;
       const action = route[3];
-      const methods = !studyId
-        ? ["GET", "POST"]
-        : !action || action === "export"
-          ? ["GET"]
-          : ["POST"];
+      const methods = !studyId ? ["GET", "POST"] : !action ? ["GET"] : ["POST"];
       if (!methods.includes(request.method ?? "")) {
         response.setHeader("Allow", methods.join(", "));
         throw new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed");
@@ -341,13 +319,6 @@ export function researchStudyRoutes(pool: Pool) {
             status: 200,
             body: (await call(client, "dispose", args)).data,
           };
-        if (action === "export") {
-          const { data } = await call<{
-            study: Study;
-            records: ResearchWaveRow[];
-          }>(client, "export", args);
-          return { status: 200, body: data };
-        }
         const { data: study } = await call<Study>(client, "read", args);
         if (!action) return { status: 200, body: study };
         const config = analysisConfig(study);
@@ -394,32 +365,7 @@ export function researchStudyRoutes(pool: Pool) {
           },
         };
       });
-      if (action === "export") {
-        const { createResearchExport, ResearchExportLimitError } =
-          await import("../../packages/research/export.ts");
-        const { study, records } = reply.body as {
-          study: Study;
-          records: ResearchWaveRow[];
-        };
-        let archive: Buffer;
-        try {
-          archive = createResearchExport(
-            analysisConfig(study),
-            records,
-            study.waveVersionHashes,
-          );
-        } catch (error) {
-          if (error instanceof ResearchExportLimitError)
-            throw new HttpError(...studyErrors.too_large);
-          throw error;
-        }
-        response.writeHead(200, {
-          "Content-Type": "application/zip",
-          "Content-Disposition": 'attachment; filename="research-study.zip"',
-          "Content-Length": archive.length,
-        });
-        response.end(archive);
-      } else sendJson(response, reply.status, reply.body);
+      sendJson(response, reply.status, reply.body);
     } catch (error) {
       writeClientError(response, error, requestId);
     }

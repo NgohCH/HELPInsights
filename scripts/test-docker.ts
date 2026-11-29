@@ -26,6 +26,7 @@ export function testDocker(context: string, project: string) {
     throw new Error("Invalid disposable Compose project");
   }
   for (const key of [
+    "HELPINSIGHTS_TEST_RESEARCH_EXPORT_KEY",
     "HELPINSIGHTS_TEST_TICKETING_RELAY_KEY",
     "HELPINSIGHTS_TEST_TICKETING_CONTROL_KEY",
     "HELPINSIGHTS_TEST_TICKETING_DB_KEY",

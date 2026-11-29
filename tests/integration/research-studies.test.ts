@@ -152,9 +152,29 @@ test("research studies pin published versions and isolate longitudinal records, 
     }).outcome,
     "invalid",
   );
+  sql(
+    `UPDATE public.retention_policies SET notice_days=8 WHERE id='${retentionPolicy}'`,
+  );
   const study = create(config);
   assert.equal(study.outcome, "ok");
   const id = arg(study.data.id);
+  const studyNoticeDue = () =>
+    call("list", []).data.items.find(
+      (row: { id: string }) => row.id === study.data.id,
+    )?.noticeDue;
+  assert.equal(studyNoticeDue(), true);
+  sql(
+    `UPDATE public.retention_policies SET notice_days=NULL WHERE id='${retentionPolicy}'`,
+  );
+  assert.equal(studyNoticeDue(), true);
+  sql(
+    `UPDATE public.research_studies SET expires_at=created_at+interval '9 days' WHERE id=${id}`,
+  );
+  assert.equal(studyNoticeDue(), false);
+  sql(
+    `UPDATE public.research_studies SET expires_at=created_at+interval '7 days' WHERE id=${id}`,
+  );
+  assert.equal(studyNoticeDue(), true);
   assert.equal(
     study.data.consentVersionReference,
     config.consentVersionReference,

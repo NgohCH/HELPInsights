@@ -110,6 +110,43 @@ test("043 upgrades without linking anonymous receipts; restoring an older study 
           .outcome,
         "accepted",
       );
+    const legacy = sql(
+      source,
+      "SELECT config FROM public.research_studies WHERE id='" + first + "'",
+    );
+    migrate(46);
+    assert.equal(
+      sql(
+        source,
+        "SELECT config FROM public.research_studies WHERE id='" + first + "'",
+      ),
+      legacy,
+    );
+    assert.equal(
+      study(source, "read", `'${first}'`).data.items[0].measure,
+      undefined,
+    );
+    const derived = create();
+    assert.equal(
+      study(source, "read", `'${derived}'`).data.items[0].measure,
+      "ordinal",
+    );
+    const declared = {
+      ...config,
+      items: config.items.map((item) => ({ ...item, measure: "nominal" })),
+    };
+    assert.equal(
+      study(source, "create", `'${JSON.stringify(declared)}'::jsonb`).data
+        .items[0].measure,
+      "nominal",
+    );
+    assert.equal(
+      sql(
+        source,
+        `SELECT has_function_privilege('helpinsights_app','public.study_create_without_measure(bytea,uuid,jsonb)','execute')`,
+      ),
+      "f",
+    );
     const linkDigest = "decode(repeat('ab',32),'hex')";
     assert.equal(
       study(source, "issue_link", `'${first}','${code}',${linkDigest}`).outcome,
@@ -118,6 +155,35 @@ test("043 upgrades without linking anonymous receipts; restoring an older study 
     const pinned = sql(
       source,
       "SELECT study_id,wave,survey_version_id,version_hash FROM public.research_study_waves ORDER BY study_id,wave",
+    );
+    migrate(49);
+    assert.equal(
+      sql(
+        source,
+        `SELECT config FROM public.research_studies WHERE id='${first}'`,
+      ),
+      legacy,
+    );
+    assert.deepEqual(study(source, "read", `'${first}'`).data.waveItemTypes, {
+      "1": { score: "rating" },
+    });
+    const participantForm = JSON.parse(
+      sql(
+        source,
+        `SET ROLE helpinsights_app; SELECT public.study_participant_read(${linkDigest})`,
+      ),
+    ).data;
+    assert.deepEqual(participantForm.waveItemTypes, {
+      "1": { score: "rating" },
+    });
+    assert.equal(Object.hasOwn(participantForm, "participantKey"), false);
+    assert.equal(Object.hasOwn(participantForm, "clearanceReference"), false);
+    assert.equal(
+      sql(
+        source,
+        "SELECT has_function_privilege('helpinsights_app','public.study_wave_item_types(uuid)','execute')",
+      ),
+      "f",
     );
     pg("pg_dump", "-U", "helpinsights", "-Fc", "-f", archive, source);
     assert.equal(

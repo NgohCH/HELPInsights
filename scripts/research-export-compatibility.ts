@@ -3,7 +3,12 @@ import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { unzipSync } from "fflate";
 import { createResearchExport } from "../packages/research/export.ts";
-import { config, rows } from "../tests/unit/research-analysis-fixture.ts";
+import {
+  config,
+  rows,
+  largeConfig,
+  largeRows,
+} from "../tests/unit/research-analysis-fixture.ts";
 import { localDockerContext } from "./test-docker.ts";
 
 const image =
@@ -12,13 +17,14 @@ const context = localDockerContext();
 const evidence = resolve("runtime-evidence");
 mkdirSync(evidence, { recursive: true });
 const run = mkdtempSync(join(evidence, "research-readers-"));
-for (const [name, records] of [
-  ["golden", rows],
-  ["empty", []],
+for (const [name, design, records] of [
+  ["golden", config, rows],
+  ["empty", config, []],
+  ["extreme", largeConfig, largeRows],
 ] as const) {
   const dir = join(run, name);
   mkdirSync(dir);
-  const archive = createResearchExport(config, [...records]);
+  const archive = createResearchExport(design, [...records]);
   writeFileSync(join(dir, "research.zip"), archive);
   for (const [filename, bytes] of Object.entries(unzipSync(archive))) {
     writeFileSync(join(dir, filename), bytes);

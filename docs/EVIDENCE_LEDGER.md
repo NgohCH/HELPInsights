@@ -1,5 +1,9 @@
 # Verification evidence ledger
 
+## ENG-016 synthetic quantitative studies
+
+The initial candidate `ad0e9a3bdfd533eabf511198812d6884243f4f7b` passed 87 unit, 131 PostgreSQL/HTTP, two security and 90 Chromium checks in the complete hosted runtime. The runner confirmed disposable volume cleanup. Independent JASP and R reads of the browser archive reproduced two waves and scores of 2.5 and 3.5. Review identified further changes before acceptance. [Hosted runtime](https://github.com/NgohCH/HELPInsights/actions/runs/46220286342) · [Preflight and criteria](../evidence/ENG-016-studies/criteria.md) · [Native import](../evidence/ENG-016-studies/native-import.md) · [Review findings](../evidence/ENG-016-studies/review.md)
+
 For each PR record the exact revision, environment, image digest, commands and exit codes, migration checksum, browser and direct SQL assertions, fault or restore checks and independent reviewer findings.
 
 ## 2026-11-27 environment entry gate

@@ -1,6 +1,8 @@
 import { useCallback, useState, type FormEvent } from "react";
 import { StudyWaves, type InstrumentItem } from "./research-studies-waves.tsx";
 
+type Measurement = "nominal" | "ordinal" | "scale";
+
 export type StudySetup = {
   title: string;
   clearanceReference: string;
@@ -16,6 +18,7 @@ export type StudySetup = {
     min: number;
     max: number;
     valueLabels?: Record<string, string>;
+    measure?: Measurement;
   }[];
   scales: {
     code: string;
@@ -26,11 +29,17 @@ export type StudySetup = {
   }[];
   waves: { wave: number; label: string; surveyVersionId: string }[];
 };
-type DraftItem = { key: string; code: string; label: string };
+type DraftItem = {
+  key: string;
+  code: string;
+  label: string;
+  measure: Measurement;
+};
 const newItem = (): DraftItem => ({
   key: crypto.randomUUID(),
   code: "",
   label: "",
+  measure: "scale",
 });
 function field(data: FormData, key: string) {
   return String(data.get(key) ?? "").trim();
@@ -111,7 +120,8 @@ export function StudySetupForm({
         arms: field(data, "arms")
           .split(",")
           .map((arm) => arm.trim()),
-        items: items.map(({ key, code, label }) => ({
+        items: items.map(({ key, code, label, measure }) => ({
+          measure,
           code: code.trim(),
           label: label.trim(),
           min: Number(field(data, key + "-min")),
@@ -219,7 +229,7 @@ export function StudySetupForm({
           eligible. Rating items use whole numbers from 1 to 5, and NPS items
           use whole numbers from 0 to 10.
         </p>
-        {items.map(({ key, code, label }, i) => (
+        {items.map(({ key, code, label, measure }, i) => (
           <fieldset key={key}>
             <legend>Item {i + 1}</legend>
             <label>
@@ -232,6 +242,15 @@ export function StudySetupForm({
                   updateItem(key, {
                     code: choice?.code ?? "",
                     label: choice?.label ?? "",
+                    measure:
+                      choice &&
+                      waves.every((w) =>
+                        pins[w]?.some(
+                          (q) => q.code === choice.code && q.type !== "number",
+                        ),
+                      )
+                        ? "ordinal"
+                        : "scale",
                   });
                 }}
               >
@@ -256,6 +275,21 @@ export function StudySetupForm({
                 value={label}
                 onChange={(e) => updateItem(key, { label: e.target.value })}
               />
+            </label>
+            <label>
+              Measurement level
+              <select
+                value={measure}
+                onChange={(e) =>
+                  updateItem(key, {
+                    measure: e.currentTarget.value as Measurement,
+                  })
+                }
+              >
+                <option value="nominal">Nominal</option>
+                <option value="ordinal">Ordinal</option>
+                <option value="scale">Scale</option>
+              </select>
             </label>
             <label>
               Minimum value

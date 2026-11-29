@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "./api.ts";
+import { waveNumberInput, type WaveItemTypes } from "./research-wave-input.ts";
 
 type StudyForm = {
   title: string;
+  waveItemTypes: WaveItemTypes;
   items: {
     code: string;
     label: string;
@@ -142,9 +144,7 @@ export function StudyParticipation({ link }: { link: string }) {
                       <input
                         type="number"
                         name={item.code}
-                        step="any"
-                        min={item.min}
-                        max={item.max}
+                        {...waveNumberInput(item, wave, study.waveItemTypes)}
                       />
                       {item.valueLabels && (
                         <small>

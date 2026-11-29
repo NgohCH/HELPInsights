@@ -160,7 +160,7 @@ paths:
     - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: withdrawStudyParticipant
-      summary: Remove all participant waves and invalidate further use of the code
+      summary: Stop further collection and exclude all participant waves from new exports, preserving held records until the hold ends
       security: [{ universitySession: [] }]
       requestBody:
         required: true
@@ -178,25 +178,67 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-  /workspaces/{workspaceId}/research-studies/{studyId}/export:
+  /workspaces/{workspaceId}/research-studies/{studyId}/export-jobs:
     parameters:
     - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
     - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
-    get:
-      operationId: exportResearchDataset
-      summary: Download the study dataset with SAV, CSV, R code, codebook and checksums
+    post:
+      operationId: queueResearchExport
+      summary: Queue an encrypted research archive with a maximum fifteen-minute lifetime
       security: [{ universitySession: [] }]
       responses:
-        '200':
-          description: Success
+        '202':
+          description: Requester-scoped expiring export job
           content:
-            application/zip:
-              schema: { type: string, format: binary }
-        '400': { $ref: '#/components/responses/BadRequest' }
+            application/json:
+              schema: { $ref: '#/components/schemas/ResearchExportJob' }
         '401': { $ref: '#/components/responses/Unauthorised' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '422': { description: Dataset exceeds the documented synchronous export limits }
+        '410': { description: Study or export expired or invalidated }
+        '503': { description: Synthetic export worker key unavailable }
+  /workspaces/{workspaceId}/research-studies/{studyId}/export-jobs/{jobId}:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getResearchExportJob
+      summary: Check the requesting researcher's export and obtain a short-lived signed download path
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Requester-scoped expiring export job
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResearchExportJob' }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { description: Study or export expired or invalidated }
+        '503': { description: Synthetic export worker key unavailable }
+  /workspaces/{workspaceId}/research-studies/{studyId}/export-jobs/{jobId}/download/{signature}:
+    parameters:
+    - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: studyId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+    - { name: signature, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' } }
+    get:
+      operationId: downloadResearchExportJob
+      summary: Download the current archive after requester, grant, withdrawal and expiry checks
+      security: [{ universitySession: [] }]
+      responses:
+        '200':
+          description: Encrypted-at-rest research ZIP authorised for this download
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorised' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Export is not ready }
+        '410': { description: Study or export expired or invalidated }
+        '503': { description: Synthetic export worker key unavailable }
   /workspaces/{workspaceId}/research-studies/{studyId}/dispose:
     parameters:
     - { name: workspaceId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -249,7 +291,7 @@ paths:
           description: Success
           content:
             application/json:
-              schema: { type: object, properties: { title: { type: string }, items: { type: array, items: { $ref: '#/components/schemas/ResearchItem' } }, waves: { type: array, items: { type: object, properties: { wave: { type: integer, minimum: 1 }, label: { type: string }, completed: { type: boolean } }, required: [wave, label, completed], additionalProperties: false } }, expiresAt: { type: string, format: date-time } }, required: [title, items, waves, expiresAt], additionalProperties: false }
+              schema: { type: object, properties: { title: { type: string }, items: { type: array, items: { $ref: '#/components/schemas/ResearchItem' } }, waves: { type: array, items: { type: object, properties: { wave: { type: integer, minimum: 1 }, label: { type: string }, completed: { type: boolean } }, required: [wave, label, completed], additionalProperties: false } }, waveItemTypes: { $ref: '#/components/schemas/StudyWaveItemTypes' }, expiresAt: { type: string, format: date-time } }, required: [title, items, waves, expiresAt, waveItemTypes], additionalProperties: false }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -2898,6 +2940,9 @@ components:
     ResearchAnswers:
       type: object
       additionalProperties: { type: [number, 'null'] }
+    StudyWaveItemTypes:
+      type: object
+      additionalProperties: { type: object, additionalProperties: { enum: [rating, nps, number] } }
     ResearchItem:
       type: object
       additionalProperties: false
@@ -2907,6 +2952,10 @@ components:
         label: { type: string }
         min: { type: number }
         max: { type: number }
+        measure:
+          type: string
+          enum: [nominal, ordinal, scale]
+          description: Numeric measurement level. New studies derive an omitted level from the published question types. Older stored studies can omit this field.
         valueLabels: { type: object, additionalProperties: { type: string } }
     ResearchScale:
       type: object
@@ -2926,6 +2975,15 @@ components:
               reverse: { type: boolean }
         method: { enum: [sum, mean] }
         minAnswered: { type: integer, minimum: 1 }
+    ResearchExportJob:
+      type: object
+      required: [id, status, expiresAt, downloadUrl]
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [queued, completed, failed, too_large, expired, invalidated] }
+        expiresAt: { type: string, format: date-time }
+        downloadUrl: { type: [string, 'null'] }
     NewResearchStudy:
       type: object
       required: [title, clearanceReference, retentionPolicyId, retentionDays, assignmentSeed, arms, items, scales, waves]
@@ -2960,14 +3018,16 @@ components:
         workspaceId: { type: string, format: uuid }
         title: { type: string }
         expiresAt: { type: string, format: date-time }
+        noticeDue: { type: boolean, description: Included in list entries when evaluating the study's configured advance in-app notice window. }
     ResearchStudy:
       allOf:
       - { $ref: '#/components/schemas/ResearchStudySummary' }
       - { $ref: '#/components/schemas/NewResearchStudy' }
       - type: object
-        required: [createdAt, waveVersionHashes]
+        required: [createdAt, waveVersionHashes, waveItemTypes]
         properties:
           createdAt: { type: string, format: date-time }
+          waveItemTypes: { $ref: '#/components/schemas/StudyWaveItemTypes' }
           waveVersionHashes: { type: object, additionalProperties: { type: string, pattern: '^[a-f0-9]{64}$' } }
     TemplateCopySettings:
       type: object

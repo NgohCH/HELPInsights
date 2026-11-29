@@ -159,7 +159,7 @@ Expose only necessary HTTPS survey endpoints and appropriately protected adminis
 
 ### Preparing a research rehearsal
 
-For a synthetic research rehearsal, prepare a scoped University creator, a separate system administrator, an externally cleared fixture protocol and published quantitative items. Run the participant and withdrawal journeys and the pre-withdrawal backup restore before assessing research readiness. The deployment requires its own independent withdrawal-ledger backup and an authorised restore operator. [Research study setup and recovery](RESEARCH_STUDIES.md)
+For a synthetic research rehearsal, prepare a scoped University creator, a separate system administrator, an externally cleared fixture protocol and published quantitative items. Run the participant and withdrawal journeys and the pre-withdrawal backup restore before assessing research readiness. Assign an authorised restore operator. Arrange independently recoverable copies of current hold decisions and withdrawal and disposal ledgers. Rehearse restoring holds first and reconciling withdrawals and disposals before reopening collection. [Research study setup and recovery](RESEARCH_STUDIES.md)
 
 ### Authorising response limits
 

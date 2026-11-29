@@ -3,7 +3,12 @@ import { api } from "./api.ts";
 import { StudyRecords, type SavedStudy } from "./research-studies-records.tsx";
 import { StudySetupForm, type StudySetup } from "./research-studies-setup.tsx";
 
-type Summary = Pick<SavedStudy, "id" | "title" | "workspaceId" | "expiresAt">;
+type Summary = Pick<
+  SavedStudy,
+  "id" | "title" | "workspaceId" | "expiresAt"
+> & {
+  noticeDue: boolean;
+};
 
 export function ResearchStudies({
   workspaceId,
@@ -115,6 +120,16 @@ export function ResearchStudies({
                 <ul>
                   {studies.map((study) => (
                     <li key={study.id}>
+                      {study.noticeDue && (
+                        <p>
+                          Download an authorised copy before the study expires
+                          on{" "}
+                          <time dateTime={study.expiresAt}>
+                            {new Date(study.expiresAt).toLocaleString()}
+                          </time>
+                          .
+                        </p>
+                      )}
                       <button
                         type="button"
                         className="secondary"
